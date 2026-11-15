@@ -142,7 +142,11 @@ const rawStages = [
   },
 ];
 
-export const ConnectedWorkflow: React.FC = () => {
+export interface ConnectedWorkflowProps {
+  onLaunchDemo?: () => void;
+}
+
+export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDemo }) => {
   const [activeStageIndex, setActiveStageIndex] = useState(0);
 
   const stageItems: WorkflowStage[] = useMemo(
@@ -194,8 +198,8 @@ export const ConnectedWorkflow: React.FC = () => {
                 Workflow Simulator
               </span>
             </div>
-            <span className="hidden sm:inline-block text-[10px] text-[#94A3B8] font-medium shrink-0 italic">
-              Interactive preview · Sample data
+            <span className="text-[10px] text-[#94A3B8] font-medium shrink-0 italic">
+              Illustrative sample data
             </span>
           </div>
 
@@ -262,19 +266,33 @@ export const ConnectedWorkflow: React.FC = () => {
 
             {/* Next Automated Action */}
             <div
-              className="p-2.5 sm:p-3 rounded-xl border space-y-1"
+              className="p-2.5 sm:p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               style={{
                 backgroundColor: 'rgba(37, 99, 235, 0.12)',
                 borderColor: 'rgba(56, 189, 248, 0.28)',
               }}
             >
-              <div className="flex items-center gap-1.5 text-[#7DD3FC] font-bold">
-                <Zap className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                <span className="text-[11px]">Next Automated Action:</span>
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-1.5 text-[#7DD3FC] font-bold">
+                  <Zap className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                  <span className="text-[11px]">Next Automated Action (Sample Flow):</span>
+                </div>
+                <div className="text-[#CBD5E1] text-xs leading-relaxed">
+                  {stage.rippleEffect}
+                </div>
               </div>
-              <div className="text-[#CBD5E1] text-xs leading-relaxed">
-                {stage.rippleEffect}
-              </div>
+              {onLaunchDemo && (
+                <button
+                  id={`btn-workflow-launch-demo-${stage.id}`}
+                  type="button"
+                  tabIndex={isInteractive ? 0 : -1}
+                  onClick={onLaunchDemo}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#070B14] hover:bg-[#0E1726] text-[#7DD3FC] hover:text-white text-[11px] font-bold border border-[#38BDF8]/40 flex items-center justify-center gap-1 shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  <span>Launch Live Demo</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
             </div>
           </div>
 

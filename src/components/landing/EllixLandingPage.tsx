@@ -588,7 +588,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         <ProblemSection />
 
         {/* 3. Connected Workflow */}
-        <ConnectedWorkflow />
+        <ConnectedWorkflow onLaunchDemo={onLaunchDemo} />
 
         {/* 4. Core Capabilities */}
         <CoreCapabilities />
@@ -600,7 +600,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         <WhoItsFor />
 
         {/* 7. Product Preview */}
-        <ProductPreview />
+        <ProductPreview onLaunchDemo={onLaunchDemo} />
 
         {/* 8. Pricing & Plans + Final CTA */}
         <FinalCTA

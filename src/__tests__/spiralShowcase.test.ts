@@ -281,3 +281,75 @@ describe('Public Website Sections — Rendering & Accessibility Smoke Tests', ()
     expect(html).toContain('id="contact-message-input"');
   });
 });
+
+describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Points', () => {
+  it('HeroSection exposes Launch Live Demo on all viewports (320px+ mobile, tablet, desktop) without hidden sm:flex', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(HeroSection, { onLaunchApp: () => {} })
+    );
+    expect(html).toContain('id="btn-hero-try-live-console"');
+    expect(html).toContain('Launch Live Demo');
+    expect(html).not.toContain('hidden sm:flex items-center gap-1.5');
+    expect(html).toContain('Ellic POS Workspace');
+    expect(html).toContain('POS Register');
+    expect(html).toContain('Live Stock');
+    expect(html).toContain('Margins &amp; Tax');
+  });
+
+  it('ProductPreview displays Illustrative sample data, honest tender indicators, and wired Launch Live Demo action', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(ProductPreview, { onLaunchDemo: () => {} })
+    );
+    expect(html).toContain('Illustrative sample data');
+    expect(html).toContain('id="btn-product-preview-launch-demo-pos"');
+    expect(html).toContain('Launch Live Demo');
+    expect(html).toContain('Supported Checkout Tenders');
+    expect(html).toContain('UPI QR');
+    expect(html).toContain('Cash (F1)');
+    expect(html).toContain('Khata (F3)');
+    expect(html).not.toContain('Instant UPI QR (₹880)');
+  });
+
+  it('ConnectedWorkflow displays Illustrative sample data, preserves all 6 stages, and provides Launch Live Demo action', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(ConnectedWorkflow, { onLaunchDemo: () => {} })
+    );
+    expect(html).toContain('Illustrative sample data');
+    expect(html).toContain('Next Automated Action (Sample Flow):');
+    expect(html).toContain('id="btn-workflow-launch-demo-products"');
+    expect(html).toContain('Launch Live Demo');
+  });
+
+  it('FinalCTA renders Launch Live Demo action when onLaunchDemo callback is provided', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(FinalCTA, { onLaunchDemo: () => {} })
+    );
+    expect(html).toContain('Launch Live Demo');
+  });
+
+  it('EllixLandingPage wires onLaunchDemo into ConnectedWorkflow, ProductPreview, and FinalCTA', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const landingSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/landing/EllixLandingPage.tsx'),
+      'utf8'
+    );
+    expect(landingSource).toContain('<HeroSection');
+    expect(landingSource).toContain('onLaunchApp={onLaunchDemo}');
+    expect(landingSource).toContain('<ConnectedWorkflow onLaunchDemo={onLaunchDemo} />');
+    expect(landingSource).toContain('<ProductPreview onLaunchDemo={onLaunchDemo} />');
+    expect(landingSource).toContain('onLaunchDemo={onLaunchDemo}');
+  });
+
+  it('DemoApplicationPage and StoreProvider isolate demo sessions from Firestore and persistent user storage', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const appSource = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    const storeSource = fs.readFileSync(path.resolve(process.cwd(), 'src/context/StoreContext.tsx'), 'utf8');
+    expect(appSource).toContain('<StoreProvider isDemoMode={true}>');
+    expect(appSource).toContain('<MainLayout onNavigateToWebsite={onExitDemo} />');
+    expect(storeSource).toContain('const isFirestoreAvailable = Boolean(firestoreDb) && !isDemoMode;');
+    expect(storeSource).toContain("if (prop === 'getDatabaseId') return () => 'demo-sandbox';");
+  });
+});
+

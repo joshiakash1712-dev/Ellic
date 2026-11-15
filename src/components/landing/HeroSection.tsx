@@ -203,16 +203,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <div className="rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden transition-colors">
             
             {/* Application Window Header */}
-            <div className="bg-slate-100/95 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center justify-between sm:justify-start gap-2">
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-sky-400" />
-                  <span>Ellic POS Workspace</span>
+            <div className="bg-slate-100/95 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 px-3 sm:px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-2.5">
+              <div className="order-1 flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <span className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 sm:gap-2 min-w-0">
+                  <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+                  <span className="truncate">Ellic POS Workspace</span>
                 </span>
               </div>
 
               {/* Interactive Workspace Mode Segmented Control */}
-              <div className="flex items-center p-0.5 rounded-lg bg-slate-200/90 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold w-full sm:w-auto justify-between sm:justify-center">
+              <div className="order-3 sm:order-2 flex items-center p-0.5 rounded-lg bg-slate-200/90 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold w-full sm:w-auto justify-between sm:justify-center">
                 <button
                   type="button"
                   onClick={() => setActiveWorkspaceMode('pos')}
@@ -248,8 +248,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 </button>
               </div>
 
-              {/* Interactive Launch Button (Tablet/Desktop) */}
-              <div className="hidden sm:flex items-center gap-2.5 sm:gap-3 shrink-0">
+              {/* Interactive Launch Button (Accessible on 320px+ Mobile, Tablet, and Desktop) */}
+              <div className="order-2 sm:order-3 flex items-center gap-2 sm:gap-3 shrink-0">
                 {onLaunchApp && (
                   <button
                     id="btn-hero-try-live-console"
@@ -257,7 +257,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     data-cursor="hover"
                     data-magnetic="cta"
                     onClick={onLaunchApp}
-                    className="website-btn-glow flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold transition-all shadow-sm hover:shadow-blue-500/30 cursor-pointer group whitespace-nowrap shrink-0"
+                    className="website-btn-glow flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] sm:text-[11px] font-bold transition-all shadow-sm hover:shadow-blue-500/30 cursor-pointer group whitespace-nowrap shrink-0"
                   >
                     <span>Launch Live Demo</span>
                     <ArrowRight className="w-3 h-3 shrink-0 group-hover:translate-x-0.5 transition-transform" />
@@ -458,14 +458,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                         <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold">Grand Total (Incl. GST)</span>
                         <span className="text-lg sm:text-xl font-extrabold text-slate-950 dark:text-white tabular-nums shrink-0">₹1,120.00</span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 sm:gap-3 text-xs">
-                        <div className="py-2.5 px-2 text-center font-bold bg-sky-50 dark:bg-blue-950/70 text-blue-800 dark:text-sky-300 rounded-xl border border-sky-400 dark:border-sky-700 shadow-2xs flex items-center justify-center leading-tight">
+                      <div className="grid grid-cols-3 gap-1.5 sm:gap-3 text-[10.5px] sm:text-xs">
+                        <div className="min-w-0 py-2 sm:py-2.5 px-1.5 sm:px-2 text-center font-bold bg-sky-50 dark:bg-blue-950/70 text-blue-800 dark:text-sky-300 rounded-xl border border-sky-400 dark:border-sky-700 shadow-2xs flex items-center justify-center leading-tight">
                           ✓ UPI Paid
                         </div>
-                        <div className="py-2.5 px-2 text-center font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-center leading-tight">
+                        <div className="min-w-0 py-2 sm:py-2.5 px-1.5 sm:px-2 text-center font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-center leading-tight">
                           WhatsApp Sent
                         </div>
-                        <div className="py-2.5 px-2 text-center font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-center leading-tight">
+                        <div className="min-w-0 py-2 sm:py-2.5 px-1.5 sm:px-2 text-center font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-center leading-tight">
                           Stock Deducted
                         </div>
                       </div>

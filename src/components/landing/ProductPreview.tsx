@@ -73,7 +73,11 @@ const rawTabs = [
   },
 ];
 
-export const ProductPreview: React.FC = () => {
+export interface ProductPreviewProps {
+  onLaunchDemo?: () => void;
+}
+
+export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) => {
   const [activeTabIndex, setActiveTabIndex] = useState(0);
 
   const tabItems: ProductModuleItem[] = useMemo(
@@ -128,8 +132,8 @@ export const ProductPreview: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <span className="hidden sm:inline-block text-[10px] text-[#94A3B8] font-medium italic">
-                Sample store data
+              <span className="text-[10px] text-[#94A3B8] font-medium italic">
+                Illustrative sample data
               </span>
               <span
                 className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border shrink-0 whitespace-nowrap"
@@ -224,23 +228,23 @@ export const ProductPreview: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="w-full py-1.5 px-2 rounded-lg bg-[#2563EB] text-white font-bold text-[11px] text-center border border-[#38BDF8]/50">
-                      Instant UPI QR (₹880)
+                  <div
+                    className="p-2 rounded-lg border space-y-1 text-[10px]"
+                    style={{ backgroundColor: '#070B14', borderColor: 'rgba(148, 163, 184, 0.22)' }}
+                  >
+                    <div className="font-mono uppercase tracking-wider text-[#94A3B8]">
+                      Supported Checkout Tenders
                     </div>
-                    <div className="flex gap-1.5">
-                      <div
-                        className="flex-1 py-1 rounded-lg border text-[10px] font-semibold text-[#CBD5E1] text-center"
-                        style={{ backgroundColor: '#070B14', borderColor: 'rgba(148, 163, 184, 0.25)' }}
-                      >
+                    <div className="flex flex-wrap items-center gap-1.5 text-[#E2E8F0] font-semibold">
+                      <span className="px-1.5 py-0.5 rounded bg-[#0E1726] border border-sky-500/30 text-[#7DD3FC]">
+                        UPI QR
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#0E1726] border border-slate-700">
                         Cash (F1)
-                      </div>
-                      <div
-                        className="flex-1 py-1 rounded-lg border text-[10px] font-semibold text-[#CBD5E1] text-center"
-                        style={{ backgroundColor: '#070B14', borderColor: 'rgba(148, 163, 184, 0.25)' }}
-                      >
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#0E1726] border border-slate-700">
                         Khata (F3)
-                      </div>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -329,8 +333,14 @@ export const ProductPreview: React.FC = () => {
                       <div className="font-bold text-[#FB7185]">₹420.00 Due</div>
                       <div className="text-[10px] text-[#94A3B8] font-medium">Limit: ₹5,000</div>
                     </div>
-                    <div className="px-2.5 py-1.5 rounded-lg bg-[#2563EB] text-white font-bold text-[11px] border border-[#38BDF8]/40">
-                      WhatsApp Link
+                    <div
+                      className="px-2.5 py-1 rounded-md border text-[10px] font-semibold text-[#7DD3FC]"
+                      style={{
+                        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                        borderColor: 'rgba(56, 189, 248, 0.28)',
+                      }}
+                    >
+                      WhatsApp Reminder Ready
                     </div>
                   </div>
                 </div>
@@ -391,9 +401,39 @@ export const ProductPreview: React.FC = () => {
                     style={{ backgroundColor: '#0E1726', borderColor: 'rgba(148, 163, 184, 0.16)' }}
                   >
                     <div className="text-[#94A3B8] text-[10px]">Portal Export</div>
-                    <div className="text-sm font-bold text-[#38BDF8] mt-0.5">CSV / PDF</div>
+                    <div className="text-sm font-bold text-[#38BDF8] mt-0.5">CSV / PDF Ready</div>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* Live Sandbox Launch Banner */}
+            {onLaunchDemo && (
+              <div
+                className="p-2.5 sm:p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                style={{
+                  backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                  borderColor: 'rgba(56, 189, 248, 0.3)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-[#7DD3FC]">
+                    Test With Full Sandbox Controls
+                  </div>
+                  <div className="text-[10px] sm:text-[11px] text-[#CBD5E1] leading-snug">
+                    Preview shows illustrative sample data. Open the live demo to run real billing, stock, and Khata actions.
+                  </div>
+                </div>
+                <button
+                  id={`btn-product-preview-launch-demo-${tab.id}`}
+                  type="button"
+                  tabIndex={isInteractive ? 0 : -1}
+                  onClick={onLaunchDemo}
+                  className="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors border border-[#38BDF8]/50 whitespace-nowrap"
+                >
+                  <span>Launch Live Demo</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
           </div>

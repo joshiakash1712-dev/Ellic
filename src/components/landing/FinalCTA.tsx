@@ -1,141 +1,264 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
   ShieldCheck,
   Check,
   Receipt,
+  Minus,
+  Info,
+  HelpCircle,
 } from 'lucide-react';
+import { VERIFIED_PRICING_TIERS } from '../../config/seoContent';
+import type { LegalPageSlug } from '../../config/legal.config';
 
 interface FinalCTAProps {
-  onOpenGetStarted?: (planId?: string) => void;
+  onOpenGetStarted?: (planId?: string, billingCycle?: 'monthly' | 'annual') => void;
+  onOpenContact?: (initialMessage?: string) => void;
+  onOpenLegalPage?: (slug: LegalPageSlug) => void;
   onLaunchDemo?: () => void;
 }
 
-export const FinalCTA: React.FC<FinalCTAProps> = ({ onOpenGetStarted, onLaunchDemo }) => {
+interface PlanUiMeta {
+  kicker: string;
+  popular: boolean;
+  storesIncluded: string;
+  countersIncluded: string;
+  usersIncluded: string;
+  limitation: string;
+  ctaLabel: string;
+  ctaType: 'onboarding' | 'quote';
+}
+
+const PLAN_UI_META: Record<string, PlanUiMeta> = {
+  trial: {
+    kicker: '01 · Evaluation',
+    popular: false,
+    storesIncluded: '1 Store',
+    countersIncluded: '1 Counter',
+    usersIncluded: 'Owner evaluation',
+    limitation: '14-day evaluation period. Excludes multi-store branching & GSTR-1 pack.',
+    ctaLabel: 'Start Free 14-Day Trial',
+    ctaType: 'onboarding',
+  },
+  starter: {
+    kicker: '02 · Single-Counter',
+    popular: false,
+    storesIncluded: '1 Store',
+    countersIncluded: '1 Counter',
+    usersIncluded: 'Owner-operated',
+    limitation: 'Single register only. Excludes Crew RBAC, batch expiry alerts & GSTR-1 exports.',
+    ctaLabel: 'Request Starter Trial',
+    ctaType: 'onboarding',
+  },
+  growth: {
+    kicker: '03 · Recommended',
+    popular: true,
+    storesIncluded: '1 Store',
+    countersIncluded: 'Up to 3 Registers',
+    usersIncluded: 'Owner + Crew RBAC*',
+    limitation: 'Capped at 1 store & 3 registers. Extra branches/counters require quote.',
+    ctaLabel: 'Request Growth Pro Trial',
+    ctaType: 'onboarding',
+  },
+  enterprise: {
+    kicker: '04 · Multi-Location',
+    popular: false,
+    storesIncluded: 'Up to 5 Stores*',
+    countersIncluded: 'Multi-Counter*',
+    usersIncluded: 'Owner + Crew + B2B*',
+    limitation: 'No cross-branch consolidated P&L, stock transfer workflow, or direct GST portal filing.',
+    ctaLabel: 'Request Custom Quote',
+    ctaType: 'quote',
+  },
+};
+
+const COMPARISON_ROWS: Array<{
+  dimension: string;
+  trial: string;
+  starter: string;
+  growth: string;
+  enterprise: string;
+}> = [
+  {
+    dimension: 'Monthly Rate (Month-to-Month)',
+    trial: '₹0 (14 days)',
+    starter: '₹999 /mo',
+    growth: '₹2,499 /mo',
+    enterprise: '₹4,999 /mo',
+  },
+  {
+    dimension: 'Annual Rate (Billed Yearly)',
+    trial: '—',
+    starter: '₹749 /mo (₹8,988/yr)',
+    growth: '₹1,875 /mo (₹22,500/yr)',
+    enterprise: '₹3,749 /mo (₹44,988/yr)',
+  },
+  {
+    dimension: 'Best Business Fit',
+    trial: 'Hardware & workflow test',
+    starter: 'Individual & solo shop',
+    growth: 'Small multi-counter store',
+    enterprise: 'Multi-branch & B2B trade',
+  },
+  {
+    dimension: 'Stores Included',
+    trial: '1 store',
+    starter: '1 store',
+    growth: '1 store',
+    enterprise: 'Up to 5 default (quote >5)',
+  },
+  {
+    dimension: 'POS Counters / Registers',
+    trial: '1 counter',
+    starter: '1 counter',
+    growth: 'Up to 3 registers',
+    enterprise: 'Multi-counter (by quote)',
+  },
+  {
+    dimension: 'Staff / User Access (RBAC)',
+    trial: 'Owner only',
+    starter: 'Owner-operated',
+    growth: 'Owner + Crew RBAC*',
+    enterprise: 'Owner + Crew + Wholesaler*',
+  },
+  {
+    dimension: 'Batch & Expiry Tracking',
+    trial: 'No',
+    starter: 'No',
+    growth: 'Included',
+    enterprise: 'Included',
+  },
+  {
+    dimension: 'GSTR-1 Summary & CSV/PDF Exports',
+    trial: 'No',
+    starter: 'Basic bill totals only',
+    growth: 'Included',
+    enterprise: 'Included',
+  },
+  {
+    dimension: 'Extra Stores / Extra Counters',
+    trial: 'N/A',
+    starter: 'Upgrade / Quote',
+    growth: 'Quote required (>3)',
+    enterprise: 'Quote required (>5 stores)',
+  },
+  {
+    dimension: 'Onboarding / Setup Fee',
+    trial: '₹0 self-serve',
+    starter: '₹0 remote trial',
+    growth: '₹0 remote trial',
+    enterprise: 'Custom setup quoted',
+  },
+];
+
+const BUSINESS_SIZE_GUIDE = [
+  {
+    size: 'Individual Retailers',
+    example: 'Solo kirana, boutique or repair counter',
+    recommended: '14-Day Trial → Retail Starter',
+    mechanism: 'Fixed single-store, single-counter rate (₹749/mo annual or ₹999/mo monthly).',
+  },
+  {
+    size: 'Small Businesses',
+    example: 'Single shop with 1 owner + 1–2 staff helpers',
+    recommended: 'Retail Starter or Growth Pro',
+    mechanism: 'Starter for owner-only counters; upgrade to Growth Pro when Crew RBAC & GSTR-1 exports are needed.',
+  },
+  {
+    size: 'Multi-Counter Stores',
+    example: 'Supermarkets & marts with 2–3 checkout lanes',
+    recommended: 'Supermarket & Growth Pro',
+    mechanism: 'Supports up to 3 concurrent registers (₹1,875/mo annual or ₹2,499/mo monthly); >3 counters quoted.',
+  },
+  {
+    size: 'Multi-Location Businesses',
+    example: '2–5 retail outlets or B2B wholesale depots',
+    recommended: 'Wholesaler & Multi-Store',
+    mechanism: 'Sample config sets 5-store baseline (₹3,749/mo annual or ₹4,999/mo monthly) with branch switching.',
+  },
+  {
+    size: 'Larger Retail Operations',
+    example: '6+ branches, custom data migration or ERP needs',
+    recommended: 'Custom Quote Required',
+    mechanism: 'Additional branch fees, seat limits & consolidated P&L scope require direct commercial confirmation.',
+  },
+];
+
+export const FinalCTA: React.FC<FinalCTAProps> = ({
+  onOpenGetStarted,
+  onOpenContact,
+  onOpenLegalPage,
+  onLaunchDemo,
+}) => {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
 
-  const plans = [
-    {
-      id: 'trial',
-      name: '14-Day Free Trial',
-      tagline: 'Risk-free full access to test with your shop items & hardware',
-      badge: 'Zero Commitment',
-      price: { monthly: 0, annual: 0 },
-      priceDisplay: '₹0',
-      period: 'for 14 days',
-      features: [
-        '1 Counter POS Billing Terminal',
-        'Optical Barcode Scanner Support',
-        'Instant WhatsApp & Thermal Invoices',
-        'Dynamic UPI QR Payments',
-        'Real-time Inventory Deductions',
-        'Basic Customer Khata Ledger',
-      ],
-      buttonText: 'Start 14-Day Free Trial',
-      popular: false,
-    },
-    {
-      id: 'starter',
-      name: 'Retail Starter',
-      tagline: 'Ideal for Kirana, single-counter boutiques, apparel & mobile stores',
-      badge: 'Essential Retail',
-      price: { monthly: 999, annual: 749 },
-      period: 'per month',
-      features: [
-        '1 High-Speed Counter Terminal',
-        'Unlimited Items & Barcode Records',
-        'Automated Stock Deductions & Low-Stock Alerts',
-        'Digital Khata CRM & Balance WhatsApp Reminders',
-        'Multi-Tender (Cash, UPI, Cards, Udhar Credit)',
-        'Day-End Cash Drawer Reconciliation',
-        'Offline Billing Protection',
-      ],
-      buttonText: 'Get Started with Starter',
-      popular: false,
-    },
-    {
-      id: 'growth',
-      name: 'Supermarket & Growth Pro',
-      tagline: 'For high-traffic supermarkets, department stores & busy multi-registers',
-      badge: 'Most Popular',
-      price: { monthly: 2499, annual: 1875 },
-      period: 'per month',
-      features: [
-        'Up to 3 Concurrent POS Registers',
-        'FIFO Batch Tracking & Expiry Alerts',
-        'Cashier vs Manager Permissions & Shift Tallies',
-        'Customer Credit Limits & Payment Reminders',
-        'Export-ready GST (GSTR-1, Z-reports, CSV/PDF)',
-        'Dual Thermal Formats (58mm / 80mm ESC/POS)',
-        'Priority 24/7 Merchant Support Desk',
-      ],
-      buttonText: 'Choose Growth Pro',
-      popular: true,
-    },
-    {
-      id: 'enterprise',
-      name: 'Wholesaler & Multi-Store',
-      tagline: 'For B2B wholesalers, distributors & multi-branch retail operations',
-      badge: 'Multi-Location',
-      price: { monthly: 4999, annual: 3749 },
-      period: 'per month',
-      features: [
-        'Unlimited Counters & Linked Store Branches',
-        'Wholesale Tiered Pricing & Bulk Catalog',
-        'Inter-Store Stock Transfers & Central View',
-        'B2B GST E-Invoicing & Credit Statements',
-        'Onboarding Specialist Walkthrough & Setup',
-        'Custom Staff Role RBAC & Full Audit Logs',
-        'Dedicated Account Manager Support',
-      ],
-      buttonText: 'Start Enterprise Setup',
-      popular: false,
-    },
-  ];
+  const plans = useMemo(
+    () =>
+      VERIFIED_PRICING_TIERS.map((tier) => ({
+        ...tier,
+        meta: PLAN_UI_META[tier.id] || PLAN_UI_META.starter,
+      })),
+    []
+  );
+
+  const handleOpenQuoteEnquiry = (contextLabel?: string) => {
+    const prefill = contextLabel
+      ? `Pricing & Quote Request (${contextLabel})\n- Business type: \n- Number of store locations: \n- Number of POS counters/registers needed: \n- Questions on GST or annual billing: `
+      : 'Pricing Clarification & Quote Enquiry\n- Number of store locations: \n- Number of POS counters/registers: \n- Preferred billing cycle (Monthly / Annual): ';
+    onOpenContact?.(prefill);
+  };
 
   return (
-    <section id="pricing" className="py-12 sm:py-20 md:py-28 bg-slate-50/70 dark:bg-slate-950 transition-colors duration-200 scroll-mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16">
-        
+    <section
+      id="pricing"
+      className="py-16 sm:py-20 md:py-28 bg-slate-50/70 dark:bg-slate-950 transition-colors duration-200 scroll-mt-20"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-14">
         {/* ================= SECTION HEADER ================= */}
-        <div className="max-w-3xl mx-auto text-center space-y-3">
-          <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-blue-600 dark:text-sky-400 select-none">
+        <div className="max-w-3xl mx-auto text-center space-y-3.5">
+          <div className="flex items-center justify-center gap-2 text-xs font-bold tracking-widest uppercase text-blue-600 dark:text-sky-400 select-none">
             <span className="w-3.5 h-[1.5px] bg-blue-600 dark:bg-sky-400" />
-            <span>Transparent Value · GST Compliant</span>
+            <span>Pricing &amp; Subscription Terms</span>
+            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
+            <span className="normal-case tracking-normal font-semibold text-slate-600 dark:text-slate-400">
+              INR Plans · Clear Conditions
+            </span>
           </div>
 
           <h2
             style={{ textWrap: 'balance' }}
             className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-950 dark:text-white leading-tight"
           >
-            Simple, honest plans for every retail floor.
+            Clear subscription pricing, scope, and limits upfront.
           </h2>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
-            All plans include a 14-day free trial. No credit card required. Upgrade, scale registers, or cancel anytime.
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            Compare monthly and annual rates, store and counter allowances, and unconfirmed commercial items before requesting onboarding. No upfront payment card is collected on sign-up.
           </p>
 
-          {/* Billing Cycle Toggle */}
-          <div className="pt-3 flex items-center justify-center gap-3 select-none">
+          {/* Billing Cycle Selector */}
+          <div className="pt-3 flex flex-wrap items-center justify-center gap-3 select-none">
             <button
+              id="btn-pricing-cycle-monthly"
               type="button"
               onClick={() => setBillingCycle('monthly')}
-              className={`text-xs font-semibold cursor-pointer rounded-md px-1.5 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              className={`text-xs sm:text-sm font-semibold cursor-pointer rounded-lg px-3 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 billingCycle === 'monthly'
-                  ? 'text-slate-950 dark:text-white'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Monthly Billing
             </button>
 
             <button
+              id="toggle-pricing-billing-cycle"
               type="button"
               role="switch"
               aria-checked={billingCycle === 'annual'}
               aria-label="Toggle annual or monthly billing"
-              onClick={() => setBillingCycle(prev => (prev === 'monthly' ? 'annual' : 'monthly'))}
+              onClick={() => setBillingCycle((prev) => (prev === 'monthly' ? 'annual' : 'monthly'))}
               className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 bg-blue-600"
             >
               <span
@@ -146,116 +269,362 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onOpenGetStarted, onLaunchDe
             </button>
 
             <button
+              id="btn-pricing-cycle-annual"
               type="button"
               onClick={() => setBillingCycle('annual')}
-              className={`text-xs font-semibold cursor-pointer flex items-center gap-1.5 rounded-md px-1.5 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              className={`text-xs sm:text-sm font-semibold cursor-pointer rounded-lg px-3 py-1.5 flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 billingCycle === 'annual'
-                  ? 'text-slate-950 dark:text-white'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <span>Annual Billing</span>
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-sky-300 border border-blue-200 dark:border-blue-800">
-                Save 25%
+              <span
+                className={`text-[11px] font-bold tabular-nums ${
+                  billingCycle === 'annual'
+                    ? 'text-blue-200 dark:text-blue-700'
+                    : 'text-blue-600 dark:text-sky-400'
+                }`}
+              >
+                25% lower rate
               </span>
             </button>
           </div>
         </div>
 
         {/* ================= PRICING CARDS GRID ================= */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6 items-stretch">
           {plans.map((plan) => {
-            const priceVal = billingCycle === 'annual' ? plan.price.annual : plan.price.monthly;
-            const isZero = priceVal === 0;
+            const isAnnual = billingCycle === 'annual';
+            const displayMonthlyRate = isAnnual ? plan.annualMonthlyInr : plan.monthlyInr;
+            const isZero = plan.monthlyInr === 0;
 
             return (
               <div
                 key={plan.id}
-                className={`relative rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 ${
-                  plan.popular
-                    ? 'bg-white dark:bg-slate-900 border-2 border-blue-500 shadow-xl shadow-blue-500/10 dark:shadow-blue-500/5 ring-2 ring-blue-500/20'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-slate-300 dark:hover:border-slate-700'
+                data-plan-card={plan.id}
+                className={`rounded-2xl p-6 flex flex-col justify-between transition-colors duration-200 ${
+                  plan.meta.popular
+                    ? 'bg-white dark:bg-slate-900 border-2 border-blue-600 dark:border-sky-500 shadow-lg shadow-blue-900/5'
+                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs'
                 }`}
               >
-                {/* Popular Header Tag */}
-                {plan.popular && (
-                  <div className="mb-1">
-                    <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-blue-600 text-white">
-                      {plan.badge}
-                    </span>
-                  </div>
-                )}
-
-                <div className="space-y-4">
-                  {/* Title & Tagline */}
-                  <div>
-                    {!plan.popular && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400 block mb-1">
-                        {plan.badge}
-                      </span>
-                    )}
-                    <h3 className="text-lg font-bold text-slate-950 dark:text-white">
+                <div className="space-y-5">
+                  {/* Kicker + Title */}
+                  <div className="space-y-1.5">
+                    <div
+                      className={`text-[11px] font-bold uppercase tracking-wider ${
+                        plan.meta.popular
+                          ? 'text-blue-600 dark:text-sky-400'
+                          : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      {plan.meta.kicker}
+                    </div>
+                    <h3 className="text-lg font-extrabold text-slate-950 dark:text-white leading-snug">
                       {plan.name}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 min-h-[32px] leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed min-h-[36px]">
                       {plan.tagline}
                     </p>
                   </div>
 
-                  {/* Price */}
-                  <div className="pt-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-slate-950 dark:text-white tabular-nums">
-                        {isZero ? '₹0' : `₹${priceVal.toLocaleString('en-IN')}`}
+                  {/* Price & Exact Commitment */}
+                  <div className="pb-4 border-b border-slate-100 dark:border-slate-800 space-y-1">
+                    <div className="flex items-baseline gap-1.5">
+                      <span
+                        data-testid={`plan-price-${plan.id}`}
+                        className="text-3xl font-extrabold text-slate-950 dark:text-white tabular-nums tracking-tight"
+                      >
+                        ₹{displayMonthlyRate.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                        {isZero ? plan.period : `/${plan.period}`}
+                        {isZero ? 'for 14 days' : '/month'}
                       </span>
                     </div>
-                    {billingCycle === 'annual' && !isZero && (
-                      <span className="text-[11px] text-blue-600 dark:text-sky-400 font-semibold block mt-0.5">
-                        Billed annually (₹{(priceVal * 12).toLocaleString('en-IN')}/year)
-                      </span>
+
+                    {isZero ? (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Full trial access · No payment card collected
+                      </p>
+                    ) : isAnnual ? (
+                      <p className="text-[11px] font-semibold text-blue-700 dark:text-sky-400 tabular-nums">
+                        ₹{plan.annualTotalInr.toLocaleString('en-IN')} billed upfront per year (vs ₹{plan.monthlyInr.toLocaleString('en-IN')}/mo monthly)
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
+                        Billed month-to-month (or ₹{plan.annualMonthlyInr.toLocaleString('en-IN')}/mo on annual plan)
+                      </p>
+                    )}
+
+                    {!isZero && (
+                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400 pt-0.5">
+                        GST applicability (18%) pending tax registration confirmation
+                      </p>
                     )}
                   </div>
 
-                  {/* Features List */}
-                  <div className="space-y-2.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                      Included Capabilities:
-                    </span>
+                  {/* Capacity Limits Ledger (Clean Hairline Rows — No Nested Cards) */}
+                  <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums border-y border-slate-100 dark:border-slate-800">
+                    <div className="py-2 flex items-center justify-between gap-2">
+                      <dt className="text-slate-500 dark:text-slate-400">Stores</dt>
+                      <dd className="font-semibold text-slate-900 dark:text-slate-100 text-right">
+                        {plan.meta.storesIncluded}
+                      </dd>
+                    </div>
+                    <div className="py-2 flex items-center justify-between gap-2">
+                      <dt className="text-slate-500 dark:text-slate-400">Counters</dt>
+                      <dd className="font-semibold text-slate-900 dark:text-slate-100 text-right">
+                        {plan.meta.countersIncluded}
+                      </dd>
+                    </div>
+                    <div className="py-2 flex items-center justify-between gap-2">
+                      <dt className="text-slate-500 dark:text-slate-400">Users / Roles</dt>
+                      <dd className="font-semibold text-slate-900 dark:text-slate-100 text-right">
+                        {plan.meta.usersIncluded}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {/* Included Capabilities */}
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Included Scope
+                    </div>
                     <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
                       {plan.features.map((feat, i) => (
                         <li key={i} className="flex items-start gap-2">
-                          <Check className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
-                          <span className="leading-tight">{feat}</span>
+                          <Check className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                          <span className="leading-snug">{feat}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
+
+                  {/* Explicit Plan Limitations */}
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5 leading-snug">
+                    <Minus className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-slate-700 dark:text-slate-300 font-semibold">Limit: </strong>
+                      {plan.meta.limitation}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Card CTA Button */}
-                <div className="pt-6">
-                  <button
-                    type="button"
-                    onClick={() => onOpenGetStarted?.(plan.id)}
-                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer ${
-                      plan.popular
-                        ? 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white shadow-blue-500/25 hover:shadow-md'
-                        : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white'
-                    }`}
-                  >
-                    <span>{plan.buttonText}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                {/* Card CTA Area */}
+                <div className="pt-6 space-y-2">
+                  {plan.meta.ctaType === 'quote' ? (
+                    <>
+                      <button
+                        id={`btn-plan-${plan.id}`}
+                        type="button"
+                        onClick={() =>
+                          handleOpenQuoteEnquiry(`${plan.name} — ${billingCycle === 'annual' ? 'Annual' : 'Monthly'}`)
+                        }
+                        className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <span>{plan.meta.ctaLabel}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenGetStarted?.(plan.id, billingCycle)}
+                        className="w-full py-1.5 text-[11px] font-semibold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer"
+                      >
+                        Or request standard onboarding →
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      id={`btn-plan-${plan.id}`}
+                      type="button"
+                      onClick={() => onOpenGetStarted?.(plan.id, billingCycle)}
+                      className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        plan.meta.popular
+                          ? 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white shadow-sm'
+                          : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white'
+                      }`}
+                    >
+                      <span>{plan.meta.ctaLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* ================= HARDWARE & PRINTER FAQ CALLOUT ================= */}
+        {/* ================= READABLE PLAN COMPARISON TABLE ================= */}
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-950 dark:text-white">
+                Side-by-Side Plan &amp; Capacity Comparison
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Compare store counts, register allowances, GST reports, and commercial confirmation points across tiers.
+              </p>
+            </div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums shrink-0">
+              All rates in INR (₹) · * = Exact cap unconfirmed in software
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs tabular-nums min-w-[740px]">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 font-bold">
+                  <th className="py-3 px-5 w-1/4">Dimension</th>
+                  <th className="py-3 px-4">14-Day Free Trial</th>
+                  <th className="py-3 px-4">Retail Starter</th>
+                  <th className="py-3 px-4 text-blue-700 dark:text-sky-400">Growth Pro</th>
+                  <th className="py-3 px-4">Wholesaler &amp; Multi-Store</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                {COMPARISON_ROWS.map((row) => (
+                  <tr
+                    key={row.dimension}
+                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                  >
+                    <td className="py-3 px-5 font-semibold text-slate-900 dark:text-slate-100">
+                      {row.dimension}
+                    </td>
+                    <td className="py-3 px-4">{row.trial}</td>
+                    <td className="py-3 px-4">{row.starter}</td>
+                    <td className="py-3 px-4 font-semibold text-slate-950 dark:text-white">
+                      {row.growth}
+                    </td>
+                    <td className="py-3 px-4">{row.enterprise}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* ================= BUSINESS SIZE SUITABILITY GUIDE ================= */}
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-950 dark:text-white">
+                How Pricing Applies by Business Size
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Instead of hidden per-transaction markups, plans scale by store branches and concurrent POS registers.
+              </p>
+            </div>
+            <button
+              id="btn-pricing-clarify-size"
+              type="button"
+              onClick={() => handleOpenQuoteEnquiry('Business Size & Branch Assessment')}
+              className="text-xs font-bold text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>Unsure which plan fits? Request assessment</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
+            {BUSINESS_SIZE_GUIDE.map((item, idx) => (
+              <div key={item.size} className={idx > 0 ? 'pt-3 sm:pt-0 sm:pl-4 space-y-1.5' : 'space-y-1.5'}>
+                <div className="text-xs font-extrabold text-slate-950 dark:text-white">
+                  {item.size}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {item.example}
+                </div>
+                <div className="text-[11px] font-bold text-blue-700 dark:text-sky-400 pt-1">
+                  {item.recommended}
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {item.mechanism}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ================= COMMERCIAL TERMS, ADDITIONAL CHARGES & CONFIRMATIONS ================= */}
+        <div
+          id="pricing-commercial-disclosures"
+          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5"
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-950 dark:text-white">
+                <Info className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+                <span>Full Commercial Terms, Add-On Charges &amp; Items Requiring Confirmation</span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Verified directly against Ellic’s application configuration, backend billing routes, and published legal policies.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                id="btn-pricing-request-quote"
+                type="button"
+                onClick={() => handleOpenQuoteEnquiry('Commercial Terms & Custom Quote')}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Clarify Pricing or Request Quote</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              {onOpenLegalPage && (
+                <button
+                  id="btn-pricing-refund-policy"
+                  type="button"
+                  onClick={() => onOpenLegalPage('cancellation-refund-policy')}
+                  className="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer"
+                >
+                  Cancellation &amp; Refund Policy →
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            <div className="space-y-1.5">
+              <h4 className="font-bold text-slate-950 dark:text-white">
+                1. Additional Stores, Counters &amp; Staff Users
+              </h4>
+              <p>
+                Starter and Growth Pro include <strong className="text-slate-900 dark:text-white">1 store</strong> (up to 3 registers on Growth Pro). Sample multi-store configuration uses a <strong className="text-slate-900 dark:text-white">5-store baseline</strong> on Enterprise. Per-unit pricing for extra store locations, additional POS registers, or maximum user seats beyond plan scope is <strong className="text-amber-700 dark:text-amber-400 font-semibold">not yet published — requires business confirmation via quote</strong>.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="font-bold text-slate-950 dark:text-white">
+                2. Taxes (GST) &amp; Setup / Onboarding Charges
+              </h4>
+              <p>
+                Standard remote trial onboarding carries <strong className="text-slate-900 dark:text-white">₹0 setup fee</strong>; custom historical catalog migration or on-site hardware configuration charges, if applicable, are confirmed in your quote. <strong className="text-amber-700 dark:text-amber-400 font-semibold">GST tax status requires confirmation:</strong> Ellic’s GSTIN registration details remain pending legal/CA review, so whether published INR prices are inclusive or exclusive of 18% GST is confirmed prior to paid invoicing.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="font-bold text-slate-950 dark:text-white">
+                3. Subscription Checkout &amp; Shop Payment Processing
+              </h4>
+              <p>
+                Shopper checkouts use direct NPCI UPI QR codes encoded with your own VPA at <strong className="text-slate-900 dark:text-white">₹0 Ellic surcharge</strong> (external card/EDC fees depend on your bank). On the platform website, “Get Started” initiates an <strong className="text-slate-900 dark:text-white">assisted trial request with no card capture</strong>—automated online multi-tier checkout is not active yet (the backend Razorpay route currently carries a legacy <strong className="text-slate-900 dark:text-white tabular-nums">₹1,499/mo</strong> server default pending live operator credentials).
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="font-bold text-slate-950 dark:text-white">
+                4. Customer Support, Cancellation &amp; Refund Conditions
+              </h4>
+              <p>
+                Verified support runs via <strong className="text-slate-900 dark:text-white">support@ellic.com</strong>, in-app assistant, and Grievance Desk (24-hour acknowledgment / 15-day resolution target; phone SLA &amp; dedicated account manager scope require confirmation). Merchants may <strong className="text-slate-900 dark:text-white">cancel anytime</strong>, retain workspace access through the active cycle plus a <strong className="text-slate-900 dark:text-white">7-day grace period</strong> and <strong className="text-slate-900 dark:text-white">30-day CSV/PDF export window</strong>. Duplicate charges are 100% refunded in 5–7 business days; active partial cycles are generally non-refundable.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* ================= HARDWARE COMPATIBILITY CALLOUT ================= */}
         <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
@@ -263,36 +632,33 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onOpenGetStarted, onLaunchDe
             </div>
             <div>
               <span className="font-bold text-slate-900 dark:text-white block">
-                Works with your existing thermal printers &amp; scanners
+                Works with your existing thermal printers &amp; optical scanners
               </span>
               <span className="text-slate-500 dark:text-slate-400 block mt-0.5">
-                No expensive proprietary hardware required. Runs on USB/Bluetooth receipt printers (TVS, NGX, Epson) and optical laser scanners.
+                No proprietary hardware purchase required. Runs in standard browsers with USB/Bluetooth 58mm/80mm thermal printers and barcode scanners.
               </span>
             </div>
           </div>
           <span className="text-blue-600 dark:text-sky-400 font-bold whitespace-nowrap flex items-center gap-1 shrink-0">
-            <CheckCircle2 className="w-4 h-4" /> Ready on Any Device
+            <CheckCircle2 className="w-4 h-4" /> Browser &amp; ESC/POS Ready
           </span>
         </div>
 
         {/* ================= FINAL HIGH-CONTRAST CONVERSION BANNER ================= */}
         <div className="relative rounded-2xl sm:rounded-3xl bg-slate-950 text-white p-6 sm:p-12 lg:p-16 overflow-hidden shadow-2xl border border-slate-800">
-          
-          {/* Subtle Background Structural Grid & Ambient Glow */}
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#334155_1px,transparent_1px),linear-gradient(to_bottom,#334155_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20 pointer-events-none" />
           <div className="hero-ambient-orb absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[260px] rounded-full bg-sky-500/15 blur-3xl pointer-events-none" />
 
           <div className="relative max-w-3xl mx-auto text-center space-y-4 sm:space-y-6">
-            
-            {/* Tagline Kicker */}
             <div className="flex items-center justify-center gap-2 text-[11px] sm:text-xs font-bold tracking-widest text-sky-400 uppercase select-none">
               <span className="w-3.5 h-[1.5px] bg-sky-400" />
               <span>Ellic Platform</span>
               <span className="text-slate-600">·</span>
-              <span className="text-slate-300 font-semibold normal-case tracking-normal">Cloud &amp; Offline Ready</span>
+              <span className="text-slate-300 font-semibold normal-case tracking-normal">
+                Cloud &amp; Offline Ready
+              </span>
             </div>
 
-            {/* Main Headline */}
             <h2
               style={{ textWrap: 'balance' }}
               className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight"
@@ -300,19 +666,17 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onOpenGetStarted, onLaunchDe
               A simpler way to run your business.
             </h2>
 
-            {/* Supporting Copy */}
             <p className="text-sm sm:text-base md:text-lg text-slate-300 font-normal leading-relaxed max-w-2xl mx-auto">
-              Join progressive store owners, supermarkets, and wholesalers who have retired complicated legacy systems for a calm, connected business platform.
+              Test Ellic interactively with isolated sample store data first, or start a 14-day trial onboarding request tailored to your retail floor.
             </p>
 
-            {/* Action Buttons */}
             <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
               <button
                 id="btn-final-cta-getstarted"
                 type="button"
                 data-cursor="hover"
                 data-magnetic="true"
-                onClick={onOpenGetStarted}
+                onClick={() => onOpenGetStarted?.('trial', billingCycle)}
                 className="website-btn-glow w-full sm:w-auto px-7 sm:px-8 py-3.5 sm:py-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-sm sm:text-base font-bold shadow-lg hover:shadow-xl hover:shadow-blue-500/25 flex items-center justify-center gap-2 group cursor-pointer"
               >
                 <span data-magnetic-inner className="flex items-center gap-2">
@@ -333,25 +697,20 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onOpenGetStarted, onLaunchDe
               )}
             </div>
 
-            {/* Trust Assurances */}
             <div className="pt-4 sm:pt-6 flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-2.5 text-[11px] sm:text-xs font-medium text-slate-400">
               <span className="flex items-center gap-1.5 sm:gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400 shrink-0" /> No credit card required
               </span>
               <span className="flex items-center gap-1.5 sm:gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400 shrink-0" /> Free 14-day full trial
+                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400 shrink-0" /> 14-day evaluation access
               </span>
               <span className="flex items-center gap-1.5 sm:gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400 shrink-0" /> Complete data privacy &amp; cloud backup
+                <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400 shrink-0" /> 30-day data export post-cancellation
               </span>
             </div>
-
           </div>
-
         </div>
-
       </div>
     </section>
   );
 };
-

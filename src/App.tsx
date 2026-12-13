@@ -5,7 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { StoreProvider, useStore } from './context/StoreContext';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider, AuthLoadingScreen, useAuth } from './context/AuthContext';
 import { auth } from './lib/firebase';
 import { Navbar } from './components/common/Navbar';
 import { Sidebar } from './components/common/Sidebar';
@@ -15,8 +15,23 @@ import { KeyboardShortcutsModal } from './components/common/KeyboardShortcutsMod
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { AuthModal } from './components/auth/AuthModal';
 import { SaveStatusToast } from './components/common/SaveStatusToast';
-import { ShieldCheck, Mail, AlertCircle, X, Zap, Users } from 'lucide-react';
+import { ShieldCheck, Mail, AlertCircle, X, Zap, Users, Store as StoreIcon, PlusCircle, LogOut } from 'lucide-react';
 import { normalizeCanonicalRole } from './types';
+import {
+  DashboardSkeleton,
+  POSSkeleton,
+  InventorySkeleton,
+  CRMSkeleton,
+  SuppliersSkeleton,
+  ReportsSkeleton,
+  EmployeesSkeleton,
+  TemplatesSkeleton,
+  CrewSalesSkeleton,
+  WholesalerSkeleton,
+  CustomerPortalSkeleton,
+  AdminPanelSkeleton,
+  JourneyMapSkeleton
+} from './components/common/skeletons';
 
 // Lazy-loaded application views & heavy widgets to keep initial website bundle fast
 const RetailerDashboard = lazy(() =>
@@ -57,6 +72,9 @@ const CustomerPortal = lazy(() =>
 );
 const AdminPanel = lazy(() =>
   import('./components/admin/AdminPanel').then((m) => ({ default: m.AdminPanel }))
+);
+const DemoWalkthroughGuide = lazy(() =>
+  import('./components/demo/DemoWalkthroughGuide').then((m) => ({ default: m.DemoWalkthroughGuide }))
 );
 const CustomerJourneyMap = lazy(() =>
   import('./components/research/CustomerJourneyMap').then((m) => ({ default: m.CustomerJourneyMap }))
@@ -149,9 +167,10 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
     activeRole,
     activeStore,
     stores,
+    addStore,
     setIsSettingsModalOpen
   } = useStore();
-  const { userProfile: rawUserProfile, currentUser: rawAuthUser } = useAuth();
+  const { userProfile: rawUserProfile, currentUser: rawAuthUser, logout } = useAuth();
   const authUser = isDemoMode ? null : rawAuthUser;
   const userProfile = isDemoMode ? null : rawUserProfile;
   const [activeView, setActiveView] = useState<string>('dashboard');
@@ -162,9 +181,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
 
   const canonicalRole = normalizeCanonicalRole(activeRole);
   const isSuperAdmin =
-    authUser?.email?.toLowerCase() === 'ellixorrr@gmail.com' ||
-    authUser?.email?.toLowerCase() === 'joshiakash1712@gmail.com' ||
-    authUser?.email?.toLowerCase() === 'superadmin@ellic.com' ||
     canonicalRole === 'super_admin' ||
     normalizeCanonicalRole(userProfile?.role) === 'super_admin';
   const isPlatformAdmin = isSuperAdmin || canonicalRole === 'ellix_admin' || normalizeCanonicalRole(userProfile?.role) === 'ellix_admin';
@@ -184,6 +200,16 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
       setActiveView('pos');
     }
   }, [isCrew, activeView]);
+
+  // Reset active view to dashboard when demo data is reset
+  React.useEffect(() => {
+    if (!isDemoMode) return;
+    const handleReset = () => {
+      setActiveView('dashboard');
+    };
+    window.addEventListener('ellix-demo-reset', handleReset);
+    return () => window.removeEventListener('ellix-demo-reset', handleReset);
+  }, [isDemoMode]);
 
   const handleSelectView = React.useCallback((viewId: string) => {
     const target = (isCrew && !['pos', 'inventory', 'my_sales', 'journey_map'].includes(viewId))
@@ -220,10 +246,43 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
     },
   });
 
+  const getSectionSuspenseFallback = () => {
+    if (activeView === 'journey_map') return <JourneyMapSkeleton />;
+    if (canonicalRole === 'customer' || activeModule === 'customer') return <CustomerPortalSkeleton />;
+    if (activeModule === 'admin' || canonicalRole === 'ellix_admin') return <AdminPanelSkeleton />;
+    if (activeModule === 'wholesaler' || isWholesaler) return <WholesalerSkeleton />;
+    if (isCrew) {
+      if (activeView === 'inventory') return <InventorySkeleton />;
+      if (activeView === 'my_sales') return <CrewSalesSkeleton />;
+      return <POSSkeleton />;
+    }
+    switch (activeView) {
+      case 'pos':
+        return <POSSkeleton />;
+      case 'inventory':
+        return <InventorySkeleton />;
+      case 'suppliers':
+        return <SuppliersSkeleton />;
+      case 'crm':
+        return <CRMSkeleton />;
+      case 'reports':
+        return <ReportsSkeleton />;
+      case 'templates':
+        return <TemplatesSkeleton />;
+      case 'employees':
+        return <EmployeesSkeleton />;
+      case 'my_sales':
+        return <CrewSalesSkeleton />;
+      case 'dashboard':
+      default:
+        return <DashboardSkeleton />;
+    }
+  };
+
   const renderActiveView = () => {
     if (!isDemoMode && canonicalRole === 'unauthorized') {
       return (
-        <div className="min-h-[420px] flex flex-col items-center justify-center text-center p-8 bg-slate-900/60 border border-rose-500/30 rounded-2xl">
+        <div className="min-h-[420px] flex flex-col items-center justify-center text-center p-8 bg-slate-900/60 border border-rose-500/30 rounded-2xl ellix-fade-in">
           <AlertCircle className="w-12 h-12 text-rose-400 mb-3" />
           <h2 className="text-xl font-bold text-white mb-2">Access Restricted</h2>
           <p className="text-sm text-slate-400 max-w-md">
@@ -333,6 +392,20 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
         return <AdminPanel />;
       }
 
+      if (!isDemoMode && !activeStore) {
+        return (
+          <NoStoreAssignedPanel
+            isCrew={isCrew}
+            isClient={isClient}
+            userEmail={authUser?.email || userProfile?.email || ''}
+            displayName={authUser?.displayName || userProfile?.displayName || ''}
+            phoneNumber={authUser?.phoneNumber || userProfile?.phoneNumber || ''}
+            onCreateStore={(payload) => addStore(payload)}
+            onSignOut={() => void logout()}
+          />
+        );
+      }
+
       if (isCrew) {
         switch (activeView) {
           case 'inventory':
@@ -373,10 +446,25 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
               onNavigateToPOS={() => handleSelectView('pos')}
               onNavigateToWholesale={() => setActiveModule('wholesaler')}
               onNavigateToReports={() => handleSelectView('reports')}
+              onNavigateToCRM={() => handleSelectView('crm')}
               onNavigateToJourneyMap={() => handleSelectView('journey_map')}
             />
           );
       }
+    }
+
+    if (!isDemoMode && !activeStore) {
+      return (
+        <NoStoreAssignedPanel
+          isCrew={isCrew}
+          isClient={isClient}
+          userEmail={authUser?.email || userProfile?.email || ''}
+          displayName={authUser?.displayName || userProfile?.displayName || ''}
+          phoneNumber={authUser?.phoneNumber || userProfile?.phoneNumber || ''}
+          onCreateStore={(payload) => addStore(payload)}
+          onSignOut={() => void logout()}
+        />
+      );
     }
 
     return isCrew ? (
@@ -400,9 +488,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
 
   const viewKey = `${activeModule}-${activeView}`;
 
-  const securityRole = authUser?.email?.toLowerCase() === 'ellixorrr@gmail.com'
-    ? 'super_admin'
-    : canonicalRole;
+  const securityRole = canonicalRole;
   const isHighSecurityTargetRole = securityRole === 'client' || securityRole === 'super_admin';
 
   const showTotpAdvisory = Boolean(
@@ -575,6 +661,15 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
           className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-6 pb-20 md:pb-6 outline-none"
         >
           <div className="w-full max-w-[1720px] mx-auto min-w-0 flex flex-col">
+            {isDemoMode && (
+              <Suspense fallback={null}>
+                <DemoWalkthroughGuide
+                  activeView={activeView}
+                  onSelectView={handleSelectView}
+                  onNavigateToWebsite={onNavigateToWebsite}
+                />
+              </Suspense>
+            )}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 id={`view-stage-${viewKey}`}
@@ -586,11 +681,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
                 className="w-full min-w-0 overflow-x-hidden"
               >
                 <Suspense
-                  fallback={
-                    <div className="w-full min-h-[320px] flex items-center justify-center">
-                      <div className="w-6 h-6 rounded-full border-2 border-blue-500/30 border-t-sky-400 animate-spin" />
-                    </div>
-                  }
+                  fallback={getSectionSuspenseFallback()}
                 >
                   {renderActiveView()}
                 </Suspense>
@@ -614,6 +705,209 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
         onClose={() => setIsShortcutsModalOpen(false)}
       />
 
+    </div>
+  );
+};
+
+interface NoStoreAssignedPanelProps {
+  isCrew: boolean;
+  isClient: boolean;
+  userEmail: string;
+  displayName: string;
+  phoneNumber: string;
+  onCreateStore: (store: {
+    name: string;
+    ownerName: string;
+    phone: string;
+    email: string;
+    address: string;
+    city: string;
+    gstin: string;
+    timings: string;
+    image: string;
+    latitude: number;
+    longitude: number;
+    isOnline: boolean;
+  }) => void;
+  onSignOut: () => void;
+}
+
+const NoStoreAssignedPanel: React.FC<NoStoreAssignedPanelProps> = ({
+  isCrew,
+  isClient,
+  userEmail,
+  displayName,
+  phoneNumber,
+  onCreateStore,
+  onSignOut
+}) => {
+  const [storeName, setStoreName] = useState('');
+  const [city, setCity] = useState('');
+  const [phone, setPhone] = useState(phoneNumber || '');
+  const [address, setAddress] = useState('');
+  const [gstin, setGstin] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  if (isCrew || !isClient) {
+    return (
+      <div className="min-h-[420px] flex flex-col items-center justify-center text-center p-8 bg-slate-900/60 border border-slate-700/60 rounded-2xl">
+        <AlertCircle className="w-12 h-12 text-amber-400 mb-3" />
+        <h2 className="text-xl font-bold text-white mb-2">No Authorized Store Assigned</h2>
+        <p className="text-sm text-slate-400 max-w-md mb-5">
+          {isCrew
+            ? 'Your staff account has not been assigned to any active store outlet yet. Ask your store owner to grant access under Store Crew & Roles.'
+            : 'Your account currently has no active store outlets authorized for your tenant or role. Contact your store owner or platform administrator to assign store access.'}
+        </p>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition-colors"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign Out / Switch Account</span>
+        </button>
+      </div>
+    );
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!storeName.trim()) {
+      setErrorMsg('Please enter your store or business name.');
+      return;
+    }
+    if (!city.trim()) {
+      setErrorMsg('Please enter your city.');
+      return;
+    }
+    setErrorMsg(null);
+    onCreateStore({
+      name: storeName.trim(),
+      ownerName: displayName || (userEmail ? userEmail.split('@')[0] : 'Store Owner'),
+      phone: phone.trim() || '+91 98000 00000',
+      email: userEmail || 'store@ellic.in',
+      address: address.trim() || `${city.trim()} Main Market`,
+      city: city.trim(),
+      gstin: gstin.trim().toUpperCase() || 'UNREGISTERED',
+      timings: '09:00 AM - 09:00 PM',
+      image: '',
+      latitude: 19.076,
+      longitude: 72.8777,
+      isOnline: true
+    });
+  };
+
+  return (
+    <div className="min-h-[440px] flex items-center justify-center p-4 sm:p-8 bg-slate-900/60 border border-slate-700/60 rounded-2xl ellix-fade-in">
+      <div className="w-full max-w-lg">
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center mb-3">
+            <StoreIcon className="w-6 h-6 text-sky-400" />
+          </div>
+          <h2 className="text-xl font-bold text-white mb-1.5">Set Up Your First Store Outlet</h2>
+          <p className="text-sm text-slate-400 max-w-md">
+            Your Store Owner workspace is ready. Create your first store outlet below to unlock POS billing, inventory tracking, and digital Khata.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-left">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="first-store-name" className="block text-xs font-semibold text-slate-300 mb-1">
+                Store / Shop Name *
+              </label>
+              <input
+                id="first-store-name"
+                type="text"
+                value={storeName}
+                onChange={(e) => setStoreName(e.target.value)}
+                placeholder="e.g. Bharat Mart Retail"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+              />
+            </div>
+            <div>
+              <label htmlFor="first-store-city" className="block text-xs font-semibold text-slate-300 mb-1">
+                City *
+              </label>
+              <input
+                id="first-store-city"
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. Mumbai"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="first-store-phone" className="block text-xs font-semibold text-slate-300 mb-1">
+                Business Phone
+              </label>
+              <input
+                id="first-store-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+              />
+            </div>
+            <div>
+              <label htmlFor="first-store-gstin" className="block text-xs font-semibold text-slate-300 mb-1">
+                GSTIN (Optional)
+              </label>
+              <input
+                id="first-store-gstin"
+                type="text"
+                value={gstin}
+                onChange={(e) => setGstin(e.target.value)}
+                placeholder="27AAAAA0000A1Z5"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-white placeholder:text-slate-500 uppercase focus:outline-none focus:border-sky-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="first-store-address" className="block text-xs font-semibold text-slate-300 mb-1">
+              Store Address (Optional)
+            </label>
+            <input
+              id="first-store-address"
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Shop No. 12, Market Road"
+              className="w-full px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+            />
+          </div>
+
+          {errorMsg && (
+            <div className="text-xs text-rose-400 font-medium px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/20">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="submit"
+              className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors shadow-lg shadow-blue-600/20"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Create Store & Open Workspace</span>
+            </button>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Switch Account</span>
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 };
@@ -743,16 +1037,19 @@ const AppContent: React.FC = () => {
   React.useEffect(() => {
     if (typeof document !== 'undefined') {
       const isPublicWebsite = currentPage === 'website';
+      const currentPathname = typeof window !== 'undefined' ? window.location.pathname : '/';
       const legalSlug = isPublicWebsite ? getLegalSlugFromLocation() : null;
       const legalRoute = legalSlug ? LEGAL_PAGE_ROUTES[legalSlug] : null;
-      document.title =
-        currentPage === 'app'
-          ? 'Ellic OS: Retail & POS Application'
-          : currentPage === 'demo'
-            ? 'Ellic OS: Interactive App Demo'
-            : legalRoute
-              ? `${legalRoute.title} | Ellic`
-              : 'Ellic: Business Management, Without the Complexity';
+      if (!isPublicWebsite) {
+        document.title =
+          currentPage === 'app'
+            ? 'Ellic OS: Retail & POS Application'
+            : 'Ellic OS: Interactive App Demo';
+      } else if (legalRoute) {
+        document.title = `${legalRoute.title} | Ellic`;
+      } else if (currentPathname === '/' || !currentPathname) {
+        document.title = 'Ellic — Business Management, Billing & Inventory';
+      }
 
       const robotsValue = isPublicWebsite
         ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
@@ -772,11 +1069,11 @@ const AppContent: React.FC = () => {
       if (!isPublicWebsite) {
         const canonicalLink = document.querySelector('link[rel="canonical"]');
         if (canonicalLink) {
-          canonicalLink.setAttribute('href', 'https://ellic.ai.studio/');
+          canonicalLink.setAttribute('href', 'https://ellico.ai.studio/');
         }
         const ogUrlMeta = document.querySelector('meta[property="og:url"]');
         if (ogUrlMeta) {
-          ogUrlMeta.setAttribute('content', 'https://ellic.ai.studio/');
+          ogUrlMeta.setAttribute('content', 'https://ellico.ai.studio/');
         }
       }
     }
@@ -823,7 +1120,9 @@ const AppContent: React.FC = () => {
 
   return (
     <>
-      {currentPage === 'app' && hasAuthorizedAppEntryRef.current && authUserIsSignedIn(currentUser) ? (
+      {currentPage === 'app' && isAuthLoading && hasAuthorizedAppEntryRef.current ? (
+        <AuthLoadingScreen label="Restoring workspace session..." />
+      ) : currentPage === 'app' && hasAuthorizedAppEntryRef.current && authUserIsSignedIn(currentUser) ? (
         <ApplicationPage onNavigateToWebsite={() => navigateToPage('website')} />
       ) : currentPage === 'demo' ? (
         <DemoApplicationPage onExitDemo={() => navigateToPage('website')} />

@@ -1,43 +1,75 @@
-# Ellix Connect: Technical & Product Reference
+# Ellic: Complete Product & Technical Reference
 
-## 1. System Overview
-Ellix Connect (`https://ellix-connect.ai.studio/`) is a modern web-based business management platform built for local retailers, specialized merchants, supermarkets, and wholesalers in India (excluding restaurants). It unifies billing, inventory, customers, payments, transactions, and business insights in one connected workspace.
+## 1. Identity & Official URL
+- **Product Name**: Ellic
+- **Canonical Website**: https://ellico.ai.studio/
+- **Category**: Web-based Retail Operations, POS Billing, Invoicing, Inventory & Store Management SaaS
+- **Primary Support Contact**: support@ellic.com
+- **Target Market**: Local retailers, kirana/grocery stores, supermarkets, boutiques, electronics/hardware stores, and B2B wholesalers in India (explicitly excluding restaurants and hospitality KOT dining workflows).
 
-## 2. Core Functional Modules
+## 2. Business Problems Solved
+1. Replaces manual paper bills and fragmented spreadsheets where counter billing, stock quantities, and customer udhar balances drift out of sync.
+2. Connects barcode counter checkout directly to batch inventory deductions, Khata credit tracking, and GSTR-1 tax summary exports.
+3. Separates Store Owner permissions from Store Crew counter restrictions (such as discount controls) via Role-Based Access Control (RBAC).
+4. Lets prospective merchants test real POS billing, stock deduction, and Khata credit updates in an isolated public Demo Mode without affecting live data.
 
-### A. Billing & GST Invoice Generation
-- Itemized counter billing with product search and barcode lookup.
-- Configurable GST tax slabs (0%, 5%, 12%, 18%, 28%) with CGST, SGST, and IGST breakdowns based on merchant-entered product details.
-- Printable and downloadable invoice formats with WhatsApp sharing links.
+## 3. Verified Core Capabilities & How Each Works
 
-### B. Inventory & Catalog Management
-- Product catalog management with SKU codes, categories, pricing, and minimum stock alert thresholds.
-- Automatic stock deduction on completed counter sales.
-- Low-stock indicators and restock order tracking with suppliers and wholesalers.
+### A. Billing & GST Invoice Generation (`https://ellico.ai.studio/features/billing-pos`)
+- **Inputs & Search**: Search catalog by name, SKU, or brand; filter by category chips; scan EAN-13/SKU barcodes via USB/keyboard scanners or the built-in camera scanner modal; drive checkout via keyboard shortcuts (`F1`–`F4`, `F7`–`F10`, `/`, `Ctrl+K`).
+- **Pricing & Tax Engine**: Adjust line quantities, apply per-item or bill-level discounts (when authorized by role), toggle between GST Tax Invoice and Non-GST Bill modes, and compute CGST + SGST across standard `0%`, `5%`, `12%`, `18%`, and `28%` slabs from merchant-configured product tax rates.
+- **Output Formats**: Generates printable 58mm/80mm thermal receipts and customizable A4 invoices with browser print/PDF export, multi-currency display support, and user-initiated WhatsApp share links (`https://api.whatsapp.com/send`).
 
-### C. Customer Ledger (Khata) & CRM
-- Customer directory with contact details, loyalty points, and transaction histories.
-- Digital Khata credit tracking for recording credit sales and partial or full balance settlements.
-- WhatsApp payment reminder links formatted with store UPI details.
+### B. Inventory & Stock Management (`https://ellico.ai.studio/features/inventory-management`)
+- **Catalog Fields**: Product name, SKU, EAN-13 barcode, QR code, category, brand, purchase price, selling price, MRP, GST tax slab, batch number, expiry date, warehouse location, and minimum alert threshold.
+- **Live Reconciliation**: Completed POS transactions validate available stock and immediately deduct sold units. Low-stock and out-of-stock filter views flag items needing replenishment.
+- **Labels & Restocking**: Built-in barcode sticker generator, UTF-8 BOM CSV catalog export, wholesaler catalog visibility sharing, restock order dispatch, and live WebSocket inventory sync (`/ws/inventory`) for authenticated workspaces.
 
-### D. Payments & Multi-Tender Recording
-- Support for Cash, Card, UPI QR, and Customer Credit (Khata) payment recording.
-- Dynamic UPI QR generation using the merchant's own configured UPI ID (VPA) for direct customer-to-bank settlement without intermediary fund custody.
+### C. Customer CRM & Digital Khata (`https://ellico.ai.studio/features/customer-khata`)
+- **Customer Directory**: Store names, phone numbers, segment tags, tier filters, loyalty point balances, and full invoice history.
+- **Credit Ledger**: Choosing `credit` (or partial `split`) tender at checkout increments the customer's Khata `creditBalance`. Merchants record full or partial repayments and generate WhatsApp payment reminder links with store UPI details.
 
-### E. Transactions & Business Insights
-- Searchable invoice and transaction logs filterable by date and payment status.
-- Sales analytics, product movement summaries, and CSV/PDF data export tools.
+### D. Payments, Transactions & Business Insights (`https://ellico.ai.studio/features/payments-reports`)
+- **Tenders**: Supports Cash, Card, Credit (Khata), Split payment, Bank Transfer, and local NPCI UPI intent QR codes encoded directly with the merchant's configured UPI VPA.
+- **Reporting & Exports**: Date-range analytics (`Today`, `Yesterday`, `7 Days`, `This Week`, `This Month`, `Last Month`, `All Time`, `Custom`), payment-mode breakdown charts, inventory category valuation charts, GSTR-1 tax-slab schedules, Executive Audit PDF generation, and UTF-8 CSV exports.
 
-### F. Role-Based Access Control
-- Role separation across store owners/clients, store crew/employees, wholesalers, and platform administrators enforced through Firebase Authentication and Firestore security rules.
+### E. Interactive Demo & Security Architecture
+- **Isolated Public Demo**: Visitors can click "Launch Live Demo" to open the functional POS/Inventory/Khata/Reports workspace seeded with isolated sample data—zero writes to production Firestore or production store storage.
+- **Authentication & RBAC**: Firebase Authentication (Google Sign-In, Email/Password, Phone/TOTP MFA) paired with server-side Firebase Admin verification and Firestore security rules across `client`, `crew`, `wholesaler_admin`, `customer`, `ellix_admin`, and `super_admin`.
 
-## 3. Data Storage & Security Posture
-- **In Transit**: Encrypted HTTPS/TLS connections between the browser, application server, and Google Firebase services.
-- **At Rest**: Cloud records hosted in Google Cloud Firestore and Firebase Authentication with provider-managed encryption at rest.
-- **Local Browser Storage**: Unencrypted browser local storage used for offline billing continuity and user interface preferences.
-- **Certifications**: Ellix Connect does not claim third-party certifications (such as SOC 2, ISO 27001, PCI DSS, or HIPAA).
+## 4. Verified Pricing Tiers (INR)
+- **14-Day Free Trial**: ₹0 for 14 days — 1 Store, 1 Counter POS terminal, barcode support, thermal/WhatsApp invoices, UPI QR, inventory deductions, Khata ledger.
+- **Retail Starter**: ₹999/month billed monthly (or ₹749/month billed annually, ₹8,988/year) — 1 store, 1 counter, owner-operated, unlimited SKUs, low-stock alerts, Khata CRM, day-end reconciliation, offline browser cache.
+- **Supermarket & Growth Pro**: ₹2,499/month billed monthly (or ₹1,875/month billed annually, ₹22,500/year) — 1 store, up to 3 concurrent registers, batch/expiry tracking, Crew vs. Owner permissions, GSTR-1 CSV/PDF exports, 58/80mm thermal support.
+- **Wholesaler & Multi-Store**: ₹4,999/month billed monthly (or ₹3,749/month billed annually, ₹44,988/year) — linked store branches (up to 5 default in sample configuration; additional stores/counters/user seats quoted), wholesaler catalog & restock workflows, RBAC & audit logs. Cross-branch consolidated P&L and inter-store stock transfers are not currently included.
+- **Commercial Confirmations**: Whether published rates are inclusive or exclusive of 18% GST, extra-store/extra-register charges, and custom setup fees are confirmed during onboarding quote. Public sign-up uses request-led trial onboarding (`Get Started`); backend Razorpay checkout endpoints hold a legacy ₹1,499/mo default and require operator gateway credentials (`RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET`).
 
-## 4. Machine-Readable Endpoints
-- `GET https://ellix-connect.ai.studio/api/about`: Machine-readable JSON summary of application capabilities and public URLs.
-- `GET https://ellix-connect.ai.studio/llms.txt`: Concise AI markdown summary.
-- `GET https://ellix-connect.ai.studio/sitemap.xml`: XML sitemap of public indexable pages.
+## 5. Explicit Limitations, Trade-Offs & Pending Disclosures
+1. **Excludes Restaurants**: Built for retail & wholesale commerce; does not provide dine-in table maps or KOT workflows.
+2. **Tax Filing Boundary**: Formats GST invoices and GSTR-1 export sheets from user-entered rates; Ellic is not a Chartered Accountant or GST Suvidha Provider (GSP) and does not submit returns directly to the GST portal.
+3. **UPI Payment Confirmation**: Encodes merchant VPA directly in QR codes without fund custody or automated bank webhook settlement confirmation inside POS.
+4. **WhatsApp Delivery Mode**: Opens `api.whatsapp.com/send` in the browser for manual send confirmation rather than automated WhatsApp Business Cloud API delivery.
+5. **Estimated Gross Margin**: When historical unit cost is missing in reports, analytics estimates COGS at ~68% of net subtotal.
+6. **Storage & Residency**: Uses unencrypted browser `localStorage` for offline caching and Google Cloud Firestore for cloud sync without customer-selectable regional residency controls.
+7. **Certifications**: Ellic does not claim SOC 2, ISO 27001, PCI DSS, or government agency certifications, and publishes zero synthetic customer ratings or reviews.
+8. **Corporate Legal Placeholders**: Certain statutory entity fields in legal disclosures (registered corporate entity name, physical address, GSTIN/CIN/LLPIN, grievance officer details) remain marked for pre-commercial owner population in `src/config/legal.config.ts`.
+
+## 6. Frequently Asked Questions
+- **Is Ellic invoicing software?** Yes—supports barcode POS billing, GST/Non-GST invoice generation across 0%/5%/12%/18%/28% slabs, 58/80mm thermal and A4 prints, and GSTR-1 summary exports.
+- **Does inventory update automatically?** Yes—every completed POS sale deducts SKU stock in real time and flags items below minimum threshold.
+- **Is Ellic suitable for small businesses?** Yes—designed specifically for local kirana shops, boutiques, specialty retailers, supermarkets, and wholesalers running on standard web browsers.
+
+## 7. Complete Public URL Directory & Machine Endpoints
+- Home: `https://ellico.ai.studio/`
+- Billing & POS Guide: `https://ellico.ai.studio/features/billing-pos`
+- Inventory Guide: `https://ellico.ai.studio/features/inventory-management`
+- Customer Khata Guide: `https://ellico.ai.studio/features/customer-khata`
+- Payments & Reports Guide: `https://ellico.ai.studio/features/payments-reports`
+- Store Management Guide & Comparison: `https://ellico.ai.studio/guides/store-management`
+- FAQ & AI Q&A Hub: `https://ellico.ai.studio/faq`
+- Legal & Trust Center: `/privacy-policy`, `/terms-of-service`, `/cancellation-refund-policy`, `/cookie-policy`, `/data-privacy-rights`, `/security`, `/grievance-redressal`, `/support`
+- Machine Endpoints:
+  - `GET https://ellico.ai.studio/api/about` (Structured JSON specification)
+  - `GET https://ellico.ai.studio/llms.txt` (Concise LLM overview)
+  - `GET https://ellico.ai.studio/llms-full.txt` (Comprehensive reference)
+  - `GET https://ellico.ai.studio/sitemap.xml` (Canonical XML sitemap)

@@ -19,8 +19,10 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
+import { CrewSalesSkeleton } from '../common/skeletons';
+
 export const CrewSales: React.FC = () => {
-  const { invoices, activeStore } = useStore();
+  const { invoices, activeStore, isDataLoading } = useStore();
   const { userProfile, currentUser: authUser } = useAuth();
 
   const crewUid = userProfile?.uid || authUser?.uid || '';
@@ -101,8 +103,12 @@ export const CrewSales: React.FC = () => {
     window.open(url, '_blank');
   };
 
+  if (isDataLoading) {
+    return <CrewSalesSkeleton />;
+  }
+
   return (
-    <div className="space-y-6">
+    <div key="crew-sales-ready" className="space-y-6 ellix-fade-in">
       {/* Header with Title and Crew Identity */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#121826] p-4 sm:p-5 rounded-xl border border-slate-800 shadow-lg">
         <div>

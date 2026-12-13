@@ -235,7 +235,7 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
       {/* Stores Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredStores.map(st => {
-          const isCurrent = activeStore.id === st.id;
+          const isCurrent = activeStore?.id === st.id;
           const isPaused = st.status === 'paused' || st.subscriptionStatus === 'unpaid';
           const storeSkusCount = products.filter(p => p.storeId === st.id).length || products.length;
           const storeEmployeesCount = employees.filter(e => e.storeId === st.id).length || 1;

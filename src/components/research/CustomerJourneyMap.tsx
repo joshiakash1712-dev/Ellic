@@ -151,7 +151,7 @@ export const CustomerJourneyMap: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div key="journey-map-ready" className="space-y-6 max-w-7xl mx-auto pb-16 ellix-fade-in">
       
       {/* 1. Main Header */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">

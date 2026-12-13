@@ -47,6 +47,7 @@ import {
   LiveRatesState
 } from '../../utils/currencyUtils';
 import { CurrencyConverterTool } from './CurrencyConverterTool';
+import { TemplatesSkeleton } from '../common/skeletons';
 
 const LOGO_PRESETS = [
   { name: 'Gold Luxury Emblem', url: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&q=80&w=200' },
@@ -89,7 +90,8 @@ export const InvoiceTemplates: React.FC = () => {
     updateInvoiceTemplate,
     deleteInvoiceTemplate,
     setDefaultInvoiceTemplate,
-    activeStore
+    activeStore,
+    isDataLoading
   } = useStore();
 
   const [selectedSegment, setSelectedSegment] = useState<string>('All');
@@ -390,8 +392,12 @@ export const InvoiceTemplates: React.FC = () => {
     };
   };
 
+  if (isDataLoading) {
+    return <TemplatesSkeleton />;
+  }
+
   return (
-    <div className="space-y-6">
+    <div key="templates-ready" className="space-y-6 ellix-fade-in">
       
       {/* Module Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">

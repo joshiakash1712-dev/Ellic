@@ -23,6 +23,7 @@ import { AdminDatabaseSync } from './AdminDatabaseSync';
 import { AdminSecurity } from './AdminSecurity';
 import { AdminAuditTrail } from './AdminAuditTrail';
 import { AdminClients } from './AdminClients';
+import { AdminPanelSkeleton } from '../common/skeletons';
 import { normalizeCanonicalRole } from '../../types';
 
 export type AdminTab = 'overview' | 'clients' | 'stores' | 'wholesalers' | 'users' | 'database' | 'security' | 'audit';
@@ -45,7 +46,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     customers,
     auditLogs,
     businessApplications,
-    activeRole
+    activeRole,
+    isDataLoading
   } = useStore();
   const { userProfile, currentUser: rawAuthUser } = useAuth();
   const authUser = rawAuthUser;
@@ -120,8 +122,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     { id: 'audit', label: 'Audit Trail', icon: <Activity className="w-4 h-4" />, badge: auditLogs.length }
   ];
 
+  if (isDataLoading) {
+    return <AdminPanelSkeleton />;
+  }
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div key="admin-panel-ready" className="space-y-6 max-w-7xl mx-auto pb-12 ellix-fade-in">
       
       {/* 1. TOP ENTERPRISE BANNER & QUICK STATS */}
       <div className="p-5 sm:p-6 rounded-xl bg-gradient-to-r from-[#121826] via-[#121826] to-blue-950/30 border border-slate-800 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">

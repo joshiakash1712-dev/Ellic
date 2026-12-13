@@ -52,7 +52,7 @@ export default defineConfig(({ command }) => {
       ...(isBuild ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {}),
     },
     resolve: {
-      dedupe: ['react', 'react-dom'],
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
       alias: {
         '@': path.resolve(__dirname, '.'),
         '@designcodeio/threeui/style.css': path.resolve(__dirname, 'src/shaders/threeui.css'),
@@ -63,7 +63,11 @@ export default defineConfig(({ command }) => {
       include: [
         'react',
         'react-dom',
+        'react-dom/client',
         'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'clsx',
+        'tailwind-merge',
         'firebase/app',
         'firebase/auth',
         'firebase/firestore',
@@ -73,6 +77,9 @@ export default defineConfig(({ command }) => {
         'jspdf',
         'jspdf-autotable',
         'gsap',
+        'gsap/ScrollTrigger',
+        'qrcode',
+        'three',
       ],
     },
     server: {

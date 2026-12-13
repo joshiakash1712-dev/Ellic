@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../../context/StoreContext';
 import { CustomerProfile, InvoiceTemplate } from '../../types';
-import { Skeleton } from '../common/skeletons/SkeletonBase';
+import { CRMSkeleton } from '../common/skeletons/CRMSkeleton';
 import {
   Users,
   Plus,
@@ -23,9 +23,7 @@ import {
   ArrowRight,
   ShieldAlert,
   FileCheck,
-  Check,
-  Store as StoreIcon,
-  Loader2
+  Check
 } from 'lucide-react';
 
 export const CustomerCRM: React.FC = () => {
@@ -34,6 +32,7 @@ export const CustomerCRM: React.FC = () => {
     addCustomer,
     receiveCreditPayment,
     invoices,
+    auditLogs,
     invoiceTemplates,
     batchAssignInvoiceTemplate,
     updateCustomerSegment,
@@ -56,6 +55,7 @@ export const CustomerCRM: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isPayCreditOpen, setIsPayCreditOpen] = useState(false);
   const [creditPayAmount, setCreditPayAmount] = useState<number>(500);
+  const [creditFeedback, setCreditFeedback] = useState<string | null>(null);
 
   // Form State
   const [name, setName] = useState('');
@@ -147,8 +147,11 @@ export const CustomerCRM: React.FC = () => {
   const handleCreditPaymentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCust || creditPayAmount <= 0) return;
+    const paidAmount = Math.min(creditPayAmount, selectedCust.creditBalance);
     receiveCreditPayment(selectedCust.id, creditPayAmount);
     setIsPayCreditOpen(false);
+    setCreditFeedback(`Recorded ₹${paidAmount.toLocaleString()} Khata repayment from ${selectedCust.name}.`);
+    setTimeout(() => setCreditFeedback(null), 4000);
   };
 
   const handleExecuteBatchAssign = () => {
@@ -196,55 +199,24 @@ export const CustomerCRM: React.FC = () => {
     ? invoices.filter(inv => inv.customerPhone === selectedCust.phone)
     : [];
 
+  const selectedCustRepayments = selectedCust
+    ? auditLogs.filter(
+        log =>
+          log.action === 'Credit Payment Received' &&
+          (log.details.includes(selectedCust.id) || log.details.includes(selectedCust.name))
+      )
+    : [];
+
   const getTemplateById = (tplId?: string): InvoiceTemplate | undefined => {
     return invoiceTemplates.find(t => t.id === tplId);
   };
 
   if (isDataLoading) {
-    return (
-      <div className="space-y-6" aria-busy="true" aria-label="Loading CRM Profiles">
-        {/* Active Store Loading Banner */}
-        <div className="p-3 sm:p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-              <StoreIcon className="w-4 h-4" />
-            </div>
-            <div className="truncate">
-              <div className="font-extrabold text-white flex items-center gap-2 truncate">
-                <span className="truncate">{activeStore?.name || 'Active Store'}</span>
-                <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
-                  CRM Active Store
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400 truncate">Loading customer accounts, Khata ledgers and loyalty balances...</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-mono font-semibold shrink-0">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            <span className="hidden sm:inline">Loading customers...</span>
-          </div>
-        </div>
-
-        {/* Skeleton content */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 items-start">
-          <div className="xl:col-span-5 space-y-3">
-            <Skeleton className="h-11 w-full rounded-xl" />
-            <div className="space-y-2">
-              {[1, 2, 3, 4, 5].map(i => (
-                <Skeleton key={i} className="h-20 w-full rounded-xl" />
-              ))}
-            </div>
-          </div>
-          <div className="xl:col-span-7">
-            <Skeleton className="h-96 w-full rounded-xl" />
-          </div>
-        </div>
-      </div>
-    );
+    return <CRMSkeleton />;
   }
 
   return (
-    <div className="space-y-6">
+    <div key="crm-ready" className="space-y-6 ellix-fade-in">
       
       {/* Module Header & High-Level Actions */}
       <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -604,19 +576,43 @@ export const CustomerCRM: React.FC = () => {
                 </div>
               </div>
 
-              {/* Purchase History Timeline */}
+              {creditFeedback && (
+                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{creditFeedback}</span>
+                </div>
+              )}
+
+              {/* Purchase History & Khata Repayment Timeline */}
               <div className="space-y-3">
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                   <History className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Purchase History Ledger</span>
+                  <span>Purchase History &amp; Khata Ledger</span>
                 </h4>
 
-                {selectedCustInvoices.length === 0 ? (
+                {selectedCustInvoices.length === 0 && selectedCustRepayments.length === 0 ? (
                   <div className="text-xs text-slate-500 py-6 text-center bg-[#0A0E1A]/80 rounded-xl border border-slate-800">
                     No transactions logged for this customer.
                   </div>
                 ) : (
-                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                    {selectedCustRepayments.map(log => (
+                      <div
+                        key={log.id}
+                        className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs"
+                      >
+                        <div>
+                          <div className="font-bold text-emerald-300">Khata Repayment Received</div>
+                          <div className="text-[10px] text-slate-400">{log.timestamp} • {log.user}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-black text-emerald-400">
+                            {log.details.match(/₹[\d,.]+/)?.[0] || 'Settled'}
+                          </div>
+                          <div className="text-[10px] text-emerald-300/80 uppercase">CREDIT CLEARED</div>
+                        </div>
+                      </div>
+                    ))}
                     {selectedCustInvoices.map(inv => (
                       <div
                         key={inv.id}
@@ -628,8 +624,12 @@ export const CustomerCRM: React.FC = () => {
                         </div>
 
                         <div className="text-right">
-                          <div className="font-black text-emerald-400">₹{inv.grandTotal}</div>
-                          <div className="text-[10px] text-slate-400 uppercase">{inv.paymentMethod}</div>
+                          <div className={`font-black ${inv.paymentMethod === 'credit' ? 'text-amber-400' : 'text-emerald-400'}`}>
+                            ₹{inv.grandTotal}
+                          </div>
+                          <div className="text-[10px] text-slate-400 uppercase">
+                            {inv.paymentMethod === 'credit' ? 'KHATA / CREDIT' : inv.paymentMethod}
+                          </div>
                         </div>
                       </div>
                     ))}

@@ -123,9 +123,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const canonicalRole = normalizeCanonicalRole(activeRole);
   const isSuperAdmin =
-    authUser?.email?.toLowerCase() === 'ellixorrr@gmail.com' ||
-    authUser?.email?.toLowerCase() === 'joshiakash1712@gmail.com' ||
-    authUser?.email?.toLowerCase() === 'superadmin@ellic.com' ||
     canonicalRole === 'super_admin' ||
     normalizeCanonicalRole(userProfile?.role) === 'super_admin';
   const isPlatformAdmin = isSuperAdmin || canonicalRole === 'ellix_admin' || normalizeCanonicalRole(userProfile?.role) === 'ellix_admin';
@@ -133,12 +130,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isClientOwner = !isCrew && !isPlatformAdmin && (canonicalRole === 'client' || userProfile?.role === 'client');
   const canShowDevRoleSwitcher = Boolean(isDemoMode || ((import.meta as any).env?.DEV && (!authUser || isSuperAdmin)));
   const allowedStores = isCrew
-    ? stores.filter(s => (storeUser?.assignedStoreIds || [activeStore.id]).includes(s.id))
+    ? stores.filter(s => (storeUser?.assignedStoreIds || []).includes(s.id))
     : stores;
 
   // Global Subscription Status Indicator (FIX 9: Client only, never Crew or Admin)
   const subscriptionStatusBadge = React.useMemo(() => {
     if (!subscription || !isClientOwner || isPlatformAdmin) return null;
+    if (!isDemoMode && !activeStore) return null;
     const status = subscription.status || 'active';
     let daysRemaining: number | null = null;
     if (subscription.renewalDate) {
@@ -181,7 +179,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       classes: 'bg-sky-500/10 text-sky-300 border-sky-500/25 hover:bg-blue-500/20',
       dotClass: 'bg-sky-400'
     };
-  }, [subscription, isClientOwner]);
+  }, [subscription, isClientOwner, isPlatformAdmin, isDemoMode, activeStore]);
 
   const roles: { id: AppRole | UserRole; label: string; desc: string; badge?: string }[] = [
     { id: 'super_admin', label: 'Super Admin (Level 1)', desc: 'Creator & Owner: Platform Admins, Clients & System Controls', badge: 'L1' },
@@ -198,7 +196,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       tabIndex={-1}
       role="banner"
       aria-label="Application Header"
-      className="sticky top-0 z-40 glass-panel border-b border-slate-800 text-slate-100 shadow-xl w-full max-w-full relative outline-none"
+      className="sticky top-0 z-40 glass-panel border-b border-slate-800 text-slate-100 shadow-xl w-full max-w-full outline-none"
     >
       {/* Subtle brand gradient backdrop BEHIND the glass navbar to give frosted refraction depth */}
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-600/10 via-sky-500/5 to-blue-600/10 pointer-events-none" />
@@ -264,7 +262,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Offline</span>
                 </span>
               )}
-            </div>
 
             {/* Active Store Indicator / Admin Platform Badges */}
             {isSuperAdmin ? (
@@ -293,17 +290,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setShowStoreDropdown(!showStoreDropdown);
                     setShowRoleDropdown(false);
                   }}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-sm max-w-[120px] xs:max-w-[155px] sm:max-w-[190px] xl:max-w-[240px] truncate ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-sm max-w-[140px] xs:max-w-[175px] sm:max-w-[210px] xl:max-w-[260px] min-w-0 overflow-hidden ${
                     isCrew
                       ? 'bg-amber-500/10 border-amber-500/30 text-amber-200 hover:bg-amber-500/20'
                       : 'bg-sky-500/10 border-sky-500/30 text-sky-300 hover:bg-blue-500/20'
                   }`}
-                  title={isCrew ? `Current Assigned Store: ${activeStore.name}` : `Current Active Store: ${activeStore.name}`}
+                  title={
+                    activeStore
+                      ? (isCrew ? `Current Assigned Store: ${activeStore.name}` : `Current Active Store: ${activeStore.name}`)
+                      : 'No Authorized Store Assigned'
+                  }
                 >
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${isCrew ? 'bg-amber-400 animate-pulse' : 'bg-sky-400'}`} />
-                  <StoreIcon className={`w-3.5 h-3.5 shrink-0 ${isCrew ? 'text-amber-400' : 'text-sky-400'}`} />
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${!activeStore ? 'bg-slate-500' : isCrew ? 'bg-amber-400 animate-pulse' : 'bg-sky-400'}`} />
+                  <StoreIcon className={`w-3.5 h-3.5 shrink-0 ${!activeStore ? 'text-slate-400' : isCrew ? 'text-amber-400' : 'text-sky-400'}`} />
                   <span className="truncate font-extrabold text-white">
-                    {activeStore.name}{activeStore.city ? ` · ${activeStore.city}` : ''}
+                    {activeStore
+                      ? `${activeStore.name}${activeStore.city ? ` · ${activeStore.city}` : ''}`
+                      : 'No Store Assigned'}
                   </span>
                   {allowedStores.length > 1 && (
                     <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
@@ -317,28 +320,34 @@ export const Navbar: React.FC<NavbarProps> = ({
                       {isCrew && <span className="text-amber-400 text-[9px] font-mono">Assigned Only</span>}
                     </div>
                     <div className="space-y-1 max-h-52 overflow-y-auto mt-1">
-                      {allowedStores.map(store => (
-                        <button
-                          key={store.id}
-                          onClick={() => {
-                            setActiveStore(store);
-                            setShowStoreDropdown(false);
-                          }}
-                          className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
-                            activeStore.id === store.id
-                              ? 'bg-sky-500/10 text-sky-400 border border-sky-500/30 font-bold'
-                              : 'text-slate-300 hover:bg-slate-800/80'
-                          }`}
-                        >
-                          <div className="truncate">
-                            <div className="font-semibold text-slate-200 truncate">{store.name}</div>
-                            <div className="text-[10px] text-slate-500 truncate">{store.address}</div>
-                          </div>
-                          {activeStore.id === store.id && (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0 ml-1.5" />
-                          )}
-                        </button>
-                      ))}
+                      {allowedStores.length === 0 ? (
+                        <div className="px-2.5 py-2 text-xs text-slate-400">
+                          No authorized stores available.
+                        </div>
+                      ) : (
+                        allowedStores.map(store => (
+                          <button
+                            key={store.id}
+                            onClick={() => {
+                              setActiveStore(store);
+                              setShowStoreDropdown(false);
+                            }}
+                            className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
+                              activeStore?.id === store.id
+                                ? 'bg-sky-500/10 text-sky-400 border border-sky-500/30 font-bold'
+                                : 'text-slate-300 hover:bg-slate-800/80'
+                            }`}
+                          >
+                            <div className="truncate">
+                              <div className="font-semibold text-slate-200 truncate">{store.name}</div>
+                              <div className="text-[10px] text-slate-500 truncate">{store.address}</div>
+                            </div>
+                            {activeStore?.id === store.id && (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0 ml-1.5" />
+                            )}
+                          </button>
+                        ))
+                      )}
                     </div>
                   </div>
                 )}
@@ -659,6 +668,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
         </div>
+      </div>
 
       {/* Real-time Notification Center Modal */}
       <NotificationCenter

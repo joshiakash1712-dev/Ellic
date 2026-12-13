@@ -30,7 +30,7 @@ export const SubscriptionPaywall: React.FC = () => {
   const [isRenewing, setIsRenewing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const isStorePaused = activeStore.status === 'paused' || activeStore.subscriptionStatus === 'unpaid';
+  const isStorePaused = activeStore?.status === 'paused' || activeStore?.subscriptionStatus === 'unpaid';
   const isBlocked = subscription.status === 'blocked';
   const isCancelled = subscription.status === 'cancelled';
   const isGracePeriod = subscription.status === 'grace_period';
@@ -39,7 +39,7 @@ export const SubscriptionPaywall: React.FC = () => {
     setIsRenewing(true);
     setFeedback(null);
     try {
-      if (isStorePaused) {
+      if (isStorePaused && activeStore) {
         await toggleStorePause(activeStore.id, false);
       }
       await renewSubscription();
@@ -81,8 +81,8 @@ export const SubscriptionPaywall: React.FC = () => {
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
               Access to POS Billing, Inventory, and CRM for{' '}
-              <strong className="text-white">{activeStore.name}</strong> has been paused by the platform administrator
-              {activeStore.pausedReason ? ` (${activeStore.pausedReason})` : ' due to unpaid subscription'}.
+              <strong className="text-white">{activeStore?.name || 'your store'}</strong> has been paused by the platform administrator
+              {activeStore?.pausedReason ? ` (${activeStore.pausedReason})` : ' due to unpaid subscription'}.
               Pay subscription below to restore immediate full access.
             </p>
           </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useStore, InsufficientStockError } from '../../context/StoreContext';
 import { Product, CustomerOrder } from '../../types';
+import { CustomerPortalSkeleton } from '../common/skeletons';
 import {
   ShoppingBag,
   Search,
@@ -28,7 +29,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ initialTab }) =>
     customerOrders,
     createCustomerOrder,
     updateCustomerOrderStatus,
-    currentUser
+    currentUser,
+    isDataLoading
   } = useStore();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -163,8 +165,12 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ initialTab }) =>
     }
   };
 
+  if (isDataLoading) {
+    return <CustomerPortalSkeleton />;
+  }
+
   return (
-    <div className="space-y-6">
+    <div key="customer-portal-ready" className="space-y-6 ellix-fade-in">
       
       {/* Customer Hero Banner */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-sky-500/30 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">

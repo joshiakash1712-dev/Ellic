@@ -60,7 +60,29 @@
         },
         "assignedStoreIds": {
           "type": "array",
-          "description": "Array of store IDs assigned for crew members"
+          "description": "Array of store IDs assigned for crew members or wholesalers"
+        },
+        "wholesalerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Wholesaler identifier bound by admin"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Account status (active, suspended, revoked, disabled)"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether account is active"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Alias for whether account is active"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Whether account is administratively disabled"
         },
         "linkedProviders": {
           "type": "array",
@@ -198,6 +220,7 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "orderNumber": { "type": "string", "maxLength": 64 },
+        "customerId": { "type": "string", "maxLength": 128 },
         "customerName": { "type": "string", "maxLength": 128 },
         "customerPhone": { "type": "string", "maxLength": 32 },
         "items": { "type": "array" },
@@ -206,7 +229,8 @@
         "paymentStatus": { "type": "string", "maxLength": 32 },
         "pickupOtp": { "type": "string", "maxLength": 16 },
         "createdAt": { "type": "string" },
-        "storeId": { "type": "string", "maxLength": 128 }
+        "storeId": { "type": "string", "maxLength": 128 },
+        "clientId": { "type": "string", "maxLength": 128 }
       },
       "required": ["id", "orderNumber", "totalAmount", "orderStatus"]
     },
@@ -283,6 +307,34 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["storeId", "lastSequence"]
+    },
+    "Wholesaler": {
+      "title": "Wholesaler",
+      "description": "Wholesaler partner linked to a store for catalog sharing and restock orders",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 128 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 128 },
+        "storeId": { "type": "string", "maxLength": 128 },
+        "clientId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "name"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Role-targeted store notification",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 128 },
+        "message": { "type": "string", "maxLength": 512 },
+        "targetRole": { "type": "string", "maxLength": 32 },
+        "storeId": { "type": "string", "maxLength": 128 },
+        "clientId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "title", "message"]
     }
   },
   "firestore": {
@@ -333,6 +385,14 @@
     "/stores/{storeId}/auditLogs/{logId}": {
       "schema": "AuditLog",
       "description": "Store operational audit trail"
+    },
+    "/stores/{storeId}/wholesalers/{wholesalerId}": {
+      "schema": "Wholesaler",
+      "description": "Store-linked B2B wholesalers"
+    },
+    "/stores/{storeId}/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Role-targeted store notifications"
     }
   }
 }

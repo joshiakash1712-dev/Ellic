@@ -1,11 +1,7 @@
 import React from 'react';
 import { Skeleton } from './SkeletonBase';
-import { useStore } from '../../../context/StoreContext';
-import { Store as StoreIcon, Loader2 } from 'lucide-react';
 
 export const POSSkeleton: React.FC = () => {
-  const { activeStore } = useStore();
-
   return (
     <div
       id="pos-skeleton-view"
@@ -13,26 +9,14 @@ export const POSSkeleton: React.FC = () => {
       aria-busy="true"
       aria-label="Loading POS Terminal Data"
     >
-      {/* Active Store Loading Banner */}
-      <div className="p-3 sm:p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-            <StoreIcon className="w-4 h-4" />
-          </div>
-          <div className="truncate">
-            <div className="font-extrabold text-white flex items-center gap-2 truncate">
-              <span className="truncate">{activeStore?.name || 'Active Store'}</span>
-              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
-                POS Active Store
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-400 truncate">Loading catalog, inventory and POS terminal session...</div>
-          </div>
+      {/* Active Store Visibility Header Skeleton (Exact match to BillingPOS top bar) */}
+      <div className="bg-[#121826] border border-emerald-500/25 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Skeleton variant="circular" className="w-2 h-2 shrink-0" />
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="h-4 w-40" />
         </div>
-        <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-mono font-semibold shrink-0">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          <span className="hidden sm:inline">Loading catalog...</span>
-        </div>
+        <Skeleton className="h-3.5 w-32" />
       </div>
       {/* Mobile Tab Toggle Placeholder (shown on smaller screens) */}
       <div className="lg:hidden mb-4 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-1">

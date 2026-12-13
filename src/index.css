@@ -1256,6 +1256,26 @@ html.light {
   }
 }
 
+/* Smooth fade-in reveal when a skeleton completes and ready section mounts */
+@keyframes ellixFadeInSmooth {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.ellix-fade-in {
+  animation: ellixFadeInSmooth 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ellix-fade-in {
+    animation: none !important;
+  }
+}
+
 /* ============================================================== */
 /* HIGH-LEGIBILITY PRINT STYLES FOR INVOICES, RECEIPTS & REPORTS  */
 /* ============================================================== */

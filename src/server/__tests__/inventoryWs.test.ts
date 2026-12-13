@@ -506,4 +506,187 @@ describe('Real-Time WebSocket Inventory Synchronization', () => {
       await new Promise<void>(resolve => strictServer.close(() => resolve()));
     }
   });
+
+  describe('Phase 4A Live WebSocket Multi-Tenant Store Authorization', () => {
+    function makeMockFirestoreAndAuth(options: {
+      tokens: Record<string, Record<string, any>>;
+      users: Record<string, Record<string, any>>;
+      stores: Record<string, Record<string, any>>;
+    }) {
+      const mockAdminAuth = {
+        verifyIdToken: async (token: string) => {
+          const decoded = options.tokens[token];
+          if (!decoded) throw new Error('Invalid Firebase ID token');
+          return decoded;
+        }
+      } as any;
+
+      const mockAdminDb = {
+        collection: (name: string) => ({
+          doc: (docId: string) => ({
+            get: async () => {
+              const source =
+                name === 'users'
+                  ? options.users
+                  : name === 'stores'
+                  ? options.stores
+                  : {};
+              const record = source[docId];
+              return {
+                exists: Boolean(record),
+                id: docId,
+                data: () => (record ? { ...record } : undefined)
+              };
+            },
+            collection: () => ({
+              get: async () => ({ docs: [], empty: true, forEach: () => {} })
+            })
+          })
+        })
+      } as any;
+
+      return { mockAdminAuth, mockAdminDb };
+    }
+
+    const TENANT_A_TOKEN = 'headerpart1.payloadtenantA1.signature1111';
+    const TENANT_B_TOKEN = 'headerpart2.payloadtenantB1.signature2222';
+    const CREW_UNASSIGNED_TOKEN = 'headerpart3.payloadcrewun1.signature3333';
+    const CREW_ASSIGNED_TOKEN = 'headerpart4.payloadcrewok1.signature4444';
+    const CLIENT_NO_ID_TOKEN = 'headerpart5.payloadnoid111.signature5555';
+
+    it('rejects synthetic admin-token, missing storeId, cross-tenant clientId, and unassigned crew over live WS and verifyLiveJoinCaller', async () => {
+      const { mockAdminAuth, mockAdminDb } = makeMockFirestoreAndAuth({
+        tokens: {
+          [TENANT_A_TOKEN]: { uid: 'uid-a', email: 'ownerA@store.com' },
+          [TENANT_B_TOKEN]: { uid: 'uid-b', email: 'ownerB@store.com' },
+          [CREW_UNASSIGNED_TOKEN]: { uid: 'uid-crew-empty', email: 'crew-empty@store.com' },
+          [CREW_ASSIGNED_TOKEN]: { uid: 'uid-crew-ok', email: 'crew-ok@store.com' },
+          [CLIENT_NO_ID_TOKEN]: { uid: 'uid-no-client', email: 'noclient@store.com' }
+        },
+        users: {
+          'uid-a': { role: 'client', clientId: 'client-001', status: 'active' },
+          'uid-b': { role: 'client', clientId: 'client-B', status: 'active' },
+          'uid-crew-empty': { role: 'crew', clientId: 'client-001', assignedStoreIds: [], status: 'active' },
+          'uid-crew-ok': { role: 'crew', clientId: 'client-A', assignedStoreIds: ['store-A'], status: 'active' },
+          'uid-no-client': { role: 'client', status: 'active' }
+        },
+        stores: {
+          'store-A': { id: 'store-A', name: 'Tenant A Flagship', clientId: 'client-A', ownerUid: 'uid-owner-A' },
+          'store-B': { id: 'store-B', name: 'Tenant B Outlet', clientId: 'client-B', ownerUid: 'uid-b' }
+        }
+      });
+
+      const tenantServer = http.createServer();
+      const tenantWs = createInventoryWebSocketManager({
+        server: tenantServer,
+        adminDb: mockAdminDb,
+        adminAuth: mockAdminAuth,
+        path: '/ws/inventory',
+        allowUnauthenticatedLiveForTests: false
+      });
+
+      await new Promise<void>(resolve => tenantServer.listen(0, '127.0.0.1', () => resolve()));
+      const addr = tenantServer.address() as { port: number };
+      const url = `ws://127.0.0.1:${addr.port}/ws/inventory`;
+
+      try {
+        // 1. Reject synthetic admin-token
+        const synResult = await tenantWs.verifyLiveJoinCaller({
+          idToken: 'admin-token',
+          requestedParty: 'admin',
+          storeId: 'store-A'
+        });
+        expect(synResult.ok).toBe(false);
+        expect('code' in synResult && synResult.code).toBe('UNAUTHORIZED');
+
+        // 2. Reject missing storeId in live join
+        const wsNoStore = await connectTestClient(url);
+        wsNoStore.send({
+          type: 'join',
+          mode: 'live',
+          party: 'retailer',
+          idToken: TENANT_B_TOKEN
+        });
+        const noStoreErr = await wsNoStore.waitFor(m => m.type === 'error');
+        expect(noStoreErr.code).toBe('BAD_REQUEST');
+        await wsNoStore.close();
+
+        // 3. Reject Tenant A (even with client-001!) accessing Tenant B's store
+        const crossTenantA = await tenantWs.verifyLiveJoinCaller({
+          idToken: TENANT_A_TOKEN,
+          requestedParty: 'retailer',
+          storeId: 'store-B'
+        });
+        expect(crossTenantA.ok).toBe(false);
+        expect('code' in crossTenantA && crossTenantA.code).toBe('FORBIDDEN');
+
+        // 4. Reject Tenant B accessing Tenant A's store over WebSocket
+        const wsCrossTenantB = await connectTestClient(url);
+        wsCrossTenantB.send({
+          type: 'join',
+          mode: 'live',
+          storeId: 'store-A',
+          party: 'retailer',
+          idToken: TENANT_B_TOKEN
+        });
+        const crossErr = await wsCrossTenantB.waitFor(m => m.type === 'error');
+        expect(crossErr.code).toBe('FORBIDDEN');
+        await wsCrossTenantB.close();
+
+        // 5. Reject client with missing clientId or nonexistent store
+        const missingClientId = await tenantWs.verifyLiveJoinCaller({
+          idToken: CLIENT_NO_ID_TOKEN,
+          requestedParty: 'retailer',
+          storeId: 'store-A'
+        });
+        expect(missingClientId.ok).toBe(false);
+        expect('code' in missingClientId && missingClientId.code).toBe('FORBIDDEN');
+
+        const missingStore = await tenantWs.verifyLiveJoinCaller({
+          idToken: TENANT_B_TOKEN,
+          requestedParty: 'retailer',
+          storeId: 'nonexistent-store'
+        });
+        expect(missingStore.ok).toBe(false);
+        expect('code' in missingStore && missingStore.code).toBe('FORBIDDEN');
+
+        // 6. Reject crew with empty assignedStoreIds (empty-array bypass must be blocked)
+        const unassignedCrew = await tenantWs.verifyLiveJoinCaller({
+          idToken: CREW_UNASSIGNED_TOKEN,
+          requestedParty: 'retailer',
+          storeId: 'store-A'
+        });
+        expect(unassignedCrew.ok).toBe(false);
+        expect('code' in unassignedCrew && unassignedCrew.code).toBe('FORBIDDEN');
+
+        // 7. Allow Tenant B owner to join their own authorized store-B
+        const wsOwnerOk = await connectTestClient(url);
+        wsOwnerOk.send({
+          type: 'join',
+          mode: 'live',
+          storeId: 'store-B',
+          party: 'retailer',
+          idToken: TENANT_B_TOKEN
+        });
+        const ownerSnap = await wsOwnerOk.waitFor(m => m.type === 'inventory:snapshot');
+        expect(ownerSnap.storeId).toBe('store-B');
+        await wsOwnerOk.close();
+
+        // 8. Allow assigned crew to join their assigned store-A
+        const crewOk = await tenantWs.verifyLiveJoinCaller({
+          idToken: CREW_ASSIGNED_TOKEN,
+          requestedParty: 'retailer',
+          storeId: 'store-A'
+        });
+        expect(crewOk.ok).toBe(true);
+        if (crewOk.ok && 'role' in crewOk) {
+          expect(crewOk.role).toBe('crew');
+          expect(crewOk.party).toBe('retailer');
+        }
+      } finally {
+        await tenantWs.close();
+        await new Promise<void>(resolve => tenantServer.close(() => resolve()));
+      }
+    });
+  });
 });

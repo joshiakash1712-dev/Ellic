@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
 
 type Theme = 'light' | 'dark';
 
@@ -9,6 +9,7 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<Theme>(() => {
@@ -21,10 +22,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return 'dark';
   });
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const root = document.documentElement;
     const body = document.body;
-    if (theme === 'dark') {
+    const isDark = theme === 'dark';
+    const bg = isDark ? '#070B14' : '#F1F5F9';
+    const fg = isDark ? '#F8FAFC' : '#0F172A';
+
+    if (isDark) {
       root.classList.add('dark');
       root.classList.remove('light', 'theme-light');
       body?.classList.add('dark');
@@ -34,6 +39,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.classList.add('light', 'theme-light');
       body?.classList.remove('dark');
       body?.classList.add('light', 'theme-light');
+    }
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+    root.style.backgroundColor = bg;
+    root.style.color = fg;
+    if (body) {
+      body.style.backgroundColor = bg;
+      body.style.color = fg;
     }
     try {
       localStorage.setItem('ellix_theme', theme);

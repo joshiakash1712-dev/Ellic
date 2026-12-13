@@ -46,6 +46,7 @@ export interface BillingPOSProps {
 
 export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
   const {
+    isDemoMode,
     products,
     customers,
     createInvoice,
@@ -91,7 +92,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
   const [newCustName, setNewCustName] = useState('');
   const [newCustPhone, setNewCustPhone] = useState('');
   const [redeemPoints, setRedeemPoints] = useState<boolean>(false);
-  const [autoWhatsAppShare, setAutoWhatsAppShare] = useState<boolean>(true);
+  const [autoWhatsAppShare, setAutoWhatsAppShare] = useState<boolean>(() => !isDemoMode);
 
   // Bill-level discount state (Client/Store Owner only)
   const [billDiscountPercent, setBillDiscountPercent] = useState<number>(0);
@@ -530,11 +531,15 @@ ${pdfInvoiceUrl}
 
 Thank you for shopping with ${inv.storeName}!`;
 
-        const waApiUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(whatsappText)}`;
-        try {
-          window.open(waApiUrl, '_blank');
-        } catch (err) {
-          console.warn('Unable to launch WhatsApp window in sandbox:', err);
+        if (isDemoMode) {
+          triggerShortcutNotice('Invoice generated in Demo Sandbox (external WhatsApp redirect disabled)');
+        } else {
+          const waApiUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(whatsappText)}`;
+          try {
+            window.open(waApiUrl, '_blank');
+          } catch (err) {
+            console.warn('Unable to launch WhatsApp window in sandbox:', err);
+          }
         }
       }
     } catch (err: any) {
@@ -794,7 +799,7 @@ Thank you for shopping with ${inv.storeName}!`;
   }
 
   return (
-    <div className="space-y-4">
+    <div key="pos-ready" className="space-y-4 ellix-fade-in">
       {/* Active Store Visibility Header (FIX 3: Immediate Active Store Identification) */}
       <div className="bg-[#121826] border border-emerald-500/25 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">

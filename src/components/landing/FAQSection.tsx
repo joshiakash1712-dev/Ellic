@@ -1,80 +1,18 @@
 import React, { useState } from 'react';
 import { ChevronDown, HelpCircle, Search, MessageCircle, ArrowRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { VERIFIED_FAQ_ITEMS, type KnowledgeSlug } from '../../config/seoContent';
 
-interface FAQItem {
-  id: string;
-  question: string;
-  answer: string;
-  category: string;
-}
-
-const faqData: FAQItem[] = [
-  {
-    id: 'what-is-ellix',
-    question: 'What is Ellic?',
-    category: 'General',
-    answer:
-      'Ellic is a modern, unified business management platform engineered for local retailers, specialized merchants, and wholesalers. It replaces clunky legacy billing software and fragmented paper books with a calm, connected solution that handles counter billing, live inventory sync, customer Khata, multi-tender payments, and instant business intelligence.'
-  },
-  {
-    id: 'who-is-it-for',
-    question: 'Who is Ellic for?',
-    category: 'General',
-    answer:
-      'Ellic is designed specifically for grocery stores, supermarkets, electronics and mobile shops, apparel boutiques, hardware distributors, and general retail merchants. Whether you operate a single counter or a busy multi-register store, Ellic scales effortlessly.'
-  },
-  {
-    id: 'only-for-billing',
-    question: 'Is Ellic only for billing?',
-    category: 'Features',
-    answer:
-      'No. While high-speed billing and counter checkout are core capabilities, Ellic is a comprehensive operations platform. Every sale automatically updates inventory stock levels, logs customer loyalty and credit (Khata), verifies register drawer cash, and updates day-end profit reports in real time without manual reconciliation.'
-  },
-  {
-    id: 'auto-inventory',
-    question: 'Does inventory update automatically?',
-    category: 'Inventory',
-    answer:
-      'Yes. The instant a barcode is scanned and a bill is settled, the corresponding batch stock is decremented immediately across your store database. When items drop below your configured reorder threshold, the system flags low-stock warnings and prepares automated restock purchase drafts.'
-  },
-  {
-    id: 'manage-customers',
-    question: 'Can I manage customers?',
-    category: 'Customers',
-    answer:
-      'Yes. Ellic includes a built-in digital Khata and customer CRM. You can track customer purchase histories, assign loyalty reward points, manage credit ledgers with partial repayment records, and send automated WhatsApp billing receipts and gentle payment reminders.'
-  },
-  {
-    id: 'track-payments',
-    question: 'Can I track payments?',
-    category: 'Payments',
-    answer:
-      'Absolutely. Ellic supports multi-tender checkout including Dynamic UPI QR codes (scanned directly from customer smartphones), debit/credit cards, cash drawer management, and split-payment transactions. At closing, your register cash matches digital records to the exact cent.'
-  },
-  {
-    id: 'view-reports',
-    question: 'Can I view business reports?',
-    category: 'Reports',
-    answer:
-      'Yes. With a single click, store owners can view real-time sales summaries, gross profit margins, top-selling products versus dead stock, cashier shift closing balances, and audit-ready GST tax sheets that can be directly exported to Excel or PDF for your accountant.'
-  },
-  {
-    id: 'web-application',
-    question: 'Is Ellic a web application?',
-    category: 'Technology',
-    answer:
-      'Ellic is built as a progressive, offline-first web and desktop platform. It works on any modern laptop, desktop PC, tablet, or POS terminal without expensive proprietary hardware. Crucially, it continues to bill customers smoothly even if your internet connection drops, syncing seamlessly once back online.'
-  }
-];
+const faqData = VERIFIED_FAQ_ITEMS;
 
 interface FAQSectionProps {
   onOpenContact?: () => void;
+  onOpenKnowledgePage?: (slug: KnowledgeSlug) => void;
 }
 
-export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact }) => {
+export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact, onOpenKnowledgePage }) => {
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({
-    'what-is-ellix': true,
+    'what-is-ellic': true,
     'only-for-billing': true
   });
   const [searchQuery, setSearchQuery] = useState('');
@@ -250,8 +188,64 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact }) => {
           )}
         </div>
 
+        {/* Crawlable Knowledge Base & Guide Links */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
+          <a
+            href="/faq"
+            onClick={(e) => {
+              if (onOpenKnowledgePage) {
+                e.preventDefault();
+                onOpenKnowledgePage('faq');
+              }
+            }}
+            className="font-semibold text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1"
+          >
+            <span>Open Dedicated FAQ Page</span>
+            <ArrowRight className="w-3 h-3" />
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/features/billing-pos"
+            onClick={(e) => {
+              if (onOpenKnowledgePage) {
+                e.preventDefault();
+                onOpenKnowledgePage('features/billing-pos');
+              }
+            }}
+            className="hover:text-slate-900 dark:hover:text-white hover:underline"
+          >
+            Billing &amp; GST Guide
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/features/inventory-management"
+            onClick={(e) => {
+              if (onOpenKnowledgePage) {
+                e.preventDefault();
+                onOpenKnowledgePage('features/inventory-management');
+              }
+            }}
+            className="hover:text-slate-900 dark:hover:text-white hover:underline"
+          >
+            Inventory Guide
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/guides/store-management"
+            onClick={(e) => {
+              if (onOpenKnowledgePage) {
+                e.preventDefault();
+                onOpenKnowledgePage('guides/store-management');
+              }
+            }}
+            className="hover:text-slate-900 dark:hover:text-white hover:underline"
+          >
+            Store Comparison &amp; Fit
+          </a>
+        </div>
+
         {/* Support Callout Box */}
-        <div className="mt-12 p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mt-8 p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-11 h-11 rounded-xl bg-sky-100 dark:bg-blue-950 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
               <MessageCircle className="w-5 h-5" />

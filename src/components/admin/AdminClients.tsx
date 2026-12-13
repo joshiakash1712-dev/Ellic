@@ -28,6 +28,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { BusinessApplication, normalizeCanonicalRole } from '../../types';
+import { Skeleton } from '../common/skeletons';
 
 interface AdminMember {
   uid: string;
@@ -604,12 +605,31 @@ export const AdminClients: React.FC = () => {
           </div>
 
           {isLoadingTeam ? (
-            <div className="p-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-              <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
-              <span>Loading admin roster from secure server...</span>
+            <div className="space-y-3 pt-1" aria-busy="true" aria-label="Loading admin roster">
+              {[1, 2, 3].map((row) => (
+                <div
+                  key={row}
+                  className="p-4 rounded-xl border border-slate-800 bg-[#0A0E1A] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <Skeleton variant="rounded" className="w-10 h-10 rounded-lg shrink-0" />
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-4 w-20 rounded" />
+                      </div>
+                      <Skeleton className="h-3 w-48" />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-7 w-24 rounded-lg" />
+                    <Skeleton className="h-7 w-16 rounded-lg" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : (
-            <div className="space-y-3 pt-1">
+            <div className="space-y-3 pt-1 ellix-fade-in">
               {adminTeam.map((member) => {
                 const isRoot = member.email === 'ellixorrr@gmail.com' || member.role === 'super_admin';
                 const isRevoked = member.status === 'revoked';

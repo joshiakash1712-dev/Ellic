@@ -30,7 +30,7 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // User lookup helper without hard-coded emails
+    // Authoritative user lookup helper (zero hardcoded email privileges)
     function getUserDoc() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
@@ -44,47 +44,29 @@ service cloud.firestore {
       return isSignedIn() && hasUserDoc() &&
         (!('status' in getUserDoc()) || getUserDoc().status == 'active') &&
         (!('disabled' in getUserDoc()) || getUserDoc().disabled == false) &&
+        (!('active' in getUserDoc()) || getUserDoc().active == true) &&
         (!('isActive' in getUserDoc()) || getUserDoc().isActive == true);
     }
 
-    // Level 1: Super Admin (System Creator)
+    // Level 1: Super Admin (strictly derived from active Firestore authorization record)
     function isSuperAdmin() {
-      return isSignedIn() && (
-        (hasUserDoc() && isActiveUser() && getUserDoc().role == 'super_admin') ||
-        ((request.auth.token.email == 'ellixorrr@gmail.com' || request.auth.token.email == 'joshiakash1712@gmail.com' || request.auth.token.email == 'superadmin@ellic.com') && (!hasUserDoc() || isActiveUser()))
-      );
+      return isActiveUser() && getUserDoc().role == 'super_admin';
     }
 
-    // Level 2: Ellix Admin (Platform Admin team — canonical + supported legacy aliases)
+    // Level 2: Ellix Admin (strictly derived from active Firestore authorization record)
     function isEllixAdmin() {
-      return isSignedIn() && (
-        isSuperAdmin() ||
-        (
-          isActiveUser() && (
-            getUserDoc().role == 'ellix_admin' ||
-            getUserDoc().role == 'platform_admin' ||
-            getUserDoc().role == 'admin'
-          )
-        ) ||
-        (
-          (request.auth.token.email == 'ellic.admin11@gmail.com' || request.auth.token.email == 'admin@ellic.com') &&
-          (!hasUserDoc() || isActiveUser())
-        )
+      return isSuperAdmin() || (
+        isActiveUser() &&
+        getUserDoc().role in ['ellix_admin', 'platform_admin', 'admin']
       );
     }
 
     // Level 3: Client (Merchant business owner — canonical + supported legacy aliases)
     // Note: Level 2 Ellix Admins govern the platform and manage client access/stores, but are NOT store owners
     function isClient() {
-      return isSignedIn() && (
-        isSuperAdmin() ||
-        (
-          isActiveUser() && (
-            getUserDoc().role == 'client' ||
-            getUserDoc().role == 'retailer' ||
-            getUserDoc().role == 'owner'
-          )
-        )
+      return isSuperAdmin() || (
+        isActiveUser() &&
+        getUserDoc().role in ['client', 'retailer', 'owner']
       );
     }
 
@@ -92,6 +74,13 @@ service cloud.firestore {
     function isCrewRole() {
       return isActiveUser() && (
         getUserDoc().role in ['crew', 'employee', 'cashier', 'staff', 'manager', 'inventory_staff']
+      );
+    }
+
+    // Customer portal role check
+    function isCustomerRole() {
+      return isActiveUser() && (
+        getUserDoc().role in ['customer', 'shopper', 'buyer']
       );
     }
 
@@ -122,24 +111,64 @@ service cloud.firestore {
     // Ensures storeId / store_id cannot be tampered with or modified across updates
     function maintainsStoreId(storeId) {
       return hasValidStoreId(incoming(), storeId) &&
-        (!('storeId' in existing()) || !('storeId' in incoming()) || incoming().storeId == existing().storeId) &&
-        (!('store_id' in existing()) || !('store_id' in incoming()) || incoming().store_id == existing().store_id);
+        (!('storeId' in existing()) || ('storeId' in incoming() && incoming().storeId == existing().storeId)) &&
+        (!('store_id' in existing()) || ('store_id' in incoming() && incoming().store_id == existing().store_id));
     }
 
-    // Validates that any tenant/client identifier within the payload strictly matches the parent store's clientId
+    // Validates that any tenant/client identifier in payload strictly matches the parent store's clientId
+    // Never succeeds if payload specifies clientId while the parent store lacks clientId
     function hasValidClientId(data, storeId) {
       return (
-        (!('clientId' in data) || !('clientId' in getStore(storeId)) || data.clientId == getStore(storeId).clientId) &&
-        (!('client_id' in data) || !('client_id' in getStore(storeId)) || data.client_id == getStore(storeId).client_id)
+        (!('clientId' in data) || (('clientId' in getStore(storeId)) && data.clientId == getStore(storeId).clientId)) &&
+        (!('client_id' in data) || (('client_id' in getStore(storeId)) && data.client_id == getStore(storeId).client_id))
       );
     }
 
-    // Validates that a Crew member's tenant matches the target store's tenant when both are present
+    // Ensures existing clientId/client_id cannot be mutated or removed during updates
+    function maintainsClientId(storeId) {
+      return hasValidClientId(incoming(), storeId) &&
+        (!('clientId' in existing()) || ('clientId' in incoming() && incoming().clientId == existing().clientId)) &&
+        (!('client_id' in existing()) || ('client_id' in incoming() && incoming().client_id == existing().client_id));
+    }
+
+    // Requires active Crew user's non-empty tenant clientId to match parent store's clientId
     function hasMatchingCrewTenant(storeId) {
       return (
-        (!('clientId' in getUserDoc()) || !('clientId' in getStore(storeId)) || getUserDoc().clientId == getStore(storeId).clientId) &&
-        (!('client_id' in getUserDoc()) || !('client_id' in getStore(storeId)) || getUserDoc().client_id == getStore(storeId).client_id)
+        ('clientId' in getUserDoc() && 'clientId' in getStore(storeId) &&
+          getUserDoc().clientId is string && getUserDoc().clientId.size() > 0 &&
+          getUserDoc().clientId == getStore(storeId).clientId) ||
+        ('client_id' in getUserDoc() && 'client_id' in getStore(storeId) &&
+          getUserDoc().client_id is string && getUserDoc().client_id.size() > 0 &&
+          getUserDoc().client_id == getStore(storeId).client_id)
       );
+    }
+
+    // Requires active Wholesaler user to carry a non-empty wholesalerId matching the target document
+    function hasMatchingWholesalerId(docData) {
+      return isWholesalerRole() &&
+        'wholesalerId' in getUserDoc() &&
+        getUserDoc().wholesalerId is string &&
+        getUserDoc().wholesalerId.size() > 0 &&
+        'wholesalerId' in docData &&
+        docData.wholesalerId == getUserDoc().wholesalerId;
+    }
+
+    // Verifies that an active Wholesaler is connected to the specific store
+    function isWholesalerAuthorizedForStore(storeId) {
+      return isWholesalerRole() &&
+        (
+          (
+            'wholesalerId' in getUserDoc() &&
+            getUserDoc().wholesalerId is string &&
+            getUserDoc().wholesalerId.size() > 0 &&
+            exists(/databases/$(database)/documents/stores/$(storeId)/wholesalers/$(getUserDoc().wholesalerId))
+          ) ||
+          (
+            'assignedStoreIds' in getUserDoc() &&
+            getUserDoc().assignedStoreIds is list &&
+            storeId in getUserDoc().assignedStoreIds
+          )
+        );
     }
 
     // Check if user is assigned to this specific store_id (as Crew / Employee / Cashier)
@@ -159,7 +188,7 @@ service cloud.firestore {
     }
 
     // Check if user is the Client / Tenant Owner of this specific store
-    // Super Admin retains break-glass access, but Level 2 Ellix Admins cannot access internal store data
+    // Super Admin retains break-glass access, while Level 2 Ellix Admins cannot access internal store private data
     function isClientOwnerOfStore(storeId) {
       return isSignedIn() && (
         isSuperAdmin() ||
@@ -181,7 +210,7 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------
-    // Data Shape Validation Blueprints
+    // Data Shape Validation Blueprints & Crew Invoice Validators
     // -------------------------------------------------------------
     function isValidUser(data) {
       return data.uid is string &&
@@ -194,9 +223,14 @@ service cloud.firestore {
         (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 2048)) &&
         (!('role' in data) || (data.role is string && data.role.size() <= 32)) &&
         (!('clientId' in data) || (data.clientId is string && data.clientId.size() <= 128)) &&
+        (!('wholesalerId' in data) || (data.wholesalerId is string && data.wholesalerId.size() <= 128)) &&
         (!('store_id' in data) || (data.store_id is string && data.store_id.size() <= 128)) &&
         (!('storeId' in data) || (data.storeId is string && data.storeId.size() <= 128)) &&
         (!('assignedStoreIds' in data) || (data.assignedStoreIds is list && data.assignedStoreIds.size() <= 50)) &&
+        (!('status' in data) || (data.status is string && data.status.size() <= 32)) &&
+        (!('active' in data) || data.active is bool) &&
+        (!('isActive' in data) || data.isActive is bool) &&
+        (!('disabled' in data) || data.disabled is bool) &&
         (!('totpEnrolled' in data) || data.totpEnrolled is bool) &&
         (!('twoFactorEnabled' in data) || data.twoFactorEnabled is bool) &&
         (!('twoFactorType' in data) || (data.twoFactorType is string && data.twoFactorType.size() <= 32));
@@ -225,7 +259,8 @@ service cloud.firestore {
         data.name is string && data.name.size() > 0 && data.name.size() <= 256 &&
         data.stock is number &&
         data.stock >= 0 &&
-        data.sellingPrice is number;
+        data.sellingPrice is number &&
+        data.sellingPrice >= 0;
     }
 
     function isValidCustomer(data) {
@@ -245,6 +280,73 @@ service cloud.firestore {
         );
     }
 
+    // Per-item validation for Crew invoices: forbids any discount or underpriced item total
+    function isValidCrewInvoiceItem(item) {
+      return item is map &&
+        item.quantity is number && item.quantity > 0 &&
+        item.unitPrice is number && item.unitPrice >= 0 &&
+        (!('discount' in item) || item.discount == 0) &&
+        (!('discountAmount' in item) || item.discountAmount == 0) &&
+        (!('discountPercentage' in item) || item.discountPercentage == 0) &&
+        (!('discountPercent' in item) || item.discountPercent == 0) &&
+        (!('discountFlat' in item) || item.discountFlat == 0) &&
+        (!('taxRate' in item) || (item.taxRate is number && item.taxRate >= 0 && item.taxRate <= 100)) &&
+        (!('taxAmount' in item) || (item.taxAmount is number && item.taxAmount >= 0)) &&
+        item.total is number &&
+        item.total + 0.02 >= (item.quantity * item.unitPrice) + (('taxAmount' in item) ? item.taxAmount : 0);
+    }
+
+    function crewItemValidAt(items, idx) {
+      return items.size() <= idx || isValidCrewInvoiceItem(items[idx]);
+    }
+
+    function areAllCrewItemsValid(items) {
+      return items is list &&
+        items.size() > 0 &&
+        items.size() <= 25 &&
+        crewItemValidAt(items, 0) && crewItemValidAt(items, 1) && crewItemValidAt(items, 2) &&
+        crewItemValidAt(items, 3) && crewItemValidAt(items, 4) && crewItemValidAt(items, 5) &&
+        crewItemValidAt(items, 6) && crewItemValidAt(items, 7) && crewItemValidAt(items, 8) &&
+        crewItemValidAt(items, 9) && crewItemValidAt(items, 10) && crewItemValidAt(items, 11) &&
+        crewItemValidAt(items, 12) && crewItemValidAt(items, 13) && crewItemValidAt(items, 14) &&
+        crewItemValidAt(items, 15) && crewItemValidAt(items, 16) && crewItemValidAt(items, 17) &&
+        crewItemValidAt(items, 18) && crewItemValidAt(items, 19) && crewItemValidAt(items, 20) &&
+        crewItemValidAt(items, 21) && crewItemValidAt(items, 22) && crewItemValidAt(items, 23) &&
+        crewItemValidAt(items, 24);
+    }
+
+    function crewItemGrossAt(items, idx) {
+      return items.size() > idx ? (items[idx].quantity * items[idx].unitPrice) : 0;
+    }
+
+    function crewItemTotalAt(items, idx) {
+      return items.size() > idx ? items[idx].total : 0;
+    }
+
+    function sumCrewItemsGross(items) {
+      return crewItemGrossAt(items, 0) + crewItemGrossAt(items, 1) + crewItemGrossAt(items, 2) +
+        crewItemGrossAt(items, 3) + crewItemGrossAt(items, 4) + crewItemGrossAt(items, 5) +
+        crewItemGrossAt(items, 6) + crewItemGrossAt(items, 7) + crewItemGrossAt(items, 8) +
+        crewItemGrossAt(items, 9) + crewItemGrossAt(items, 10) + crewItemGrossAt(items, 11) +
+        crewItemGrossAt(items, 12) + crewItemGrossAt(items, 13) + crewItemGrossAt(items, 14) +
+        crewItemGrossAt(items, 15) + crewItemGrossAt(items, 16) + crewItemGrossAt(items, 17) +
+        crewItemGrossAt(items, 18) + crewItemGrossAt(items, 19) + crewItemGrossAt(items, 20) +
+        crewItemGrossAt(items, 21) + crewItemGrossAt(items, 22) + crewItemGrossAt(items, 23) +
+        crewItemGrossAt(items, 24);
+    }
+
+    function sumCrewItemsTotal(items) {
+      return crewItemTotalAt(items, 0) + crewItemTotalAt(items, 1) + crewItemTotalAt(items, 2) +
+        crewItemTotalAt(items, 3) + crewItemTotalAt(items, 4) + crewItemTotalAt(items, 5) +
+        crewItemTotalAt(items, 6) + crewItemTotalAt(items, 7) + crewItemTotalAt(items, 8) +
+        crewItemTotalAt(items, 9) + crewItemTotalAt(items, 10) + crewItemTotalAt(items, 11) +
+        crewItemTotalAt(items, 12) + crewItemTotalAt(items, 13) + crewItemTotalAt(items, 14) +
+        crewItemTotalAt(items, 15) + crewItemTotalAt(items, 16) + crewItemTotalAt(items, 17) +
+        crewItemTotalAt(items, 18) + crewItemTotalAt(items, 19) + crewItemTotalAt(items, 20) +
+        crewItemTotalAt(items, 21) + crewItemTotalAt(items, 22) + crewItemTotalAt(items, 23) +
+        crewItemTotalAt(items, 24);
+    }
+
     function isValidRestockOrder(data) {
       return data.id is string &&
         data.id.size() > 0 && data.id.size() <= 128 &&
@@ -259,7 +361,7 @@ service cloud.firestore {
       return data.id is string &&
         data.id.size() > 0 && data.id.size() <= 128 &&
         data.orderNumber is string && data.orderNumber.size() > 0 && data.orderNumber.size() <= 64 &&
-        data.totalAmount is number;
+        data.totalAmount is number && data.totalAmount >= 0;
     }
 
     function isValidAuditLog(data) {
@@ -304,25 +406,26 @@ service cloud.firestore {
         isValidUser(incoming()) &&
         (
           isSuperAdmin() ||
-          // Bootstrapped registration for designated Sole Super Admin and Level 2 Ellix Admin
-          (request.auth.token.email == 'ellixorrr@gmail.com' && incoming().role == 'super_admin') ||
-          (request.auth.token.email == 'ellic.admin11@gmail.com' && incoming().role == 'ellix_admin') ||
           (
-            // Normal user registration: defaults to 'customer' or 'client'
+            // Normal user registration: defaults to 'customer' or 'client' (zero email-based elevation)
             (!('role' in incoming()) || incoming().role in ['customer', 'client']) &&
-            // Cannot self-assign another tenant's clientId, storeId, or assignedStoreIds
+            // Cannot self-assign another tenant's clientId, storeId, wholesalerId, or assignedStoreIds
             (!('clientId' in incoming()) || incoming().clientId in ['customer', ('client-' + request.auth.uid)]) &&
             !('client_id' in incoming()) &&
             !('storeId' in incoming()) &&
             !('store_id' in incoming()) &&
+            !('wholesalerId' in incoming()) &&
             (!('assignedStoreIds' in incoming()) || incoming().assignedStoreIds.size() == 0) &&
-            // Cannot self-assign elevated status, permissions, or admin flags
+            // Cannot self-assign elevated status, permissions, subscription, or admin flags
             (!('status' in incoming()) || incoming().status == 'active') &&
             (!('disabled' in incoming()) || incoming().disabled == false) &&
+            (!('active' in incoming()) || incoming().active == true) &&
             (!('isActive' in incoming()) || incoming().isActive == true) &&
             !('permissions' in incoming()) &&
             !('isAdmin' in incoming()) &&
-            !('ownerUid' in incoming())
+            !('ownerUid' in incoming()) &&
+            !('subscriptionStatus' in incoming()) &&
+            !('subscriptionPlan' in incoming())
           )
         );
 
@@ -333,16 +436,23 @@ service cloud.firestore {
         (
           // 1. Super Admin can assign or elevate any role or attribute
           isSuperAdmin() ||
-          // 2. Ellix Admin can manage lower tiers (client, crew), but CANNOT assign super_admin/ellix_admin/platform_admin/admin, nor edit existing super/ellix admins
+          // 2. Ellix Admin can manage lower tiers (client, crew, customer, wholesaler), but CANNOT assign or modify super/ellix/platform admins
           (
             isEllixAdmin() &&
-            !(incoming().role in ['super_admin', 'ellix_admin', 'platform_admin', 'admin']) &&
+            ('role' in incoming()) &&
+            incoming().role in [
+              'client', 'retailer', 'owner',
+              'crew', 'employee', 'cashier', 'staff', 'manager', 'inventory_staff',
+              'customer', 'shopper', 'buyer',
+              'wholesaler_admin', 'wholesaler'
+            ] &&
             !(existing().role in ['super_admin', 'ellix_admin', 'platform_admin', 'admin'])
           ) ||
-          // 3. Normal user updating own profile: strict field-level immutability on all authorization & tenant anchors
+          // 3. Active user updating own profile: strict field-level immutability on all authorization & tenant anchors
           (
             isOwner(userId) &&
             isActiveUser() &&
+            ('role' in existing()) &&
             incoming().role == existing().role &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName',
@@ -363,21 +473,40 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isValidId(userId) && (isSuperAdmin() || (isOwner(userId) && !isSuperAdmin()));
+      // Suspended/revoked/admin users cannot self-delete their authorization record to reset status
+      allow delete: if isValidId(userId) && (
+        isSuperAdmin() ||
+        (isOwner(userId) && isActiveUser() && existing().role in ['customer', 'client', 'retailer', 'owner'])
+      );
     }
 
     // -------------------------------------------------------------
     // Business Applications Collection (Onboarding Queue)
     // -------------------------------------------------------------
     match /businessApplications/{applicationId} {
-      // Prospective clients can submit application
-      allow create: if isValidId(applicationId) &&
+      // Signed-in prospective clients can submit a pending application without setting admin review/provisioning fields
+      allow create: if isSignedIn() &&
+        isValidId(applicationId) &&
         isValidBusinessApplication(incoming()) &&
-        incoming().status == 'pending';
+        incoming().status in ['pending', 'pending_review'] &&
+        (!('ownerUid' in incoming()) || incoming().ownerUid == request.auth.uid) &&
+        !('provisionedClientId' in incoming()) &&
+        !('provisionedStoreId' in incoming()) &&
+        !('reviewedAt' in incoming()) &&
+        !('reviewedBy' in incoming()) &&
+        !('reviewNotes' in incoming()) &&
+        !('assignedAdminId' in incoming());
 
-      // Ellix Admins and Super Admins can review, list, update and manage applications
-      allow get, list: if isEllixAdmin();
-      allow update: if isEllixAdmin() && isValidId(applicationId) && isValidBusinessApplication(incoming());
+      // Ellix Admins and Super Admins can review, list, update and manage applications; applicants can read their own
+      allow get: if isValidId(applicationId) && (
+        isEllixAdmin() ||
+        (isSignedIn() && 'ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid)
+      );
+      allow list: if isEllixAdmin();
+      allow update: if isEllixAdmin() &&
+        isValidId(applicationId) &&
+        isValidBusinessApplication(incoming()) &&
+        incoming().id == existing().id;
       allow delete: if isEllixAdmin() && isValidId(applicationId);
     }
 
@@ -400,7 +529,7 @@ service cloud.firestore {
         )
       );
 
-      // Store creation & configuration: Client owners (strictly bound to their own tenant) and Admins only
+      // Store creation & configuration: Client owners (strictly bound to their own non-empty tenant without paid subscription fields) and Admins only
       allow create: if isSignedIn() && isValidId(storeId) && isValidStore(incoming()) &&
         hasValidStoreId(incoming(), storeId) &&
         (
@@ -408,32 +537,68 @@ service cloud.firestore {
           (
             isClient() &&
             incoming().ownerUid == request.auth.uid &&
-            (!('clientId' in getUserDoc()) || ('clientId' in incoming() && incoming().clientId == getUserDoc().clientId)) &&
-            (!('client_id' in incoming()) || ('clientId' in getUserDoc() && incoming().client_id == getUserDoc().clientId))
+            'clientId' in getUserDoc() &&
+            getUserDoc().clientId is string &&
+            getUserDoc().clientId.size() > 0 &&
+            'clientId' in incoming() &&
+            incoming().clientId == getUserDoc().clientId &&
+            (!('client_id' in incoming()) || incoming().client_id == getUserDoc().clientId) &&
+            // Prevent store owners from forging active/paid platform subscription attributes on creation
+            !('subscriptionStatus' in incoming()) &&
+            !('subscriptionPlan' in incoming()) &&
+            !('pausedReason' in incoming()) &&
+            !('pausedAt' in incoming()) &&
+            !('pausedBy' in incoming()) &&
+            (!('status' in incoming()) || incoming().status in ['active', 'pending'])
           )
         );
 
+      // Platform Admins (Ellix Admin / Super Admin) can govern store pause/subscription status;
+      // Client owners may ONLY modify safe business profile fields and NEVER status/subscription/paused fields
       allow update: if isSignedIn() && isValidId(storeId) && isValidStore(incoming()) &&
-        isClientOwnerOfStore(storeId) &&
         maintainsStoreId(storeId) &&
         (
           isEllixAdmin() ||
           (
+            isClientOwnerOfStore(storeId) &&
             (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid) &&
             (!('clientId' in existing()) || incoming().clientId == existing().clientId) &&
-            (!('client_id' in existing()) || incoming().client_id == existing().client_id)
+            (!('client_id' in existing()) || incoming().client_id == existing().client_id) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'ownerName',
+              'phone',
+              'email',
+              'ownerEmail',
+              'address',
+              'city',
+              'gstin',
+              'rating',
+              'reviewCount',
+              'timings',
+              'image',
+              'latitude',
+              'longitude',
+              'isOnline',
+              'currency',
+              'upiId',
+              'updatedAt'
+            ])
           )
         );
 
       allow delete: if isSignedIn() && isValidId(storeId) &&
         (isEllixAdmin() || isClientOwnerOfStore(storeId));
 
-      // Master Gate: Products (Isolated to storeId)
-      // Crew can create new products and set initial stock / prices in their assigned store.
-      // Crew can restock, but cannot secretly alter selling price, supplier master link, wholesaler sharing, or product identity.
+      // Master Gate: Products (Isolated to storeId and connected wholesalers only)
       match /products/{productId} {
         allow get, list: if isStoreAuthorizedUser(storeId) ||
-          (isWholesalerRole() && resource.data.sharedWithWholesalers == true);
+          (
+            isWholesalerAuthorizedForStore(storeId) &&
+            resource.data.sharedWithWholesalers == true &&
+            (!('sharedWithWholesalerIds' in resource.data) ||
+              ('wholesalerId' in getUserDoc() && getUserDoc().wholesalerId in resource.data.sharedWithWholesalerIds))
+          );
 
         allow create: if isValidId(productId) &&
           isStoreAuthorizedUser(storeId) &&
@@ -443,7 +608,7 @@ service cloud.firestore {
 
         allow update: if isValidId(productId) &&
           maintainsStoreId(storeId) &&
-          hasValidClientId(incoming(), storeId) &&
+          maintainsClientId(storeId) &&
           (
             (isClientOwnerOfStore(storeId) && isValidProduct(incoming())) ||
             (
@@ -461,7 +626,7 @@ service cloud.firestore {
 
       // Master Gate: Customers & CRM (Isolated to storeId and tenant; Crew cannot list CRM/Khata or manipulate loyalty/credit)
       match /customers/{customerId} {
-        allow get: if isStoreAuthorizedUser(storeId);
+        allow get: if isValidId(customerId) && isStoreAuthorizedUser(storeId);
         allow list: if isClientOwnerOfStore(storeId);
 
         allow create: if isValidId(customerId) &&
@@ -482,7 +647,7 @@ service cloud.firestore {
         allow update: if isValidId(customerId) &&
           isValidCustomer(incoming()) &&
           maintainsStoreId(storeId) &&
-          hasValidClientId(incoming(), storeId) &&
+          maintainsClientId(storeId) &&
           (
             isClientOwnerOfStore(storeId) ||
             (
@@ -519,10 +684,12 @@ service cloud.firestore {
       // Master Gate: POS Invoices (Strict Store-Level & Crew Privacy Isolation)
       // RULE: Crew members can only read their OWN invoices (resource.data.cashierId == request.auth.uid)
       // RULE: Crew members cannot forge cashierId or createdById
-      // RULE: Crew members must NEVER be able to apply or approve discounts or redeem loyalty points
+      // RULE: Crew members must NEVER apply bill/item discounts, redeem loyalty points, or understate subtotal/grandTotal
       match /invoices/{invoiceId} {
-        allow get: if isClientOwnerOfStore(storeId) ||
-          (isCrewAssignedToStore(storeId) && (resource == null || resource.data.cashierId == request.auth.uid));
+        allow get: if isValidId(invoiceId) && (
+          isClientOwnerOfStore(storeId) ||
+          (isCrewAssignedToStore(storeId) && (resource == null || resource.data.cashierId == request.auth.uid))
+        );
 
         allow list: if isClientOwnerOfStore(storeId) ||
           (isCrewAssignedToStore(storeId) && resource.data.cashierId == request.auth.uid);
@@ -539,52 +706,68 @@ service cloud.firestore {
               ('cashierId' in incoming()) &&
               incoming().cashierId == request.auth.uid &&
               (!('createdById' in incoming()) || incoming().createdById == request.auth.uid) &&
-              // Strictly enforce 0 discount (bill-level & item-level) and 0 loyalty redemption for crew
+              // Strictly enforce 0 bill-level discounts and 0 loyalty redemption
               (!('discountAmount' in incoming()) || incoming().discountAmount == 0) &&
               (!('discountTotal' in incoming()) || incoming().discountTotal == 0) &&
               (!('discountPercent' in incoming()) || incoming().discountPercent == 0) &&
               (!('flatDiscount' in incoming()) || incoming().flatDiscount == 0) &&
               (!('loyaltyPointsRedeemed' in incoming()) || incoming().loyaltyPointsRedeemed == 0) &&
-              (!('subtotal' in incoming()) || !('grandTotal' in incoming()) || incoming().grandTotal >= incoming().subtotal) &&
-              (
-                !('items' in incoming()) ||
-                (
-                  incoming().items is list &&
-                  incoming().items.size() > 0 &&
-                  incoming().items.size() <= 100 &&
-                  (!('discount' in incoming().items[0]) || incoming().items[0].discount == 0) &&
-                  (!('discountPercentage' in incoming().items[0]) || incoming().items[0].discountPercentage == 0) &&
-                  (!('discountFlat' in incoming().items[0]) || incoming().items[0].discountFlat == 0)
-                )
-              )
+              // Validate every item in the invoice (up to 25 items) and verify subtotal & grandTotal integrity
+              ('items' in incoming()) &&
+              areAllCrewItemsValid(incoming().items) &&
+              incoming().subtotal is number &&
+              incoming().subtotal >= 0 &&
+              incoming().subtotal + 0.25 >= sumCrewItemsGross(incoming().items) &&
+              (!('cgst' in incoming()) || (incoming().cgst is number && incoming().cgst >= 0)) &&
+              (!('sgst' in incoming()) || (incoming().sgst is number && incoming().sgst >= 0)) &&
+              (!('igst' in incoming()) || (incoming().igst is number && incoming().igst >= 0)) &&
+              incoming().grandTotal is number &&
+              incoming().grandTotal >= 0 &&
+              incoming().grandTotal + 0.25 >= sumCrewItemsTotal(incoming().items) &&
+              incoming().grandTotal + 0.25 >= (
+                incoming().subtotal +
+                (('cgst' in incoming()) ? incoming().cgst : 0) +
+                (('sgst' in incoming()) ? incoming().sgst : 0) +
+                (('igst' in incoming()) ? incoming().igst : 0)
+              ) &&
+              (!('totalAmount' in incoming()) || (incoming().totalAmount is number && incoming().totalAmount + 0.02 >= incoming().grandTotal))
             )
           );
 
-        // Invoices are immutable to crew: only Store Owner or Admin can adjust or void
+        // Invoices are immutable to crew: only Store Owner or Super Admin can adjust or void
         allow update: if isValidId(invoiceId) &&
           isValidInvoice(incoming()) &&
           isClientOwnerOfStore(storeId) &&
           maintainsStoreId(storeId) &&
-          hasValidClientId(incoming(), storeId);
+          maintainsClientId(storeId);
 
         allow delete: if isValidId(invoiceId) && isClientOwnerOfStore(storeId);
       }
 
       // Master Gate: Store Atomic Counters (Invoice sequence & uniqueness reservation)
       match /counters/{counterId} {
-        allow get, list: if isStoreAuthorizedUser(storeId);
+        allow get: if isValidId(counterId) && isStoreAuthorizedUser(storeId);
+        allow list: if isStoreAuthorizedUser(storeId);
 
-        allow create, update: if isValidId(counterId) &&
+        allow create: if isValidId(counterId) &&
           isStoreAuthorizedUser(storeId) &&
           hasValidStoreId(incoming(), storeId) &&
+          hasValidClientId(incoming(), storeId) &&
           (!('lastSequence' in incoming()) || (incoming().lastSequence is number && incoming().lastSequence >= 0));
 
-        allow delete: if isClientOwnerOfStore(storeId);
+        allow update: if isValidId(counterId) &&
+          isStoreAuthorizedUser(storeId) &&
+          maintainsStoreId(storeId) &&
+          maintainsClientId(storeId) &&
+          (!('lastSequence' in incoming()) || (incoming().lastSequence is number && incoming().lastSequence >= 0));
+
+        allow delete: if isValidId(counterId) && isClientOwnerOfStore(storeId);
       }
 
       // Master Gate: Staff & RBAC (Isolated to Store Owner; Forbidden for Crew)
       match /employees/{employeeId} {
-        allow get, list: if isClientOwnerOfStore(storeId);
+        allow get: if isValidId(employeeId) && isClientOwnerOfStore(storeId);
+        allow list: if isClientOwnerOfStore(storeId);
 
         allow create: if isValidId(employeeId) &&
           isValidEmployee(incoming()) &&
@@ -596,14 +779,15 @@ service cloud.firestore {
           isValidEmployee(incoming()) &&
           isClientOwnerOfStore(storeId) &&
           maintainsStoreId(storeId) &&
-          hasValidClientId(incoming(), storeId);
+          maintainsClientId(storeId);
 
         allow delete: if isValidId(employeeId) && isClientOwnerOfStore(storeId);
       }
 
       // Master Gate: Suppliers (Owner management; Crew can only read to select during restock)
       match /suppliers/{supplierId} {
-        allow get, list: if isStoreAuthorizedUser(storeId);
+        allow get: if isValidId(supplierId) && isStoreAuthorizedUser(storeId);
+        allow list: if isStoreAuthorizedUser(storeId);
 
         allow create: if isValidId(supplierId) &&
           isClientOwnerOfStore(storeId) &&
@@ -615,14 +799,15 @@ service cloud.firestore {
           isClientOwnerOfStore(storeId) &&
           isValidSupplier(incoming()) &&
           maintainsStoreId(storeId) &&
-          hasValidClientId(incoming(), storeId);
+          maintainsClientId(storeId);
 
         allow delete: if isValidId(supplierId) && isClientOwnerOfStore(storeId);
       }
 
       // Master Gate: Restock Logs (Audited Restock Records with Crew & Supplier Info)
       match /restockLogs/{logId} {
-        allow get, list: if isStoreAuthorizedUser(storeId);
+        allow get: if isValidId(logId) && isStoreAuthorizedUser(storeId);
+        allow list: if isStoreAuthorizedUser(storeId);
 
         allow create: if isValidId(logId) &&
           isStoreAuthorizedUser(storeId) &&
@@ -639,13 +824,17 @@ service cloud.firestore {
             )
           );
 
-        allow update, delete: if isClientOwnerOfStore(storeId);
+        allow update, delete: if isValidId(logId) && isClientOwnerOfStore(storeId);
       }
 
-      // Master Gate: Restock Orders (Isolated to storeId; Owner/Admin creation & Wholesaler quotation/shipment updates only; Crew denied)
+      // Master Gate: Restock Orders (Isolated to storeId; Owner/Admin creation & matched Wholesaler quotation/shipment updates only)
       match /restockOrders/{orderId} {
-        allow get, list: if isClientOwnerOfStore(storeId) ||
-          (isWholesalerRole() && (!('wholesalerId' in getUserDoc()) || resource.data.wholesalerId == getUserDoc().wholesalerId));
+        allow get: if isValidId(orderId) && (
+          isClientOwnerOfStore(storeId) ||
+          hasMatchingWholesalerId(resource.data)
+        );
+        allow list: if isClientOwnerOfStore(storeId) ||
+          hasMatchingWholesalerId(resource.data);
 
         allow create: if isValidId(orderId) &&
           isValidRestockOrder(incoming()) &&
@@ -656,74 +845,142 @@ service cloud.firestore {
         allow update: if isValidId(orderId) &&
           isValidRestockOrder(incoming()) &&
           maintainsStoreId(storeId) &&
-          hasValidClientId(incoming(), storeId) &&
+          maintainsClientId(storeId) &&
           (
             isClientOwnerOfStore(storeId) ||
             (
-              isWholesalerRole() &&
-              (!('wholesalerId' in getUserDoc()) || existing().wholesalerId == getUserDoc().wholesalerId) &&
+              hasMatchingWholesalerId(existing()) &&
               incoming().productId == existing().productId &&
               (!('retailerStoreId' in existing()) || incoming().retailerStoreId == existing().retailerStoreId) &&
-              (!('wholesalerId' in existing()) || incoming().wholesalerId == existing().wholesalerId) &&
+              incoming().wholesalerId == existing().wholesalerId &&
               (!('suggestedQty' in existing()) || incoming().suggestedQty == existing().suggestedQty) &&
-              incoming().status in ['quoted', 'accepted', 'shipped', 'rejected']
+              incoming().status in ['quotation_sent', 'dispatched', 'delivered', 'rejected', 'quoted', 'accepted', 'shipped'] &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'quotedQty',
+                'quotedUnitPrice',
+                'totalQuotedAmount',
+                'deliveryDate',
+                'trackingNumber',
+                'notes',
+                'quantity',
+                'stockAppliedOnDelivery',
+                'updatedAt'
+              ])
             )
           );
 
         allow delete: if isValidId(orderId) && isClientOwnerOfStore(storeId);
       }
 
-      // Master Gate: Customer Pickup / Delivery Orders (Validated by storeId)
+      // Master Gate: Customer Pickup / Delivery Orders (Store-authorized users + Customer own-order workflow)
       match /customerOrders/{orderId} {
+        allow get: if isValidId(orderId) && (
+          isStoreAuthorizedUser(storeId) ||
+          (isActiveUser() && resource.data.customerId == request.auth.uid)
+        );
+        allow list: if isStoreAuthorizedUser(storeId) ||
+          (isActiveUser() && resource.data.customerId == request.auth.uid);
+
         allow create: if isValidId(orderId) &&
           isValidCustomerOrder(incoming()) &&
-          isStoreAuthorizedUser(storeId) &&
-          hasValidStoreId(incoming(), storeId);
-
-        allow get, list: if isStoreAuthorizedUser(storeId);
+          hasValidStoreId(incoming(), storeId) &&
+          hasValidClientId(incoming(), storeId) &&
+          (
+            isStoreAuthorizedUser(storeId) ||
+            (
+              isCustomerRole() &&
+              'customerId' in incoming() &&
+              incoming().customerId == request.auth.uid &&
+              incoming().orderStatus == 'placed' &&
+              incoming().totalAmount >= 0 &&
+              'items' in incoming() &&
+              incoming().items is list &&
+              incoming().items.size() > 0 &&
+              incoming().items.size() <= 50
+            )
+          );
 
         allow update: if isValidId(orderId) &&
           isValidCustomerOrder(incoming()) &&
-          isStoreAuthorizedUser(storeId) &&
-          maintainsStoreId(storeId);
+          maintainsStoreId(storeId) &&
+          maintainsClientId(storeId) &&
+          (
+            isStoreAuthorizedUser(storeId) ||
+            (
+              isCustomerRole() &&
+              existing().customerId == request.auth.uid &&
+              incoming().customerId == existing().customerId &&
+              incoming().totalAmount == existing().totalAmount &&
+              incoming().orderNumber == existing().orderNumber &&
+              incoming().items == existing().items &&
+              existing().orderStatus in ['placed', 'confirmed'] &&
+              incoming().orderStatus == 'cancelled' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'stockReserved', 'updatedAt'])
+            )
+          );
 
         allow delete: if isValidId(orderId) && isClientOwnerOfStore(storeId);
       }
 
       // Master Gate: Audit Trail (Immutable & Isolated to storeId)
       match /auditLogs/{logId} {
-        allow get, list: if isClientOwnerOfStore(storeId);
+        allow get: if isValidId(logId) && isClientOwnerOfStore(storeId);
+        allow list: if isClientOwnerOfStore(storeId);
 
         allow create: if isSignedIn() &&
           isValidId(logId) &&
           isValidAuditLog(incoming()) &&
           isStoreAuthorizedUser(storeId) &&
-          hasValidStoreId(incoming(), storeId);
+          hasValidStoreId(incoming(), storeId) &&
+          hasValidClientId(incoming(), storeId) &&
+          (!('userId' in incoming()) || incoming().userId == request.auth.uid);
 
         allow update: if false; // Immutable audit log trail
-        allow delete: if isSuperAdmin();
+        allow delete: if isValidId(logId) && isSuperAdmin();
       }
 
-      // Wholesalers linked to Store (Owner/Admin only; Crew denied)
+      // Wholesalers linked to Store (Owner/Admin management; matched wholesaler can read own link)
       match /wholesalers/{wholesalerId} {
-        allow get, list: if isClientOwnerOfStore(storeId);
-        allow create, update, delete: if isClientOwnerOfStore(storeId) && maintainsStoreId(storeId);
+        allow get: if isValidId(wholesalerId) && (
+          isClientOwnerOfStore(storeId) ||
+          (isWholesalerRole() && 'wholesalerId' in getUserDoc() && getUserDoc().wholesalerId == wholesalerId)
+        );
+        allow list: if isClientOwnerOfStore(storeId);
+        allow create: if isValidId(wholesalerId) &&
+          isClientOwnerOfStore(storeId) &&
+          hasValidStoreId(incoming(), storeId) &&
+          hasValidClientId(incoming(), storeId);
+        allow update: if isValidId(wholesalerId) &&
+          isClientOwnerOfStore(storeId) &&
+          maintainsStoreId(storeId) &&
+          maintainsClientId(storeId);
+        allow delete: if isValidId(wholesalerId) && isClientOwnerOfStore(storeId);
       }
 
       // Master Gate: Notifications (Isolated to storeId, role-targeted)
       match /notifications/{notificationId} {
-        // Client/Owner and Admins can read all store notifications.
-        // Crew can ONLY read notifications that are NOT targeted specifically to client/owner!
-        allow get, list: if isStoreAuthorizedUser(storeId) && (
+        // Store owners can read all store notifications; Ellix Admins only admin-targeted ones; Crew cannot read owner/admin notifications
+        allow get: if isValidId(notificationId) && (
           isClientOwnerOfStore(storeId) ||
-          isEllixAdmin() ||
-          (isCrewAssignedToStore(storeId) && (!('targetRole' in resource.data) || resource.data.targetRole != 'client'))
+          (isEllixAdmin() && ('targetRole' in resource.data) && resource.data.targetRole in ['ellix_admin', 'super_admin']) ||
+          (isCrewAssignedToStore(storeId) && (!('targetRole' in resource.data) || !(resource.data.targetRole in ['client', 'ellix_admin', 'super_admin'])))
         );
+        allow list: if isClientOwnerOfStore(storeId) ||
+          (isEllixAdmin() && ('targetRole' in resource.data) && resource.data.targetRole in ['ellix_admin', 'super_admin']) ||
+          (isCrewAssignedToStore(storeId) && (!('targetRole' in resource.data) || !(resource.data.targetRole in ['client', 'ellix_admin', 'super_admin'])));
 
-        allow create: if isStoreAuthorizedUser(storeId) &&
-          hasValidStoreId(incoming(), storeId);
+        allow create: if isValidId(notificationId) &&
+          isStoreAuthorizedUser(storeId) &&
+          hasValidStoreId(incoming(), storeId) &&
+          hasValidClientId(incoming(), storeId);
 
-        allow update, delete: if isClientOwnerOfStore(storeId);
+        allow update: if isValidId(notificationId) &&
+          isClientOwnerOfStore(storeId) &&
+          maintainsStoreId(storeId) &&
+          maintainsClientId(storeId);
+
+        allow delete: if isValidId(notificationId) && isClientOwnerOfStore(storeId);
       }
     }
 
@@ -780,7 +1037,6 @@ service cloud.firestore {
       // Client current subscription document
       // READ: Allowed to Client Owner (their own tenant) and Admins.
       // WRITE: Strictly RESTRICTED to Ellix Admin & Super Admin (or server Admin SDK).
-      // Normal Clients cannot self-extend renewalDate, modify status, or clear grace periods!
       match /subscription/{docId} {
         allow get, list: if isSignedIn() && (
           isEllixAdmin() ||
@@ -802,7 +1058,6 @@ service cloud.firestore {
       // Client subscription payments ledger
       // READ: Allowed to Client Owner (their own tenant) and Admins.
       // WRITE: Strictly RESTRICTED to Platform Admins / Server.
-      // Clients cannot insert fake or unverified payment records!
       match /subscriptionPayments/{paymentId} {
         allow get, list: if isSignedIn() && (
           isEllixAdmin() ||

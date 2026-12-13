@@ -58,11 +58,14 @@ import {
   reserveStoreInvoiceNumber,
   commitStoreInvoiceNumber,
   releaseStoreInvoiceNumberReservation,
-  stripMockFixtures
+  stripMockFixtures,
+  getInvoiceDateKey,
+  formatStoreInvoiceNumber,
+  parseInvoiceSequenceNumber
 } from '../lib/firestoreSync';
 export { InsufficientStockError };
 import { inventorySocket } from '../lib/inventorySocket';
-import { doc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { db as firestoreDb } from '../lib/firebase';
 
 interface StoreContextType {
@@ -72,7 +75,7 @@ interface StoreContextType {
   activeRole: UserRole;
   setActiveRole: (role: UserRole) => void;
   currentUser: User;
-  activeStore: Store;
+  activeStore: Store | null;
   setActiveStore: (store: Store) => void;
   stores: Store[];
   products: Product[];
@@ -165,6 +168,7 @@ interface StoreContextType {
   clearAuditLogs: () => void;
   toggleConnectionStatus: (connectionId: string, status: RetailerWholesalerConnection['status']) => void;
   markNotificationRead: (id: string) => void;
+  addNotification: (notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => void;
   clearAllNotifications: () => void;
   addAuditLog: (action: string, details: string, status?: AuditLog['status']) => void;
   resetToDefaultData: () => void;
@@ -172,6 +176,127 @@ interface StoreContextType {
 }
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
+
+export const STORE_CACHE_PREFIXES = [
+  'ellix_products',
+  'ellix_wholesalers',
+  'ellix_connections',
+  'ellix_customers',
+  'ellix_invoices',
+  'ellix_restock_orders',
+  'ellix_customer_orders',
+  'ellix_employees',
+  'ellix_notifications',
+  'ellix_audit_logs',
+  'ellix_invoice_templates',
+  'ellix_suppliers',
+  'ellix_restock_logs'
+] as const;
+
+export function getScopedStoreCacheKey(baseKey: string, userId: string, storeId: string): string {
+  return `${baseKey}_u_${userId.trim()}_s_${storeId.trim()}`;
+}
+
+export function getScopedUserCacheKey(baseKey: string, userId: string): string {
+  return `${baseKey}_u_${userId.trim()}`;
+}
+
+export function clearUserScopedBusinessCache(userId?: string | null): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const isLegacyUnscopedKey =
+        k === 'ellix_stores' ||
+        k === 'ellix_business_applications' ||
+        (k.startsWith('ellix_subscription_') && !k.includes('_u_')) ||
+        STORE_CACHE_PREFIXES.some(prefix => k.startsWith(`${prefix}_`) && !k.includes('_u_'));
+      const isTargetUserKey = Boolean(
+        userId &&
+        (k.includes(`_u_${userId}_s_`) || k.endsWith(`_u_${userId}`))
+      );
+      if (isLegacyUnscopedKey || isTargetUserKey) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export interface StoreAccessIdentity {
+  uid?: string;
+  role?: unknown;
+  clientId?: string;
+  client_id?: string;
+  assignedStoreIds?: string[];
+  status?: string;
+  disabled?: boolean;
+  active?: boolean;
+  isActive?: boolean;
+}
+
+export function canTenantProfileAccessStore(
+  storeObj: Store | undefined | null,
+  profile: StoreAccessIdentity | null | undefined,
+  authUid?: string | null
+): boolean {
+  if (!storeObj || !authUid || !profile) return false;
+  if (isUserStatusInactive(profile)) return false;
+  const canonical = normalizeCanonicalRole(profile.role);
+  if (canonical === 'unauthorized') return false;
+  if (
+    canonical === 'super_admin' ||
+    canonical === 'ellix_admin' ||
+    canonical === 'wholesaler_admin' ||
+    canonical === 'customer'
+  ) {
+    return true;
+  }
+
+  const assignedIds = Array.isArray(profile.assignedStoreIds) ? profile.assignedStoreIds : [];
+  if (canonical === 'crew') {
+    return assignedIds.length > 0 && assignedIds.includes(storeObj.id);
+  }
+
+  if (canonical === 'client') {
+    const userClientId = (profile.clientId || profile.client_id || '').trim();
+    const storeClientId = (storeObj.clientId || (storeObj as any).client_id || '').trim();
+
+    if (userClientId && storeClientId && storeClientId === userClientId) {
+      return true;
+    }
+    if (storeObj.ownerUid && storeObj.ownerUid === authUid) {
+      if (!userClientId || !storeClientId || storeClientId === userClientId) {
+        return true;
+      }
+    }
+    if (assignedIds.length > 0 && assignedIds.includes(storeObj.id)) {
+      if (!userClientId || !storeClientId || storeClientId === userClientId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  return false;
+}
+
+export function resolveAuthorizedStoresForUser(
+  allStores: Store[],
+  profile: StoreAccessIdentity | null | undefined,
+  authUid: string | null | undefined,
+  isDemoMode: boolean
+): Store[] {
+  if (isDemoMode) return allStores;
+  if (!authUid || !profile) return [];
+  return allStores.filter(st => canTenantProfileAccessStore(st, profile, authUid));
+}
 
 export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: boolean }> = ({
   children,
@@ -184,6 +309,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       window.location.hash.toLowerCase() === '#demo');
   const isDemoMode = Boolean(isDemoModeProp || isDemoRoute);
   const isFirestoreAvailable = Boolean(firestoreDb) && !isDemoMode;
+  const { currentUser: rawAuthUser, userProfile: rawUserProfile } = useAuth();
+  const authUser = isDemoMode ? null : rawAuthUser;
+  const userProfile = isDemoMode ? null : rawUserProfile;
+
   const syncManager = React.useMemo<typeof rawSyncManager>(() => {
     if (!isDemoMode) return rawSyncManager;
     return new Proxy(rawSyncManager, {
@@ -202,24 +331,34 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     });
   }, [isDemoMode]);
 
-  // Load from local storage (when not in demo mode) or fallback to mock data
   const [activeModule, setActiveModule] = useState<ActiveModule>('retailer');
   const [activeRoleState, setActiveRoleState] = useState<UserRole>('client');
 
   const [stores, setStores] = useState<Store[]>(() => {
     if (isDemoMode) return mockStores;
-    const saved = localStorage.getItem('ellix_stores');
-    return saved ? JSON.parse(saved) : mockStores;
+    if (!authUser?.uid) return [];
+    try {
+      const saved = localStorage.getItem(getScopedUserCacheKey('ellix_stores', authUser.uid));
+      return saved ? stripMockFixtures<Store>(JSON.parse(saved)) : [];
+    } catch {
+      return [];
+    }
   });
-  const [activeStore, setActiveStore] = useState<Store>(stores[0] || mockStores[0]);
-  const hydratedStoreIdRef = React.useRef<string>((stores[0] || mockStores[0]).id);
+  const [activeStore, setActiveStore] = useState<Store | null>(() => {
+    if (isDemoMode) return mockStores[0];
+    return null;
+  });
+  const hydratedStoreIdRef = React.useRef<string>(isDemoMode ? mockStores[0].id : '');
 
-  const loadStoreScopedCache = <T,>(baseKey: string, storeId: string, fallback: T[]): T[] => {
+  const loadStoreScopedCache = React.useCallback(<T,>(baseKey: string, storeId: string, fallback: T[]): T[] => {
     if (isDemoMode) {
       return fallback.filter((item: any) => !item?.storeId || item.storeId === storeId);
     }
+    if (!authUser?.uid || !storeId) {
+      return [];
+    }
     try {
-      const scoped = localStorage.getItem(`${baseKey}_${storeId}`);
+      const scoped = localStorage.getItem(getScopedStoreCacheKey(baseKey, authUser.uid, storeId));
       if (scoped) {
         return stripMockFixtures<T>(JSON.parse(scoped));
       }
@@ -227,10 +366,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       // ignore parse error
     }
     return [];
-  };
+  }, [isDemoMode, authUser?.uid]);
 
   const [products, rawSetProducts] = useState<Product[]>(() =>
-    loadStoreScopedCache('ellix_products', activeStore.id, mockProducts)
+    activeStore ? loadStoreScopedCache('ellix_products', activeStore.id, mockProducts) : []
   );
   const productsRef = React.useRef<Product[]>(products);
   const inFlightReservedStockRef = React.useRef<Map<string, number>>(new Map());
@@ -245,7 +384,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   }, []);
 
   const [wholesalers, setWholesalers] = useState<Wholesaler[]>(() =>
-    loadStoreScopedCache('ellix_wholesalers', activeStore.id, mockWholesalers)
+    activeStore ? loadStoreScopedCache('ellix_wholesalers', activeStore.id, mockWholesalers) : []
   );
   const [wholesalerProducts, rawSetWholesalerProducts] = useState<WholesalerProduct[]>(() =>
     isDemoMode ? mockWholesalerProducts : []
@@ -261,16 +400,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   const [connections, setConnections] = useState<RetailerWholesalerConnection[]>(() => {
     if (isDemoMode) return mockConnections;
-    try {
-      const saved = localStorage.getItem(`ellix_connections_${activeStore.id}`);
-      return saved ? stripMockFixtures<RetailerWholesalerConnection>(JSON.parse(saved)) : [];
-    } catch {
-      return [];
-    }
+    return activeStore ? loadStoreScopedCache('ellix_connections', activeStore.id, mockConnections) : [];
   });
 
   const [customers, rawSetCustomers] = useState<CustomerProfile[]>(() =>
-    loadStoreScopedCache('ellix_customers', activeStore.id, mockCustomers)
+    activeStore ? loadStoreScopedCache('ellix_customers', activeStore.id, mockCustomers) : []
   );
   const customersRef = React.useRef<CustomerProfile[]>(customers);
 
@@ -283,8 +417,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   }, []);
 
   const [invoices, rawSetInvoices] = useState<POSInvoice[]>(() => {
-    const initial = loadStoreScopedCache('ellix_invoices', activeStore.id, mockInvoices);
-    reconcileStoreInvoiceCounter(activeStore.id, initial);
+    const initial = activeStore ? loadStoreScopedCache('ellix_invoices', activeStore.id, mockInvoices) : [];
+    if (activeStore) {
+    if (!isDemoMode) {
+      reconcileStoreInvoiceCounter(activeStore.id, initial);
+    }
+    }
     return initial;
   });
   const invoicesRef = React.useRef<POSInvoice[]>(invoices);
@@ -299,7 +437,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   }, []);
 
   const [restockOrders, rawSetRestockOrders] = useState<RestockOrder[]>(() =>
-    loadStoreScopedCache('ellix_restock_orders', activeStore.id, mockRestockOrders)
+    activeStore ? loadStoreScopedCache('ellix_restock_orders', activeStore.id, mockRestockOrders) : []
   );
   const restockOrdersRef = React.useRef<RestockOrder[]>(restockOrders);
   const setRestockOrders = React.useCallback((updater: React.SetStateAction<RestockOrder[]>) => {
@@ -311,7 +449,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   }, []);
 
   const [customerOrders, rawSetCustomerOrders] = useState<CustomerOrder[]>(() =>
-    loadStoreScopedCache('ellix_customer_orders', activeStore.id, mockCustomerOrders)
+    activeStore ? loadStoreScopedCache('ellix_customer_orders', activeStore.id, mockCustomerOrders) : []
   );
   const customerOrdersRef = React.useRef<CustomerOrder[]>(customerOrders);
   const setCustomerOrders = React.useCallback((updater: React.SetStateAction<CustomerOrder[]>) => {
@@ -323,52 +461,58 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   }, []);
 
   const [employees, setEmployees] = useState<Employee[]>(() =>
-    loadStoreScopedCache('ellix_employees', activeStore.id, mockEmployees)
+    activeStore ? loadStoreScopedCache('ellix_employees', activeStore.id, mockEmployees) : []
   );
 
   const [notifications, setNotifications] = useState<AppNotification[]>(() => {
     if (isDemoMode) return mockNotifications;
-    try {
-      const saved = localStorage.getItem(`ellix_notifications_${activeStore.id}`);
-      return saved ? stripMockFixtures<AppNotification>(JSON.parse(saved)) : [];
-    } catch {
-      return [];
-    }
+    return activeStore ? loadStoreScopedCache('ellix_notifications', activeStore.id, mockNotifications) : [];
   });
 
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() =>
-    loadStoreScopedCache('ellix_audit_logs', activeStore.id, mockAuditLogs)
+    activeStore ? loadStoreScopedCache('ellix_audit_logs', activeStore.id, mockAuditLogs) : []
   );
 
   const [invoiceTemplates, setInvoiceTemplates] = useState<InvoiceTemplate[]>(() => {
     if (isDemoMode) return mockInvoiceTemplates;
-    const saved = localStorage.getItem(`ellix_invoice_templates_${activeStore.id}`);
-    return saved ? JSON.parse(saved) : mockInvoiceTemplates;
+    if (!authUser?.uid || !activeStore?.id) return mockInvoiceTemplates;
+    try {
+      const saved = localStorage.getItem(getScopedStoreCacheKey('ellix_invoice_templates', authUser.uid, activeStore.id));
+      return saved ? JSON.parse(saved) : mockInvoiceTemplates;
+    } catch {
+      return mockInvoiceTemplates;
+    }
   });
 
   const [suppliers, setSuppliers] = useState<Supplier[]>(() =>
-    loadStoreScopedCache('ellix_suppliers', activeStore.id, mockSuppliers)
+    activeStore ? loadStoreScopedCache('ellix_suppliers', activeStore.id, mockSuppliers) : []
   );
 
   const [restockLogs, setRestockLogs] = useState<RestockLog[]>(() =>
-    loadStoreScopedCache('ellix_restock_logs', activeStore.id, mockRestockLogs)
+    activeStore ? loadStoreScopedCache('ellix_restock_logs', activeStore.id, mockRestockLogs) : []
   );
 
   const [businessApplications, setBusinessApplications] = useState<BusinessApplication[]>(() => {
     if (isDemoMode) return mockBusinessApplications;
+    if (!authUser?.uid) return [];
     try {
-      const saved = localStorage.getItem('ellix_business_applications');
+      const saved = localStorage.getItem(getScopedUserCacheKey('ellix_business_applications', authUser.uid));
       return saved ? stripMockFixtures<BusinessApplication>(JSON.parse(saved)) : [];
     } catch {
       return [];
     }
   });
 
-  const activeClientId = activeStore.clientId || 'client-001';
+  const activeClientId = activeStore?.clientId || userProfile?.clientId || '';
   const [subscription, setSubscription] = useState<SubscriptionPlan>(() => {
     if (isDemoMode) return mockSubscriptions[0];
-    const saved = localStorage.getItem(`ellix_subscription_${activeClientId}`);
-    return saved ? JSON.parse(saved) : mockSubscriptions[0];
+    if (!authUser?.uid || !activeClientId) return mockSubscriptions[0];
+    try {
+      const saved = localStorage.getItem(getScopedUserCacheKey(`ellix_subscription_${activeClientId}`, authUser.uid));
+      return saved ? JSON.parse(saved) : mockSubscriptions[0];
+    } catch {
+      return mockSubscriptions[0];
+    }
   });
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState<boolean>(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
@@ -470,10 +614,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   useEffect(() => {
-    try {
-      localStorage.setItem('ellix_theme', theme);
-    } catch {
-      // ignore storage errors
+    if (!isDemoMode) {
+      try {
+        localStorage.setItem('ellix_theme', theme);
+      } catch {
+        // ignore storage errors
+      }
     }
     const root = document.documentElement;
     const body = document.body;
@@ -548,84 +694,120 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     };
   }, [isDemoMode, flushPendingStorageWrites]);
 
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_products_${activeStore.id}`, products);
-  }, [isDemoMode, products, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_connections_${activeStore.id}`, connections);
-  }, [isDemoMode, connections, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_customers_${activeStore.id}`, customers);
-  }, [isDemoMode, customers, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_invoices_${activeStore.id}`, invoices);
-  }, [isDemoMode, invoices, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_restock_orders_${activeStore.id}`, restockOrders);
-  }, [isDemoMode, restockOrders, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_customer_orders_${activeStore.id}`, customerOrders);
-  }, [isDemoMode, customerOrders, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_employees_${activeStore.id}`, employees);
-  }, [isDemoMode, employees, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_notifications_${activeStore.id}`, notifications);
-  }, [isDemoMode, notifications, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_audit_logs_${activeStore.id}`, auditLogs);
-  }, [isDemoMode, auditLogs, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_wholesalers_${activeStore.id}`, wholesalers);
-  }, [isDemoMode, wholesalers, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_invoice_templates_${activeStore.id}`, invoiceTemplates);
-  }, [isDemoMode, invoiceTemplates, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_suppliers_${activeStore.id}`, suppliers);
-  }, [isDemoMode, suppliers, activeStore.id, scheduleStorageWrite]);
-
-  useEffect(() => {
-    if (isDemoMode || hydratedStoreIdRef.current !== activeStore.id) return;
-    scheduleStorageWrite(`ellix_restock_logs_${activeStore.id}`, restockLogs);
-  }, [isDemoMode, restockLogs, activeStore.id, scheduleStorageWrite]);
-
+  // Clear previous user's cache & in-memory business state when switching accounts or signing out
+  const previousAuthUidRef = React.useRef<string | null>(authUser?.uid || null);
   useEffect(() => {
     if (isDemoMode) return;
-    scheduleStorageWrite('ellix_business_applications', businessApplications);
-  }, [isDemoMode, businessApplications, scheduleStorageWrite]);
+    const prevUid = previousAuthUidRef.current;
+    const nextUid = authUser?.uid || null;
+    if (prevUid !== nextUid) {
+      if (storageTimerRef.current !== null) {
+        window.clearTimeout(storageTimerRef.current);
+        storageTimerRef.current = null;
+      }
+      pendingStorageWritesRef.current.clear();
+      hydratedStoreIdRef.current = '';
+      clearUserScopedBusinessCache(prevUid);
+
+      setStores([]);
+      setActiveStore(null);
+      setProducts([]);
+      setWholesalers([]);
+      setWholesalerProducts([]);
+      setConnections([]);
+      setCustomers([]);
+      setInvoices([]);
+      setRestockOrders([]);
+      setCustomerOrders([]);
+      setEmployees([]);
+      setNotifications([]);
+      setAuditLogs([]);
+      setSuppliers([]);
+      setRestockLogs([]);
+      setBusinessApplications([]);
+      setInvoiceTemplates(mockInvoiceTemplates);
+      setSubscription(mockSubscriptions[0]);
+      previousAuthUidRef.current = nextUid;
+    }
+  }, [isDemoMode, authUser?.uid]);
+
+  const activeCacheScopeKey =
+    !isDemoMode && authUser?.uid && activeStore?.id ? `${authUser.uid}:${activeStore.id}` : '';
 
   useEffect(() => {
-    if (isDemoMode) return;
-    scheduleStorageWrite(`ellix_subscription_${activeClientId}`, subscription);
-  }, [isDemoMode, subscription, activeClientId, scheduleStorageWrite]);
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_products', authUser.uid, activeStore.id), products);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, products, scheduleStorageWrite]);
 
-  const { currentUser: rawAuthUser, userProfile: rawUserProfile } = useAuth();
-  const authUser = isDemoMode ? null : rawAuthUser;
-  const userProfile = isDemoMode ? null : rawUserProfile;
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_connections', authUser.uid, activeStore.id), connections);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, connections, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_customers', authUser.uid, activeStore.id), customers);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, customers, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_invoices', authUser.uid, activeStore.id), invoices);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, invoices, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_restock_orders', authUser.uid, activeStore.id), restockOrders);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, restockOrders, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_customer_orders', authUser.uid, activeStore.id), customerOrders);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, customerOrders, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_employees', authUser.uid, activeStore.id), employees);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, employees, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_notifications', authUser.uid, activeStore.id), notifications);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, notifications, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_audit_logs', authUser.uid, activeStore.id), auditLogs);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, auditLogs, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_wholesalers', authUser.uid, activeStore.id), wholesalers);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, wholesalers, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_invoice_templates', authUser.uid, activeStore.id), invoiceTemplates);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, invoiceTemplates, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_suppliers', authUser.uid, activeStore.id), suppliers);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, suppliers, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_restock_logs', authUser.uid, activeStore.id), restockLogs);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, restockLogs, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid) return;
+    scheduleStorageWrite(getScopedUserCacheKey('ellix_business_applications', authUser.uid), businessApplications);
+  }, [isDemoMode, authUser?.uid, businessApplications, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeClientId) return;
+    scheduleStorageWrite(getScopedUserCacheKey(`ellix_subscription_${activeClientId}`, authUser.uid), subscription);
+  }, [isDemoMode, authUser?.uid, subscription, activeClientId, scheduleStorageWrite]);
 
   // Map userProfile.role to canonical UserRole (fail-closed to 'unauthorized' for unknown or deactivated users)
   const mapProfileRoleToUserRole = (pRole: unknown, profile?: typeof userProfile): UserRole => {
@@ -635,9 +817,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     return normalizeCanonicalRole(pRole);
   };
 
-  // Authoritative activeRole: for any authenticated user, activeRole is strictly bound to their canonical profile role
+  // Authoritative activeRole: for any authenticated user, activeRole is strictly bound to their canonical profile role (fail-closed)
   const activeRole: UserRole = (!isDemoMode && authUser)
-    ? (userProfile ? mapProfileRoleToUserRole(userProfile.role, userProfile) : 'customer')
+    ? (userProfile ? mapProfileRoleToUserRole(userProfile.role, userProfile) : 'unauthorized')
     : activeRoleState;
 
   const canonicalRole = normalizeCanonicalRole(activeRole);
@@ -705,37 +887,142 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     }
   }, [userProfile?.role, userProfile?.status, userProfile?.disabled]);
 
+  // Load authorized stores for the authenticated user from user-scoped cache and Firestore (no mockStores or stores[0] fallback)
+  useEffect(() => {
+    if (isDemoMode) return;
+    if (!authUser?.uid || !userProfile) {
+      setStores([]);
+      setActiveStore(null);
+      return;
+    }
+
+    const identity: StoreAccessIdentity = {
+      uid: authUser.uid,
+      role: userProfile.role,
+      clientId: userProfile.clientId,
+      assignedStoreIds: userProfile.assignedStoreIds,
+      status: userProfile.status,
+      disabled: userProfile.disabled,
+      active: userProfile.active,
+      isActive: userProfile.isActive
+    };
+
+    try {
+      const cachedRaw = localStorage.getItem(getScopedUserCacheKey('ellix_stores', authUser.uid));
+      if (cachedRaw) {
+        const cachedStores = resolveAuthorizedStoresForUser(
+          stripMockFixtures<Store>(JSON.parse(cachedRaw)),
+          identity,
+          authUser.uid,
+          false
+        );
+        setStores(cachedStores);
+      }
+    } catch {
+      // ignore parse errors
+    }
+
+    if (!isFirestoreAvailable || !firestoreDb) return;
+    let cancelled = false;
+
+    const loadAuthorizedStoresFromFirestore = async () => {
+      try {
+        const roleCanon = mapProfileRoleToUserRole(userProfile.role, userProfile);
+        if (roleCanon === 'unauthorized') {
+          if (!cancelled) {
+            setStores([]);
+            setActiveStore(null);
+          }
+          return;
+        }
+
+        const fetchedMap = new Map<string, Store>();
+        if (roleCanon === 'super_admin' || roleCanon === 'ellix_admin') {
+          const snap = await getDocs(collection(firestoreDb, 'stores'));
+          snap.forEach(d => {
+            const data = d.data() as Store;
+            fetchedMap.set(d.id, { ...data, id: data.id || d.id });
+          });
+        } else if (roleCanon === 'client') {
+          const queries = [query(collection(firestoreDb, 'stores'), where('ownerUid', '==', authUser.uid))];
+          if (userProfile.clientId) {
+            queries.push(query(collection(firestoreDb, 'stores'), where('clientId', '==', userProfile.clientId)));
+          }
+          const snaps = await Promise.all(queries.map(q => getDocs(q).catch(() => null)));
+          for (const snap of snaps) {
+            snap?.forEach(d => {
+              const data = d.data() as Store;
+              fetchedMap.set(d.id, { ...data, id: data.id || d.id });
+            });
+          }
+        } else if (roleCanon === 'crew') {
+          const assignedIds = Array.isArray(userProfile.assignedStoreIds) ? userProfile.assignedStoreIds : [];
+          if (assignedIds.length > 0) {
+            const docsSnap = await Promise.all(
+              assignedIds.map(sid => getDoc(doc(firestoreDb, 'stores', sid)).catch(() => null))
+            );
+            for (const d of docsSnap) {
+              if (d && d.exists()) {
+                const data = d.data() as Store;
+                fetchedMap.set(d.id, { ...data, id: data.id || d.id });
+              }
+            }
+          }
+        }
+
+        if (cancelled) return;
+        const authorized = resolveAuthorizedStoresForUser(
+          Array.from(fetchedMap.values()),
+          identity,
+          authUser.uid,
+          false
+        );
+        setStores(authorized);
+        try {
+          localStorage.setItem(
+            getScopedUserCacheKey('ellix_stores', authUser.uid),
+            JSON.stringify(authorized)
+          );
+        } catch {
+          // ignore storage errors
+        }
+      } catch (err) {
+        console.warn('[StoreContext] Failed to load authorized stores from Firestore:', err);
+      }
+    };
+
+    void loadAuthorizedStoresFromFirestore();
+    return () => {
+      cancelled = true;
+    };
+  }, [isDemoMode, isFirestoreAvailable, authUser?.uid, userProfile?.role, userProfile?.clientId, JSON.stringify(userProfile?.assignedStoreIds || []), userProfile?.status, userProfile?.disabled]);
+
   // Store-level & Tenant-level access check helper
   const canUserAccessStore = React.useCallback((storeObj: Store | undefined): boolean => {
     if (!storeObj) return false;
-    if (isDemoMode || !authUser) return true;
-    if (canonicalRole === 'unauthorized') return false;
-    if (isPlatformAdminRole || isWholesalerRole || canonicalRole === 'customer') return true;
-    const assignedIds = userProfile?.assignedStoreIds;
-    if (isCrewRole) {
-      if (Array.isArray(assignedIds) && assignedIds.length > 0) {
-        return assignedIds.includes(storeObj.id);
-      }
-      return storeObj.id === 'store-1';
-    }
-    if (canonicalRole === 'client') {
-      const userClientId = userProfile?.clientId;
-      if (userClientId && storeObj.clientId && storeObj.clientId !== userClientId && userClientId !== 'client-001') {
-        if (Array.isArray(assignedIds) && assignedIds.includes(storeObj.id)) {
-          return true;
-        }
-        return false;
-      }
-      return true;
-    }
-    return false;
-  }, [isDemoMode, authUser, canonicalRole, isPlatformAdminRole, isWholesalerRole, isCrewRole, userProfile?.assignedStoreIds, userProfile?.clientId]);
+    if (isDemoMode) return true;
+    if (!authUser || !userProfile) return false;
+    return canTenantProfileAccessStore(
+      storeObj,
+      {
+        uid: authUser.uid,
+        role: canonicalRole,
+        clientId: userProfile.clientId,
+        assignedStoreIds: userProfile.assignedStoreIds,
+        status: userProfile.status,
+        disabled: userProfile.disabled,
+        active: userProfile.active,
+        isActive: userProfile.isActive
+      },
+      authUser.uid
+    );
+  }, [isDemoMode, authUser, userProfile, canonicalRole]);
 
   const accessibleStores = React.useMemo(() => {
-    if (isDemoMode || !authUser) return stores;
-    const filtered = stores.filter(st => canUserAccessStore(st));
-    return filtered.length > 0 ? filtered : (canonicalRole === 'unauthorized' ? [] : [stores[0] || mockStores[0]]);
-  }, [stores, isDemoMode, authUser, canUserAccessStore, canonicalRole]);
+    if (isDemoMode) return stores;
+    if (!authUser || !userProfile) return [];
+    return stores.filter(st => canUserAccessStore(st));
+  }, [stores, isDemoMode, authUser, userProfile, canUserAccessStore]);
 
   const handleSetActiveStore = React.useCallback((nextStore: Store) => {
     if (!canUserAccessStore(nextStore)) {
@@ -745,14 +1032,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     setActiveStore(nextStore);
   }, [canUserAccessStore, canonicalRole]);
 
-  // Ensure activeStore is always an authorized store when userProfile or assignedStoreIds change
+  // Ensure activeStore is always an authorized store or null when none are authorized (never fallback to stores[0]/mockStores[0])
   useEffect(() => {
-    if (!isDemoMode && authUser && accessibleStores.length > 0) {
-      if (!accessibleStores.some(s => s.id === activeStore.id)) {
-        setActiveStore(accessibleStores[0]);
+    if (isDemoMode) return;
+    if (!authUser || accessibleStores.length === 0) {
+      if (activeStore !== null) {
+        setActiveStore(null);
       }
+      return;
     }
-  }, [isDemoMode, authUser, accessibleStores, activeStore.id]);
+    if (!activeStore || !accessibleStores.some(s => s.id === activeStore.id)) {
+      setActiveStore(accessibleStores[0]);
+    }
+  }, [isDemoMode, authUser, accessibleStores, activeStore]);
 
   const currentUser: User = {
     id: authUser?.uid || (activeRole === 'crew' ? 'emp-3' : 'usr-current'),
@@ -781,10 +1073,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     ),
     phone: userProfile?.phoneNumber || authUser?.phoneNumber || (isDemoMode ? '+91 98765 43210' : ''),
     role: activeRole,
-    storeId: activeStore.id,
-    clientId: userProfile?.clientId || 'client-001',
-    assignedStoreIds: userProfile?.assignedStoreIds || (activeRole === 'crew' ? ['store-1', 'store-2'] : ['store-1', 'store-2', 'store-3']),
-    wholesalerId: userProfile?.wholesalerId || 'ws-101',
+    storeId: activeStore?.id,
+    clientId: isDemoMode ? (userProfile?.clientId || 'client-001') : userProfile?.clientId,
+    assignedStoreIds: isDemoMode
+      ? (userProfile?.assignedStoreIds || (activeRole === 'crew' ? ['store-1', 'store-2'] : ['store-1', 'store-2', 'store-3']))
+      : (Array.isArray(userProfile?.assignedStoreIds) ? userProfile.assignedStoreIds : []),
+    wholesalerId: isDemoMode ? (userProfile?.wholesalerId || 'ws-101') : userProfile?.wholesalerId,
     avatar: authUser?.photoURL || userProfile?.photoURL,
     permissions:
       canonicalRole === 'unauthorized'
@@ -823,7 +1117,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       status
     };
     setAuditLogs(prev => [newLog, ...prev]);
-    syncManager.syncAuditLog(activeStore.id, newLog);
+    if (activeStore?.id) {
+      syncManager.syncAuditLog(activeStore.id, newLog);
+    }
   };
 
   const addNotification = (notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => {
@@ -848,8 +1144,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   useEffect(() => {
     // 1. Multi-store & Role-scoped state isolation: Hydrate strictly store-scoped and role-permitted local cache
     setIsDataLoading(true);
-    const isDeniedStore = !isDemoMode && authUser && !canUserAccessStore(activeStore);
-    if (isDeniedStore || canonicalRole === 'unauthorized') {
+    const isDeniedStore = !isDemoMode && authUser && (!activeStore || !canUserAccessStore(activeStore));
+    if (!activeStore || isDeniedStore || canonicalRole === 'unauthorized' || (!isDemoMode && !authUser)) {
       setProducts([]);
       setCustomers([]);
       setInvoices([]);
@@ -893,7 +1189,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     }
 
     const cachedStoreInvoices = loadStoreScopedCache('ellix_invoices', activeStore.id, mockInvoices);
-    reconcileStoreInvoiceCounter(activeStore.id, cachedStoreInvoices);
+    if (!isDemoMode) {
+      reconcileStoreInvoiceCounter(activeStore.id, cachedStoreInvoices);
+    }
     if (!isDemoMode && authUser && (isWholesalerRole || isCustomerRole)) {
       setInvoices([]);
     } else if (!isDemoMode && authUser && isCrewRole) {
@@ -918,7 +1216,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     }
 
     setNotifications(loadStoreScopedCache('ellix_notifications', activeStore.id, mockNotifications));
-    hydratedStoreIdRef.current = activeStore.id;
+    hydratedStoreIdRef.current = isDemoMode ? activeStore.id : (authUser?.uid ? `${authUser.uid}:${activeStore.id}` : '');
 
     if (!authUser || isDemoMode) {
       setIsDataLoading(false);
@@ -987,7 +1285,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     );
 
     return () => unsub();
-  }, [activeStore.id, authUser?.uid, isDemoMode, userProfile?.uid, canonicalRole, canUserAccessStore]);
+  }, [activeStore?.id, authUser?.uid, isDemoMode, userProfile?.uid, canonicalRole, canUserAccessStore, loadStoreScopedCache]);
 
   // Real-Time WebSocket Inventory Synchronization Effect (Retailer <-> Wholesaler <-> Customer)
   useEffect(() => {
@@ -996,7 +1294,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       inventorySocket.disconnect();
       return;
     }
-    if (!isDemoMode && !authUser) {
+    if (isDemoMode || !authUser || !activeStore || !canUserAccessStore(activeStore)) {
       inventorySocket.disconnect();
       return;
     }
@@ -1131,7 +1429,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     return () => {
       // keep socket alive across module transitions within same session; cleanup happens on unmount/auth loss
     };
-  }, [activeStore.id, activeModule, isDemoMode, authUser?.uid, canonicalRole, isWholesalerRole]);
+  }, [activeStore?.id, activeModule, isDemoMode, authUser?.uid, canonicalRole, isWholesalerRole, canUserAccessStore]);
 
   useEffect(() => {
     return () => {
@@ -1141,8 +1439,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   // Real-Time Client Subscription State Sync (Firestore Authoritative)
   useEffect(() => {
-    const clientId = activeStore.clientId || 'client-001';
-    if (!isFirestoreAvailable || !firestoreDb || !authUser) return;
+    const clientId = activeStore?.clientId || userProfile?.clientId || '';
+    if (!isFirestoreAvailable || !firestoreDb || !authUser || !clientId) return;
 
     try {
       const subDocRef = doc(firestoreDb, 'clients', clientId, 'subscription', 'current');
@@ -1185,10 +1483,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     } catch (e) {
       console.warn('[StoreContext] Failed to setup subscription sync listener:', e);
     }
-  }, [activeStore.clientId, isFirestoreAvailable]);
+  }, [activeStore?.clientId, userProfile?.clientId, isFirestoreAvailable, authUser?.uid]);
 
   const forceCloudSync = async () => {
-    if (isDemoMode) return;
+    if (isDemoMode || !activeStore) return;
     setIsDataLoading(true);
     setCloudSyncState(prev => ({ ...prev, status: 'syncing' }));
     try {
@@ -1248,6 +1546,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   // Product Actions
   const addProduct = (productData: Omit<Product, 'id'>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && (canonicalRole === 'unauthorized' || isWholesalerRole || canonicalRole === 'customer' || !canUserAccessStore(activeStore))) {
       console.warn('[RBAC] Unauthorized addProduct blocked');
       return;
@@ -1268,6 +1567,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateProduct = (id: string, updates: Partial<Product>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && (canonicalRole === 'unauthorized' || isWholesalerRole || canonicalRole === 'customer' || !canUserAccessStore(activeStore))) {
       console.warn('[RBAC] Unauthorized updateProduct blocked');
       return;
@@ -1312,6 +1612,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const deleteProduct = (id: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Only Client/Admin can delete products');
       return;
@@ -1325,6 +1626,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const toggleProductSharing = (id: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Only Client/Admin can toggle wholesaler product sharing');
       return;
@@ -1376,6 +1678,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   const createInvoice = async (
     invoiceData: Omit<POSInvoice, 'id' | 'invoiceNumber'> & { id?: string }
   ): Promise<POSInvoice> => {
+    if (!activeStore) {
+      throw new Error('No authorized store selected for POS billing.');
+    }
     if (!isDemoMode && authUser && (canonicalRole === 'unauthorized' || isWholesalerRole || !canUserAccessStore(activeStore))) {
       throw new Error('Forbidden: Current role is not authorized to create POS invoices for this store.');
     }
@@ -1474,19 +1779,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     invoiceSeqRef.current += 1;
     const uniqueSuffix = `${invoiceSeqRef.current}-${Math.random().toString(36).slice(2, 7)}`;
     const invoiceId = requestedId || `inv-${Date.now()}-${uniqueSuffix}`;
-    const tentativeInvoiceNumber = reserveStoreInvoiceNumber(
-      targetStoreId,
-      invoiceId,
-      invoiceData.date,
-      invoicesRef.current
-    );
+    const tentativeInvoiceNumber = isDemoMode
+      ? (() => {
+          const dateKey = getInvoiceDateKey(invoiceData.date);
+          let maxSeq = invoicesRef.current.filter(inv => inv.storeId === targetStoreId).length;
+          for (const existing of invoicesRef.current) {
+            if (existing.storeId && existing.storeId !== targetStoreId) continue;
+            const seq = parseInvoiceSequenceNumber(existing.invoiceNumber);
+            if (seq > maxSeq) maxSeq = seq;
+          }
+          const nextSeq = Math.max(maxSeq + 1, invoiceSeqRef.current);
+          return formatStoreInvoiceNumber(dateKey, nextSeq);
+        })()
+      : reserveStoreInvoiceNumber(
+          targetStoreId,
+          invoiceId,
+          invoiceData.date,
+          invoicesRef.current
+        );
 
     const newInvoice: POSInvoice = {
       ...invoiceData,
       id: invoiceId,
       invoiceNumber: tentativeInvoiceNumber,
       storeId: targetStoreId,
-      clientId: invoiceData.clientId || activeStore.clientId || 'client-001',
+      clientId: invoiceData.clientId || activeStore.clientId || (isDemoMode ? 'client-001' : undefined),
       createdBy: currentUser.name,
       createdById: currentUser.id,
       cashierName: currentUser.name,
@@ -1594,7 +1911,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         }
       } catch (err: any) {
         releaseReservation();
-        releaseStoreInvoiceNumberReservation(targetStoreId, invoiceId);
+        if (!isDemoMode) {
+          releaseStoreInvoiceNumberReservation(targetStoreId, invoiceId);
+        }
         if (isInsufficientStockError(err) && err.productId && typeof err.availableStock === 'number') {
           const remoteStock = Math.max(0, err.availableStock);
           setProducts(prev =>
@@ -1610,8 +1929,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         throw err;
       }
 
-      // Ensure final committed invoiceNumber is registered in store counter (handles demo mode as well)
-      commitStoreInvoiceNumber(targetStoreId, newInvoice.id, newInvoice.invoiceNumber);
+      // Ensure final committed invoiceNumber is registered in store counter (skip localStorage in demo mode)
+      if (!isDemoMode) {
+        commitStoreInvoiceNumber(targetStoreId, newInvoice.id, newInvoice.invoiceNumber);
+      }
 
       // 5. Commit stock deduction to local state and release in-flight reservation simultaneously
       releaseReservation();
@@ -1688,6 +2009,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const deleteInvoice = (id: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Crew/Wholesaler cannot delete invoices');
       return;
@@ -1755,6 +2077,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   // Restock Purchase Orders (Wholesaler Integration)
   const sendRestockRequest = (productId: string, quantity: number, wholesalerId: string = 'ws-101') => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Crew cannot send B2B wholesaler restock requests');
       return;
@@ -1794,6 +2117,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateRestockOrder = (orderId: string, status: RestockOrder['status'], extra?: Partial<RestockOrder>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && (isCrewRole || canonicalRole === 'unauthorized' || canonicalRole === 'customer')) {
       console.warn('[RBAC] Forbidden: Current role cannot modify B2B restock orders');
       return;
@@ -1980,7 +2304,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       );
 
       setCustomerOrders(prev => [newOrder, ...prev.filter(o => o.id !== newOrder.id)]);
-      if (!isDemoMode && isAuthorizedOwnerOrAdmin) {
+      if (!isDemoMode && isAuthorizedOwnerOrAdmin && activeStore?.id) {
         syncManager.syncCustomerOrder(activeStore.id, newOrder);
       }
 
@@ -2006,6 +2330,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateCustomerOrderStatus = (orderId: string, status: CustomerOrder['orderStatus']) => {
+    if (!activeStore) return;
     let targetOrder: CustomerOrder | null = null;
     setCustomerOrders(prev => prev.map(co => {
       if (co.id === orderId) {
@@ -2052,7 +2377,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       id: `cust-${Date.now()}`,
       totalPurchases: 0
     };
-    if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
+    if (!activeStore || (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin)) {
       console.warn('[RBAC] Forbidden: Only Client/Admin can add CRM customers');
       return newCust;
     }
@@ -2063,6 +2388,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const receiveCreditPayment = (customerId: string, amount: number) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Only Client/Admin can record Khata credit settlements');
       return;
@@ -2087,6 +2413,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const batchAssignInvoiceTemplate = (customerIds: string[], templateId: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     const targetTpl = invoiceTemplates.find(t => t.id === templateId);
     setCustomers(prev => prev.map(c => {
@@ -2113,6 +2440,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateCustomerSegment = (customerId: string, segment: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     setCustomers(prev => prev.map(c => {
       if (c.id === customerId) {
@@ -2126,6 +2454,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateCustomer = (id: string, updates: Partial<CustomerProfile>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     setCustomers(prev => prev.map(c => {
       if (c.id === id) {
@@ -2139,6 +2468,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const deleteCustomer = (id: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     setCustomers(prev => prev.filter(c => c.id !== id));
     syncManager.deleteCustomer(activeStore.id, id);
@@ -2147,6 +2477,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   // Employee Management
   const addEmployee = (empData: Omit<Employee, 'id'>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Only Client/Admin can add employees');
       return;
@@ -2161,6 +2492,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateEmployee = (id: string, updates: Partial<Employee>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     setEmployees(prev => prev.map(e => {
       if (e.id === id) {
@@ -2174,6 +2506,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const deleteEmployee = (id: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     setEmployees(prev => prev.filter(e => e.id !== id));
     syncManager.deleteEmployee(activeStore.id, id);
@@ -2187,6 +2520,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const batchUpdateEmployees = (ids: string[], updates: Partial<Employee>, actionDescription?: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     setEmployees(prev => prev.map(e => {
       if (ids.includes(e.id)) {
@@ -2207,6 +2541,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const batchDeleteEmployees = (ids: string[]) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     setEmployees(prev => prev.filter(e => !ids.includes(e.id)));
     ids.forEach(id => syncManager.deleteEmployee(activeStore.id, id));
@@ -2225,14 +2560,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       ...wholesalerData,
       id: `ws-${Date.now()}`
     };
-    if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
+    if (!activeStore || (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin)) {
       console.warn('[RBAC] Forbidden: Only Client/Admin can add wholesalers');
       return newWs;
     }
     const updated = [...wholesalers, newWs];
     setWholesalers(updated);
-    if (!isDemoMode) {
-      localStorage.setItem(`ellix_wholesalers_${activeStore.id}`, JSON.stringify(updated));
+    if (!isDemoMode && authUser?.uid) {
+      localStorage.setItem(getScopedStoreCacheKey('ellix_wholesalers', authUser.uid, activeStore.id), JSON.stringify(updated));
     }
     syncManager.syncWholesaler(activeStore.id, newWs);
     addAuditLog('Wholesaler Partner Onboarded', `Added B2B Supplier: ${newWs.name} (${newWs.gstin})`);
@@ -2246,6 +2581,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateWholesaler = (id: string, updates: Partial<Wholesaler>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     const updated = wholesalers.map(w => {
       if (w.id === id) {
@@ -2256,18 +2592,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       return w;
     });
     setWholesalers(updated);
-    if (!isDemoMode) {
-      localStorage.setItem(`ellix_wholesalers_${activeStore.id}`, JSON.stringify(updated));
+    if (!isDemoMode && authUser?.uid) {
+      localStorage.setItem(getScopedStoreCacheKey('ellix_wholesalers', authUser.uid, activeStore.id), JSON.stringify(updated));
     }
     addAuditLog('Wholesaler Profile Updated', `Updated supplier ID ${id}`);
   };
 
   const deleteWholesaler = (id: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     const updated = wholesalers.filter(w => w.id !== id);
     setWholesalers(updated);
-    if (!isDemoMode) {
-      localStorage.setItem(`ellix_wholesalers_${activeStore.id}`, JSON.stringify(updated));
+    if (!isDemoMode && authUser?.uid) {
+      localStorage.setItem(getScopedStoreCacheKey('ellix_wholesalers', authUser.uid, activeStore.id), JSON.stringify(updated));
     }
     syncManager.deleteWholesaler(activeStore.id, id);
     addAuditLog('Wholesaler Agreement Terminated', `Removed supplier partner ID ${id}`, 'warning');
@@ -2290,10 +2627,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     const newSup: Supplier = {
       ...supplierData,
       id: `sup-${Date.now()}`,
-      storeId: supplierData.storeId || activeStore.id,
+      storeId: supplierData.storeId || activeStore?.id,
       createdAt: new Date().toISOString().slice(0, 10)
     };
-    if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
+    if (!activeStore || (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin)) {
       console.warn('[RBAC] Forbidden: Crew cannot create suppliers');
       return newSup;
     }
@@ -2304,6 +2641,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateSupplier = (id: string, updates: Partial<Supplier>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Crew cannot update suppliers');
       return;
@@ -2320,6 +2658,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const deleteSupplier = (id: string) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Crew cannot delete suppliers');
       return;
@@ -2331,6 +2670,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   // Manual Restock Workflow & Logging
   const addRestockLog = (logData: Omit<RestockLog, 'id' | 'date'>) => {
+    if (!activeStore) return;
     if (!isDemoMode && authUser && (canonicalRole === 'unauthorized' || canonicalRole === 'customer' || isWholesalerRole || !canUserAccessStore(activeStore))) {
       console.warn('[RBAC] Unauthorized addRestockLog blocked');
       return;
@@ -2466,8 +2806,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     setStores(prev => {
       if (prev.some(s => s.id === storeId)) return prev;
       const updated = [...prev, newStore];
-      if (!isDemoMode) {
-        localStorage.setItem('ellix_stores', JSON.stringify(updated));
+      if (!isDemoMode && authUser?.uid) {
+        localStorage.setItem(getScopedUserCacheKey('ellix_stores', authUser.uid), JSON.stringify(updated));
       }
       return updated;
     });
@@ -2572,8 +2912,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   // Subscription Billing: Server-Authoritative Gateway Integration & Secure Purge
   const renewSubscription = async (): Promise<void> => {
-    const clientId = activeStore.clientId || 'client-001';
+    if (!activeStore) {
+      throw new Error('No authorized store selected.');
+    }
+    const clientId = activeStore.clientId || userProfile?.clientId || '';
     const storeId = activeStore.id;
+    if (!clientId) {
+      throw new Error('Missing tenant clientId for subscription renewal.');
+    }
 
     let token = '';
     if (authUser) {
@@ -2687,12 +3033,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const cancelSubscriptionAndDeleteData = async (confirmationStoreName: string): Promise<boolean> => {
+    if (!activeStore) return false;
     if (confirmationStoreName.trim().toLowerCase() !== activeStore.name.trim().toLowerCase() && confirmationStoreName.trim() !== 'DELETE') {
       return false;
     }
 
-    const clientId = activeStore.clientId || 'client-001';
+    const clientId = activeStore.clientId || userProfile?.clientId || '';
     const storeId = activeStore.id;
+    const purgedStoreName = activeStore.name;
+    if (!clientId) return false;
 
     let token = '';
     if (authUser) {
@@ -2729,10 +3078,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
     // Only clear client state AFTER verified server purge
     const remainingStores = stores.filter(s => s.id !== storeId);
-    setStores(remainingStores.length > 0 ? remainingStores : mockStores);
-    if (remainingStores.length > 0) {
-      setActiveStore(remainingStores[0]);
-    }
+    setStores(remainingStores);
+    setActiveStore(remainingStores.length > 0 ? remainingStores[0] : null);
     setProducts([]);
     setInvoices([]);
     setCustomers([]);
@@ -2740,17 +3087,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     setRestockOrders([]);
     setSubscription(prev => ({ ...prev, status: 'cancelled' }));
 
-    localStorage.removeItem(`ellix_products_${storeId}`);
-    localStorage.removeItem(`ellix_invoices_${storeId}`);
-    localStorage.removeItem(`ellix_customers_${storeId}`);
-    localStorage.removeItem(`ellix_suppliers_${storeId}`);
-    localStorage.removeItem(`ellix_restock_orders_${storeId}`);
-    localStorage.removeItem(`ellix_restock_logs_${storeId}`);
-    localStorage.removeItem(`ellix_employees_${storeId}`);
-    localStorage.removeItem(`ellix_audit_logs_${storeId}`);
-    localStorage.removeItem(`ellix_wholesalers_${storeId}`);
+    if (authUser?.uid) {
+      STORE_CACHE_PREFIXES.forEach(prefix => {
+        localStorage.removeItem(getScopedStoreCacheKey(prefix, authUser.uid, storeId));
+      });
+    }
 
-    addAuditLog('Subscription Cancelled & Tenant Purged', `Server purged tenant store collections and marked subscription cancelled for ${activeStore.name}`, 'warning');
+    addAuditLog('Subscription Cancelled & Tenant Purged', `Server purged tenant store collections and marked subscription cancelled for ${purgedStoreName}`, 'warning');
     return true;
   };
 
@@ -2760,18 +3103,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       console.warn('[RBAC] Forbidden: Only Client/Admin can provision stores');
       return;
     }
+    const resolvedClientId = isPlatformAdminRole
+      ? (storeData.clientId || currentUser.clientId)
+      : (currentUser.clientId || (authUser ? `client-${authUser.uid}` : undefined));
+    const {
+      subscriptionStatus: _ignoredSubStatus,
+      subscriptionPlan: _ignoredSubPlan,
+      pausedReason: _ignoredPausedReason,
+      pausedAt: _ignoredPausedAt,
+      pausedBy: _ignoredPausedBy,
+      ...safeBaseData
+    } = storeData as any;
     const newStore: Store = {
-      ...storeData,
+      ...(isPlatformAdminRole ? storeData : safeBaseData),
       id: `store-${Date.now()}`,
-      clientId: isPlatformAdminRole ? (storeData.clientId || currentUser.clientId || 'client-001') : (currentUser.clientId || 'client-001'),
+      clientId: resolvedClientId,
       ownerUid: isPlatformAdminRole ? (storeData.ownerUid || currentUser.id) : currentUser.id,
+      status: isPlatformAdminRole ? (storeData.status || 'active') : 'active',
       rating: 4.8,
       reviewCount: 0
     };
     const updated = [...stores, newStore];
     setStores(updated);
-    if (!isDemoMode) {
-      localStorage.setItem('ellix_stores', JSON.stringify(updated));
+    if (!activeStore) {
+      setActiveStore(newStore);
+    }
+    if (!isDemoMode && authUser?.uid) {
+      localStorage.setItem(getScopedUserCacheKey('ellix_stores', authUser.uid), JSON.stringify(updated));
     }
     syncManager.syncStore(newStore);
     addAuditLog('Store Outlet Provisioned', `Added new branch: ${newStore.name} (${newStore.city})`);
@@ -2779,7 +3137,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       title: 'New Store Branch Registered',
       message: `Successfully provisioned ${newStore.name} under enterprise tenant license.`,
       category: 'system',
-      linkModule: 'admin'
+      linkModule: isPlatformAdminRole ? 'admin' : 'retailer'
     });
   };
 
@@ -2800,11 +3158,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       return st;
     });
     setStores(updated);
-    if (!isDemoMode) {
-      localStorage.setItem('ellix_stores', JSON.stringify(updated));
+    if (!isDemoMode && authUser?.uid) {
+      localStorage.setItem(getScopedUserCacheKey('ellix_stores', authUser.uid), JSON.stringify(updated));
     }
-    if (activeStore.id === id) {
-      setActiveStore(prev => ({ ...prev, ...updates }));
+    if (activeStore?.id === id) {
+      setActiveStore(prev => prev ? ({ ...prev, ...updates }) : prev);
     }
     addAuditLog('Store Outlet Updated', `Updated branch details for ID ${id}`);
   };
@@ -2817,11 +3175,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     if (stores.length <= 1) return;
     const updated = stores.filter(st => st.id !== id);
     setStores(updated);
-    if (!isDemoMode) {
-      localStorage.setItem('ellix_stores', JSON.stringify(updated));
+    if (!isDemoMode && authUser?.uid) {
+      localStorage.setItem(getScopedUserCacheKey('ellix_stores', authUser.uid), JSON.stringify(updated));
     }
-    if (activeStore.id === id) {
-      setActiveStore(updated[0]);
+    if (activeStore?.id === id) {
+      setActiveStore(updated[0] || null);
     }
     addAuditLog('Store Outlet Removed', `Decommissioned outlet ID ${id}`);
   };
@@ -2852,16 +3210,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     });
 
     setStores(updated);
-    if (!isDemoMode) {
-      localStorage.setItem('ellix_stores', JSON.stringify(updated));
+    if (!isDemoMode && authUser?.uid) {
+      localStorage.setItem(getScopedUserCacheKey('ellix_stores', authUser.uid), JSON.stringify(updated));
     }
-    if (activeStore.id === storeId) {
-      setActiveStore(prev => ({
+    if (activeStore?.id === storeId) {
+      setActiveStore(prev => prev ? ({
         ...prev,
         status: isPaused ? 'paused' : 'active',
         subscriptionStatus: isPaused ? 'unpaid' : 'paid',
         pausedReason: isPaused ? (reason || 'Subscription payment required') : undefined
-      }));
+      }) : prev);
     }
 
     addAuditLog(
@@ -2927,8 +3285,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     }
     setSubscription(prev => {
       const next = { ...prev, ...updates };
-      if (!isDemoMode) {
-        localStorage.setItem(`ellix_subscription_${activeClientId}`, JSON.stringify(next));
+      if (!isDemoMode && authUser?.uid && activeClientId) {
+        localStorage.setItem(getScopedUserCacheKey(`ellix_subscription_${activeClientId}`, authUser.uid), JSON.stringify(next));
       }
       return next;
     });
@@ -2944,8 +3302,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   const clearAuditLogs = () => {
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
     setAuditLogs([]);
-    if (!isDemoMode) {
-      localStorage.removeItem(`ellix_audit_logs_${activeStore.id}`);
+    if (!isDemoMode && authUser?.uid && activeStore?.id) {
+      localStorage.removeItem(getScopedStoreCacheKey('ellix_audit_logs', authUser.uid, activeStore.id));
     }
     addNotification({
       title: 'Audit Logs Archived',
@@ -2965,6 +3323,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       const defaultProducts = loadStoreScopedCache('ellix_products', defaultStoreId, mockProducts);
       const defaultRestockOrders = loadStoreScopedCache('ellix_restock_orders', defaultStoreId, mockRestockOrders);
       const defaultCustomerOrders = loadStoreScopedCache('ellix_customer_orders', defaultStoreId, mockCustomerOrders);
+      invoiceSeqRef.current = 0;
+      inFlightReservedStockRef.current.clear();
+      setActiveModule('retailer');
+      setActiveRoleState('client');
       setStores(mockStores);
       setActiveStore(mockStores[0]);
       setProducts(defaultProducts);
@@ -2991,21 +3353,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
           }
         })
         .catch(() => {});
+      try {
+        window.dispatchEvent(new CustomEvent('ellix-demo-reset'));
+      } catch {
+        // ignore event dispatch errors
+      }
       return;
     }
 
-    localStorage.removeItem(`ellix_products_${activeStore.id}`);
-    localStorage.removeItem(`ellix_wholesalers_${activeStore.id}`);
-    localStorage.removeItem(`ellix_connections_${activeStore.id}`);
-    localStorage.removeItem(`ellix_customers_${activeStore.id}`);
-    localStorage.removeItem(`ellix_invoices_${activeStore.id}`);
-    localStorage.removeItem(`ellix_restock_orders_${activeStore.id}`);
-    localStorage.removeItem(`ellix_customer_orders_${activeStore.id}`);
-    localStorage.removeItem(`ellix_employees_${activeStore.id}`);
-    localStorage.removeItem(`ellix_suppliers_${activeStore.id}`);
-    localStorage.removeItem(`ellix_restock_logs_${activeStore.id}`);
-    localStorage.removeItem(`ellix_notifications_${activeStore.id}`);
-    localStorage.removeItem(`ellix_audit_logs_${activeStore.id}`);
+    if (authUser?.uid && activeStore?.id) {
+      STORE_CACHE_PREFIXES.forEach(prefix => {
+        localStorage.removeItem(getScopedStoreCacheKey(prefix, authUser.uid, activeStore.id));
+      });
+    }
     setProducts([]);
     setWholesalers([]);
     setConnections([]);
@@ -3030,44 +3390,63 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         return { success: false, message: 'Invalid JSON snapshot payload' };
       }
 
-      const targetStoreId = (Array.isArray(snapshot.stores) && snapshot.stores[0]?.id) || activeStore.id;
+      const targetStoreId = (Array.isArray(snapshot.stores) && snapshot.stores[0]?.id) || activeStore?.id || '';
+      const cacheUid = authUser?.uid || '';
 
       if (Array.isArray(snapshot.stores) && snapshot.stores.length > 0) {
         setStores(snapshot.stores);
         setActiveStore(snapshot.stores[0]);
-        localStorage.setItem('ellix_stores', JSON.stringify(snapshot.stores));
+        if (!isDemoMode && cacheUid) {
+          localStorage.setItem(getScopedUserCacheKey('ellix_stores', cacheUid), JSON.stringify(snapshot.stores));
+        }
       }
       if (Array.isArray(snapshot.products)) {
         setProducts(snapshot.products);
-        localStorage.setItem(`ellix_products_${targetStoreId}`, JSON.stringify(snapshot.products));
+        if (!isDemoMode && cacheUid && targetStoreId) {
+          localStorage.setItem(getScopedStoreCacheKey('ellix_products', cacheUid, targetStoreId), JSON.stringify(snapshot.products));
+        }
       }
       if (Array.isArray(snapshot.wholesalers)) {
         setWholesalers(snapshot.wholesalers);
-        localStorage.setItem(`ellix_wholesalers_${targetStoreId}`, JSON.stringify(snapshot.wholesalers));
+        if (!isDemoMode && cacheUid && targetStoreId) {
+          localStorage.setItem(getScopedStoreCacheKey('ellix_wholesalers', cacheUid, targetStoreId), JSON.stringify(snapshot.wholesalers));
+        }
       }
       if (Array.isArray(snapshot.customers)) {
         setCustomers(snapshot.customers);
-        localStorage.setItem(`ellix_customers_${targetStoreId}`, JSON.stringify(snapshot.customers));
+        if (!isDemoMode && cacheUid && targetStoreId) {
+          localStorage.setItem(getScopedStoreCacheKey('ellix_customers', cacheUid, targetStoreId), JSON.stringify(snapshot.customers));
+        }
       }
       if (Array.isArray(snapshot.invoices)) {
         setInvoices(snapshot.invoices);
-        localStorage.setItem(`ellix_invoices_${targetStoreId}`, JSON.stringify(snapshot.invoices));
+        if (!isDemoMode && cacheUid && targetStoreId) {
+          localStorage.setItem(getScopedStoreCacheKey('ellix_invoices', cacheUid, targetStoreId), JSON.stringify(snapshot.invoices));
+        }
       }
       if (Array.isArray(snapshot.restockOrders)) {
         setRestockOrders(snapshot.restockOrders);
-        localStorage.setItem(`ellix_restock_orders_${targetStoreId}`, JSON.stringify(snapshot.restockOrders));
+        if (!isDemoMode && cacheUid && targetStoreId) {
+          localStorage.setItem(getScopedStoreCacheKey('ellix_restock_orders', cacheUid, targetStoreId), JSON.stringify(snapshot.restockOrders));
+        }
       }
       if (Array.isArray(snapshot.employees)) {
         setEmployees(snapshot.employees);
-        localStorage.setItem(`ellix_employees_${targetStoreId}`, JSON.stringify(snapshot.employees));
+        if (!isDemoMode && cacheUid && targetStoreId) {
+          localStorage.setItem(getScopedStoreCacheKey('ellix_employees', cacheUid, targetStoreId), JSON.stringify(snapshot.employees));
+        }
       }
       if (Array.isArray(snapshot.invoiceTemplates)) {
         setInvoiceTemplates(snapshot.invoiceTemplates);
-        localStorage.setItem(`ellix_invoice_templates_${targetStoreId}`, JSON.stringify(snapshot.invoiceTemplates));
+        if (!isDemoMode && cacheUid && targetStoreId) {
+          localStorage.setItem(getScopedStoreCacheKey('ellix_invoice_templates', cacheUid, targetStoreId), JSON.stringify(snapshot.invoiceTemplates));
+        }
       }
       if (Array.isArray(snapshot.auditLogs)) {
         setAuditLogs(snapshot.auditLogs);
-        localStorage.setItem(`ellix_audit_logs_${targetStoreId}`, JSON.stringify(snapshot.auditLogs));
+        if (!isDemoMode && cacheUid && targetStoreId) {
+          localStorage.setItem(getScopedStoreCacheKey('ellix_audit_logs', cacheUid, targetStoreId), JSON.stringify(snapshot.auditLogs));
+        }
       }
 
       addAuditLog('Database Restored', 'Restored database snapshot from imported JSON file', 'success');
@@ -3177,6 +3556,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         clearAuditLogs,
         toggleConnectionStatus,
         markNotificationRead,
+        addNotification,
         clearAllNotifications,
         addAuditLog,
         resetToDefaultData,

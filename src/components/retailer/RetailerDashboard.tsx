@@ -47,6 +47,7 @@ export interface RetailerDashboardProps {
   onNavigateToPOS?: () => void;
   onNavigateToWholesale?: () => void;
   onNavigateToReports?: () => void;
+  onNavigateToCRM?: () => void;
   onNavigateToJourneyMap?: () => void;
   isLoading?: boolean;
   activeModule?: string;
@@ -135,6 +136,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
   onNavigateToPOS,
   onNavigateToWholesale,
   onNavigateToReports,
+  onNavigateToCRM,
   onNavigateToJourneyMap,
   isLoading,
   activeModule: propActiveModule,
@@ -172,12 +174,12 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
   const avgBillValue = billCount > 0 ? Math.round(todaySales / billCount) : 0;
   const estimatedProfit = Math.round(todaySales * 0.22);
 
-  // Operational Indicators (FIX 5)
+  // Operational Indicators: Customer Khata Receivables
   const khataReceivables = useMemo(() => {
-    return (customers || []).reduce((acc, c) => acc + ((c as any).khataBalance || 0), 0);
+    return (customers || []).reduce((acc, c) => acc + (Number(c.creditBalance) || 0), 0);
   }, [customers]);
   const khataAccountsCount = useMemo(() => {
-    return (customers || []).filter(c => ((c as any).khataBalance || 0) > 0).length;
+    return (customers || []).filter(c => (Number(c.creditBalance) || 0) > 0).length;
   }, [customers]);
   const activeCrewCount = useMemo(() => {
     const storeCrew = (employees || []).filter(
@@ -329,7 +331,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
   }
 
   return (
-    <div className="space-y-4 sm:space-y-5 lg:space-y-6 w-full min-w-0 text-slate-100 pb-8">
+    <div key="dashboard-ready" className="space-y-4 sm:space-y-5 lg:space-y-6 w-full min-w-0 text-slate-100 pb-8 ellix-fade-in">
       
       {/* Real-time Notification Toast */}
       <AnimatePresence>
@@ -492,7 +494,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
 
           {/* KPI 3: Pending Payments (Customer Khata) */}
           <div
-            onClick={onNavigateToReports || onNavigateToInventory}
+            onClick={onNavigateToCRM || onNavigateToReports || onNavigateToInventory}
             className="p-4 sm:p-4.5 lg:p-5 rounded-2xl glass-panel glass-panel-interactive shadow-lg transition-all flex flex-col justify-between min-w-0 border border-slate-800/90 hover:border-slate-700 relative overflow-hidden group cursor-pointer"
           >
             <div className="absolute -top-12 -right-12 w-28 h-28 bg-amber-500/10 rounded-full blur-xl pointer-events-none -z-10" />

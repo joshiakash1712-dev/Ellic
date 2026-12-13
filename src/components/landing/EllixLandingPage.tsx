@@ -17,6 +17,7 @@ import { BackToTop } from './BackToTop';
 import { WebsiteCursor } from './WebsiteCursor';
 import type { LegalDocType } from './modals/LegalModal';
 import { CookieConsentBanner } from '../legal/CookieConsentBanner';
+import { AuthLoadingScreen } from '../../context/AuthContext';
 import { FirstTimeGuideBanner } from './guide/FirstTimeGuideBanner';
 import { loadGuideProgress } from './guide/guideData';
 import {
@@ -24,6 +25,13 @@ import {
   LegalPageSlug,
   getLegalSlugFromLocation,
 } from '../../config/legal.config';
+import {
+  CANONICAL_ORIGIN,
+  KnowledgeSlug,
+  buildJsonLdForPath,
+  getKnowledgeSlugFromPathname,
+  getSeoForPathname,
+} from '../../config/seoContent';
 
 // Lazy-loaded modals & hubs so initial landing page bundle loads and parses faster
 const SignInModal = lazy(() =>
@@ -44,6 +52,9 @@ const AiMetadataModal = lazy(() =>
 const LegalComplianceHub = lazy(() =>
   import('../legal/LegalComplianceHub').then((m) => ({ default: m.LegalComplianceHub }))
 );
+const KnowledgeBasePage = lazy(() =>
+  import('./KnowledgeBasePage').then((m) => ({ default: m.KnowledgeBasePage }))
+);
 const InteractiveUserGuideModal = lazy(() =>
   import('./guide/InteractiveUserGuideModal').then((m) => ({ default: m.InteractiveUserGuideModal }))
 );
@@ -59,7 +70,9 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
   const [isSignInOpen, setIsSignInOpen] = useState(false);
   const [isGetStartedOpen, setIsGetStartedOpen] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [selectedBillingCycle, setSelectedBillingCycle] = useState<'monthly' | 'annual'>('annual');
   const [isContactOpen, setIsContactOpen] = useState(false);
+  const [contactInitialMessage, setContactInitialMessage] = useState<string | null>(null);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
   const [guideInitialStep, setGuideInitialStep] = useState<number | undefined>(undefined);
@@ -67,6 +80,9 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
   const [legalModalType, setLegalModalType] = useState<LegalDocType | null>(null);
   const [activeLegalPageSlug, setActiveLegalPageSlug] = useState<LegalPageSlug | null>(() =>
     getLegalSlugFromLocation()
+  );
+  const [activeKnowledgeSlug, setActiveKnowledgeSlug] = useState<KnowledgeSlug | null>(() =>
+    typeof window !== 'undefined' ? getKnowledgeSlugFromPathname(window.location.pathname) : null
   );
 
   const syncGuideProgress = () => {
@@ -101,30 +117,32 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
   };
 
   useEffect(() => {
-    const syncLegalRoute = () => {
+    const syncPublicRoutes = () => {
       setActiveLegalPageSlug(getLegalSlugFromLocation());
+      setActiveKnowledgeSlug(getKnowledgeSlugFromPathname(window.location.pathname));
     };
-    window.addEventListener('popstate', syncLegalRoute);
-    window.addEventListener('hashchange', syncLegalRoute);
+    window.addEventListener('popstate', syncPublicRoutes);
+    window.addEventListener('hashchange', syncPublicRoutes);
     return () => {
-      window.removeEventListener('popstate', syncLegalRoute);
-      window.removeEventListener('hashchange', syncLegalRoute);
+      window.removeEventListener('popstate', syncPublicRoutes);
+      window.removeEventListener('hashchange', syncPublicRoutes);
     };
   }, []);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const baseOrigin = 'https://ellic.ai.studio';
-    const defaultDescription =
-      'Business management, without the complexity. Ellic brings billing, inventory, customers, payments, transactions, and business insights into one connected platform for local retailers and small businesses.';
-    const routeInfo = activeLegalPageSlug ? LEGAL_PAGE_ROUTES[activeLegalPageSlug] : null;
-    const pageTitle = routeInfo
-      ? `${routeInfo.title} | Ellic`
-      : 'Ellic: Business Management, Without the Complexity';
-    const pageDescription = routeInfo ? routeInfo.description : defaultDescription;
+    const baseOrigin = CANONICAL_ORIGIN;
+    const currentPath = activeLegalPageSlug
+      ? LEGAL_PAGE_ROUTES[activeLegalPageSlug]?.path || `/${activeLegalPageSlug}`
+      : activeKnowledgeSlug
+        ? `/${activeKnowledgeSlug}`
+        : '/';
+    const seo = getSeoForPathname(currentPath);
+    const pageTitle = seo.title;
+    const pageDescription = seo.description;
     document.title = pageTitle;
 
-    const canonicalHref = routeInfo ? `${baseOrigin}${routeInfo.path}` : `${baseOrigin}/`;
+    const canonicalHref = seo.path === '/' ? `${baseOrigin}/` : `${baseOrigin}${seo.path}`;
     const canonicalLink = document.querySelector('link[rel="canonical"]');
     if (canonicalLink) {
       canonicalLink.setAttribute('href', canonicalHref);
@@ -159,7 +177,12 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
     if (twitterDescriptionMeta) {
       twitterDescriptionMeta.setAttribute('content', pageDescription);
     }
-  }, [activeLegalPageSlug]);
+
+    const jsonLdEl = document.querySelector('script[type="application/ld+json"]');
+    if (jsonLdEl) {
+      jsonLdEl.textContent = JSON.stringify(buildJsonLdForPath(currentPath, baseOrigin));
+    }
+  }, [activeLegalPageSlug, activeKnowledgeSlug]);
 
   const handleNavigateToLegalPage = (slug: LegalPageSlug) => {
     const targetPath = LEGAL_PAGE_ROUTES[slug]?.path || `/${slug}`;
@@ -170,11 +193,26 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
     } catch {
       // ignore history errors
     }
+    setActiveKnowledgeSlug(null);
     setActiveLegalPageSlug(slug);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleCloseLegalPage = () => {
+  const handleNavigateToKnowledgePage = (slug: KnowledgeSlug) => {
+    const targetPath = `/${slug}`;
+    try {
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    } catch {
+      // ignore history errors
+    }
+    setActiveLegalPageSlug(null);
+    setActiveKnowledgeSlug(slug);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCloseSubPage = () => {
     try {
       if (window.location.pathname !== '/') {
         window.history.pushState({}, '', '/');
@@ -183,6 +221,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
       // ignore history errors
     }
     setActiveLegalPageSlug(null);
+    setActiveKnowledgeSlug(null);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
@@ -474,25 +513,49 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
     setIsSignInOpen(true);
   };
 
-  const handleOpenGetStarted = (planId?: string) => {
+  const handleOpenGetStarted = (
+    planId?: string,
+    billingCycle?: 'monthly' | 'annual'
+  ) => {
     if (planId && typeof planId === 'string') {
       setSelectedPlanId(planId);
+    }
+    if (billingCycle === 'monthly' || billingCycle === 'annual') {
+      setSelectedBillingCycle(billingCycle);
     }
     setIsSignInOpen(false);
     setIsGetStartedOpen(true);
   };
 
-  if (activeLegalPageSlug) {
+  const handleOpenContact = (initialMessage?: string) => {
+    setContactInitialMessage(
+      typeof initialMessage === 'string' && initialMessage.trim() ? initialMessage : null
+    );
+    setIsContactOpen(true);
+  };
+
+  if (activeLegalPageSlug || activeKnowledgeSlug) {
     return (
       <div className="website-root min-h-screen bg-[#f1f5f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif] selection:bg-blue-500 selection:text-white antialiased overflow-x-clip w-full max-w-full">
         <WebsiteCursor />
-        <Suspense fallback={<div className="min-h-screen" />}>
-          <LegalComplianceHub
-            activeSlug={activeLegalPageSlug}
-            onSelectSlug={handleNavigateToLegalPage}
-            onBackToWebsite={handleCloseLegalPage}
-            onOpenContactModal={() => setIsContactOpen(true)}
-          />
+        <Suspense fallback={<AuthLoadingScreen label="Loading page..." />}>
+          {activeLegalPageSlug ? (
+            <LegalComplianceHub
+              activeSlug={activeLegalPageSlug}
+              onSelectSlug={handleNavigateToLegalPage}
+              onBackToWebsite={handleCloseSubPage}
+              onOpenContactModal={() => setIsContactOpen(true)}
+            />
+          ) : activeKnowledgeSlug ? (
+            <KnowledgeBasePage
+              activeSlug={activeKnowledgeSlug}
+              onSelectKnowledgeSlug={handleNavigateToKnowledgePage}
+              onSelectLegalSlug={handleNavigateToLegalPage}
+              onBackToHome={handleCloseSubPage}
+              onOpenGetStarted={() => handleOpenGetStarted()}
+              onLaunchDemo={onLaunchDemo}
+            />
+          ) : null}
         </Suspense>
         <LandingFooter
           onOpenSignIn={handleOpenSignIn}
@@ -500,14 +563,19 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
           onOpenPrivacy={() => handleNavigateToLegalPage('privacy-policy')}
           onOpenTerms={() => handleNavigateToLegalPage('terms-of-service')}
           onOpenLegalPage={handleNavigateToLegalPage}
+          onOpenKnowledgePage={handleNavigateToKnowledgePage}
           onOpenAiMetadata={() => setIsAiModalOpen(true)}
         />
         <Suspense fallback={null}>
           {isContactOpen && (
             <ContactModal
               isOpen={isContactOpen}
-              onClose={() => setIsContactOpen(false)}
+              onClose={() => {
+                setIsContactOpen(false);
+                setContactInitialMessage(null);
+              }}
               onOpenLegalPage={handleNavigateToLegalPage}
+              initialMessage={contactInitialMessage}
             />
           )}
           {isSignInOpen && (
@@ -525,6 +593,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
               onSwitchToSignIn={handleOpenSignIn}
               onOpenLegalPage={handleNavigateToLegalPage}
               initialPlanId={selectedPlanId}
+              initialBillingCycle={selectedBillingCycle}
             />
           )}
           {isAiModalOpen && (
@@ -568,6 +637,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         onOpenContact={() => setIsContactOpen(true)}
         onOpenAppPreview={onLaunchDemo}
         onOpenGuide={() => handleOpenGuide()}
+        onOpenKnowledgePage={handleNavigateToKnowledgePage}
         guideProgressStep={guideProgressState.currentStep}
         guideCompleted={guideProgressState.completed}
       />
@@ -605,11 +675,16 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         {/* 8. Pricing & Plans + Final CTA */}
         <FinalCTA
           onOpenGetStarted={handleOpenGetStarted}
+          onOpenContact={handleOpenContact}
+          onOpenLegalPage={handleNavigateToLegalPage}
           onLaunchDemo={onLaunchDemo}
         />
 
         {/* 9. Frequently Asked Questions */}
-        <FAQSection onOpenContact={() => setIsContactOpen(true)} />
+        <FAQSection
+          onOpenContact={() => setIsContactOpen(true)}
+          onOpenKnowledgePage={handleNavigateToKnowledgePage}
+        />
 
       </main>
 
@@ -620,6 +695,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         onOpenPrivacy={() => handleNavigateToLegalPage('privacy-policy')}
         onOpenTerms={() => handleNavigateToLegalPage('terms-of-service')}
         onOpenLegalPage={handleNavigateToLegalPage}
+        onOpenKnowledgePage={handleNavigateToKnowledgePage}
         onOpenAiMetadata={() => setIsAiModalOpen(true)}
         onOpenGuide={() => handleOpenGuide()}
       />
@@ -681,14 +757,19 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
             onSwitchToSignIn={handleOpenSignIn}
             onOpenLegalPage={handleNavigateToLegalPage}
             initialPlanId={selectedPlanId}
+            initialBillingCycle={selectedBillingCycle}
           />
         )}
 
         {isContactOpen && (
           <ContactModal
             isOpen={isContactOpen}
-            onClose={() => setIsContactOpen(false)}
+            onClose={() => {
+              setIsContactOpen(false);
+              setContactInitialMessage(null);
+            }}
             onOpenLegalPage={handleNavigateToLegalPage}
+            initialMessage={contactInitialMessage}
           />
         )}
 

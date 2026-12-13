@@ -3,6 +3,7 @@ import { useStore } from '../../context/StoreContext';
 import { RestockOrder, RetailerWholesalerConnection } from '../../types';
 import { SupplierPerformanceDashboard } from './SupplierPerformanceDashboard';
 import { StockStatusBadge } from '../common/StockStatusBadge';
+import { WholesalerSkeleton } from '../common/skeletons';
 import {
   Truck,
   Building2,
@@ -33,7 +34,8 @@ export const WholesalerPortal: React.FC = () => {
     restockOrders,
     updateRestockOrder,
     updateWholesalerProductStock,
-    products
+    products,
+    isDataLoading
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<'quotations' | 'performance' | 'products' | 'retailers'>('quotations');
@@ -79,8 +81,12 @@ export const WholesalerPortal: React.FC = () => {
     updateRestockOrder(orderId, 'delivered');
   };
 
+  if (isDataLoading) {
+    return <WholesalerSkeleton />;
+  }
+
   return (
-    <div className="space-y-6">
+    <div key="wholesaler-ready" className="space-y-6 ellix-fade-in">
       
       {/* Wholesaler Header Banner */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">

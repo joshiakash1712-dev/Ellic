@@ -6,16 +6,18 @@ import firebaseConfig from '../../firebase-applet-config.json';
 // Initialize Firebase Application singleton
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApps()[0];
 
-// CRITICAL: Initialize Firestore with auto-detect long polling and explicit firestoreDatabaseId
-const dbId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId;
+// CRITICAL: Initialize Firestore with HTTP long polling (avoids WebChannel chunked-streaming 10s stalls in proxied/iframe environments) and explicit firestoreDatabaseId
+const dbId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId?.trim() || undefined;
 
 function createFirestoreInstance() {
+  const settings = {
+    experimentalForceLongPolling: true,
+    ignoreUndefinedProperties: true,
+  };
   try {
-    return initializeFirestore(app, {
-      experimentalAutoDetectLongPolling: true,
-    }, dbId);
+    return dbId ? initializeFirestore(app, settings, dbId) : initializeFirestore(app, settings);
   } catch {
-    return getFirestore(app, dbId);
+    return dbId ? getFirestore(app, dbId) : getFirestore(app);
   }
 }
 
@@ -83,6 +85,9 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 
 // Connection validation per Firebase Skill guidelines
 async function testFirestoreConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error: any) {
@@ -104,9 +109,18 @@ async function testFirestoreConnection() {
 }
 
 if (typeof window !== 'undefined') {
-  setTimeout(() => {
-    void testFirestoreConnection();
-  }, 1500);
+  const scheduleConnectionCheck = () => {
+    setTimeout(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        window.addEventListener('online', () => {
+          void testFirestoreConnection();
+        }, { once: true });
+        return;
+      }
+      void testFirestoreConnection();
+    }, 1500);
+  };
+  scheduleConnectionCheck();
 }
 
 export default app;

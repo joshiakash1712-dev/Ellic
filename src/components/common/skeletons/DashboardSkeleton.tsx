@@ -1,80 +1,36 @@
 import React from 'react';
 import { Skeleton } from './SkeletonBase';
-import { useStore } from '../../../context/StoreContext';
-import { Store as StoreIcon, Loader2 } from 'lucide-react';
 
 export const DashboardSkeleton: React.FC = () => {
-  const { activeStore } = useStore();
-
   return (
     <div
       id="dashboard-skeleton-view"
-      className="space-y-5 w-full min-w-0 pb-10"
+      className="space-y-4 sm:space-y-5 lg:space-y-6 w-full min-w-0 pb-8"
       aria-busy="true"
       aria-label="Loading Dashboard Data"
     >
-      {/* Active Store Loading Banner */}
-      <div className="p-3 sm:p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-            <StoreIcon className="w-4 h-4" />
-          </div>
-          <div className="truncate">
-            <div className="font-extrabold text-white flex items-center gap-2 truncate">
-              <span className="truncate">{activeStore?.name || 'Active Store'}</span>
-              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
-                Active Store
-              </span>
+      {/* 1. Hero Store Status & Quick Actions (Exact match to RetailerDashboard hero) */}
+      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl glass-panel shadow-xl flex flex-col justify-between gap-4 sm:gap-5 relative overflow-hidden border border-slate-800 w-full min-w-0">
+        <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4 sm:gap-5 z-10 w-full min-w-0">
+          <div className="space-y-2.5 w-full min-w-0 flex-1">
+            {/* Status Badges Row */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-6 w-28 rounded-lg" />
+              <Skeleton className="h-6 w-36 rounded-lg" />
+              <Skeleton className="h-6 w-40 rounded-lg" />
+              <Skeleton className="h-6 w-32 rounded-lg" />
             </div>
-            <div className="text-[11px] text-slate-400 truncate">Loading fresh store metrics, inventory & ledger data...</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-mono font-semibold shrink-0">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          <span className="hidden sm:inline">Loading store...</span>
-        </div>
-      </div>
-      {/* 1. Hero Store Status Banner */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Left Hero */}
-        <div className="lg:col-span-8 p-5 sm:p-6 rounded-2xl glass-panel shadow-xl flex flex-col justify-between gap-5 relative overflow-hidden">
-          <div className="space-y-3 z-10">
-            <div className="space-y-2">
-              <Skeleton className="h-8 w-56 sm:w-72" />
-              <Skeleton className="h-4 w-72 sm:w-96 max-w-full" />
-            </div>
-            {/* Quick Action Buttons Placeholder */}
-            <div className="flex flex-wrap items-center gap-2.5 pt-2">
-              <Skeleton className="h-9 w-32 rounded-xl" />
-              <Skeleton className="h-9 w-32 rounded-xl" />
-              <Skeleton className="h-9 w-28 rounded-xl" />
-              <Skeleton className="h-9 w-28 rounded-xl" />
-            </div>
-          </div>
-        </div>
-
-        {/* Right Hero: Store Location & Sync */}
-        <div className="lg:col-span-4 p-5 sm:p-6 rounded-2xl glass-panel shadow-xl flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Skeleton variant="circular" className="w-10 h-10 shrink-0" />
-              <div className="space-y-1.5">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-3 w-20" />
-              </div>
-            </div>
-            <Skeleton className="h-6 w-20 rounded-full" />
+            {/* Welcome Heading & Subtitle */}
+            <Skeleton className="h-8 sm:h-9 w-64 sm:w-80 max-w-full rounded-xl" />
+            <Skeleton className="h-4 w-96 max-w-full rounded-lg" />
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/50 dark:border-slate-800/60">
-            <div className="p-2.5 rounded-xl bg-slate-100/60 dark:bg-slate-900/50 space-y-1.5">
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="h-5 w-20" />
-            </div>
-            <div className="p-2.5 rounded-xl bg-slate-100/60 dark:bg-slate-900/50 space-y-1.5">
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="h-5 w-20" />
-            </div>
+          {/* Quick Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full 2xl:w-auto 2xl:shrink-0">
+            <Skeleton className="h-10 w-36 rounded-xl" />
+            <Skeleton className="h-10 w-32 rounded-xl" />
+            <Skeleton className="h-10 w-32 rounded-xl" />
+            <Skeleton className="h-10 w-28 rounded-xl" />
           </div>
         </div>
       </div>

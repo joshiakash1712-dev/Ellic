@@ -15,8 +15,10 @@ import {
   AlertCircle
 } from 'lucide-react';
 
+import { EmployeesSkeleton } from '../common/skeletons';
+
 export const EmployeeRoles: React.FC = () => {
-  const { employees, addEmployee, updateEmployee, activeStore } = useStore();
+  const { employees, addEmployee, updateEmployee, activeStore, isDataLoading } = useStore();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Form State
@@ -86,8 +88,12 @@ export const EmployeeRoles: React.FC = () => {
     });
   };
 
+  if (isDataLoading) {
+    return <EmployeesSkeleton />;
+  }
+
   return (
-    <div className="space-y-6">
+    <div key="employees-ready" className="space-y-6 ellix-fade-in">
       
       {/* Header */}
       <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

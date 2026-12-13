@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
 import { Supplier, normalizeCanonicalRole } from '../../types';
-import { Skeleton } from '../common/skeletons/SkeletonBase';
+import { SuppliersSkeleton } from '../common/skeletons/SuppliersSkeleton';
 import {
   Truck,
   Plus,
@@ -20,9 +20,7 @@ import {
   Tag,
   ShieldAlert,
   Info,
-  AlertCircle,
-  Store as StoreIcon,
-  Loader2
+  AlertCircle
 } from 'lucide-react';
 
 export const SupplierManager: React.FC = () => {
@@ -191,41 +189,11 @@ export const SupplierManager: React.FC = () => {
   };
 
   if (isDataLoading) {
-    return (
-      <div className="space-y-6" aria-busy="true" aria-label="Loading Store Suppliers">
-        {/* Active Store Loading Banner */}
-        <div className="p-3 sm:p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-              <StoreIcon className="w-4 h-4" />
-            </div>
-            <div className="truncate">
-              <div className="font-extrabold text-white flex items-center gap-2 truncate">
-                <span className="truncate">{activeStore?.name || 'Active Store'}</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
-                  Suppliers Active Outlet
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400 truncate">Loading authorized vendors, restock terms and contact details...</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-mono font-semibold shrink-0">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            <span className="hidden sm:inline">Loading suppliers...</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3, 4, 5, 6].map(i => (
-            <Skeleton key={i} className="h-44 w-full rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
+    return <SuppliersSkeleton />;
   }
 
   return (
-    <div className="space-y-6">
+    <div key="suppliers-ready" className="space-y-6 ellix-fade-in">
       {/* Top Header */}
       <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>

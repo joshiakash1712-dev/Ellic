@@ -110,15 +110,15 @@ const rawStages = [
     name: 'Inventory',
     icon: Boxes,
     tagline: 'Live Stock Deduction',
-    summary: 'Stock automatically deducts across registers the instant a bill is completed.',
-    rippleEffect: 'Warns you before shelves run empty and drafts wholesale reorders.',
+    summary: 'Stock automatically deducts the instant a POS invoice is completed.',
+    rippleEffect: 'Flags low-stock products when inventory hits minimum threshold so you can restock.',
     mockupSnippet: {
-      title: 'Live Stock Engine',
-      badge: 'Real-Time Sync',
+      title: 'Inventory Stock Engine',
+      badge: 'Sample Stock View',
       lines: [
         { label: 'Rice 5kg Pool', value: '42 → 41 units remaining' },
-        { label: 'Threshold Alert', value: 'Healthy (> 10 units min)' },
-        { label: 'Batch Expiry', value: 'Dec 2027 (FIFO Tracked)' },
+        { label: 'Threshold Alert', value: 'Flags at min threshold' },
+        { label: 'Batch & Expiry', value: 'Tracked per SKU' },
       ],
     },
   },
@@ -128,15 +128,15 @@ const rawStages = [
     name: 'Records',
     icon: FileText,
     tagline: 'Reports, GST & Audit Logs',
-    summary: 'Sales, drawer cash, and GST tax schedules update without manual tallying.',
-    rippleEffect: 'No late-night spreadsheets. End-of-day Z-reports are ready in 60 seconds.',
+    summary: 'Sales records, payment breakdowns, and GSTR-1 tax slab summaries update automatically.',
+    rippleEffect: 'Export financial, inventory, or executive audit summaries directly to CSV or PDF.',
     mockupSnippet: {
-      title: 'Daily Business Summary',
-      badge: 'Automated Record',
+      title: 'Business Reports & GST',
+      badge: 'Sample Record',
       lines: [
-        { label: 'Gross Sales Today', value: '₹48,920 (84 Invoices)' },
-        { label: 'Drawer Cash Tally', value: 'Exact match (0 variance)' },
-        { label: 'GST Export', value: 'GSTR-1 Ready (1-Click CSV)' },
+        { label: 'Sample Sales Total', value: '₹48,920 (84 Invoices)' },
+        { label: 'Payment Breakdown', value: 'UPI / Cash / Card / Khata' },
+        { label: 'GST & Audit Export', value: 'CSV & PDF Download' },
       ],
     },
   },
@@ -169,7 +169,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
       activeIndex={activeStageIndex}
       onActiveChange={setActiveStageIndex}
       dialLabel="Workflow '26"
-      dialSublabel="Live Sync"
+      dialSublabel="Module Flow"
       prevLabel="Prev Stage"
       nextLabel="Next Stage"
       renderSimulator={(stage, { index, total, isActive, isInteractive, onPrev, onNext }) => (
@@ -183,7 +183,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
               : '0 14px 32px -12px rgba(0, 0, 0, 0.6)',
           }}
         >
-          {/* Simulator Header */}
+          {/* Header */}
           <div
             className="flex items-center justify-between pb-2.5 mb-2.5 border-b gap-2 shrink-0"
             style={{ borderColor: 'rgba(56, 189, 248, 0.16)' }}
@@ -195,7 +195,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
               </div>
               <span className="ml-1 text-[11px] font-mono uppercase tracking-wider font-bold text-[#CBD5E1] truncate">
-                Workflow Simulator
+                Connected Module Preview
               </span>
             </div>
             <span className="text-[10px] text-[#94A3B8] font-medium shrink-0 italic">
@@ -275,7 +275,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-1.5 text-[#7DD3FC] font-bold">
                   <Zap className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                  <span className="text-[11px]">Next Automated Action (Sample Flow):</span>
+                  <span className="text-[11px]">How Real Modules Update:</span>
                 </div>
                 <div className="text-[#CBD5E1] text-xs leading-relaxed">
                   {stage.rippleEffect}

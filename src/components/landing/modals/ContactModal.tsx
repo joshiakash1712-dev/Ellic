@@ -13,18 +13,27 @@ interface ContactModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenLegalPage?: (slug: LegalPageSlug) => void;
+  initialMessage?: string | null;
 }
 
 export const ContactModal: React.FC<ContactModalProps> = ({
   isOpen,
   onClose,
   onOpenLegalPage,
+  initialMessage,
 }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(initialMessage || '');
   const [consentChecked, setConsentChecked] = useState(false);
   const [sentNotice, setSentNotice] = useState(false);
+
+  React.useEffect(() => {
+    if (isOpen && initialMessage) {
+      setMessage(initialMessage);
+      setSentNotice(false);
+    }
+  }, [isOpen, initialMessage]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -227,7 +236,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                 </label>
                 <textarea
                   id="contact-message-input"
-                  rows={3}
+                  rows={initialMessage ? 5 : 3}
                   required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}

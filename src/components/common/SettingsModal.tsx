@@ -85,6 +85,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   };
 
   const handleCancelAndWipe = async () => {
+    if (!activeStore) {
+      showToast('No active store is currently assigned.');
+      return;
+    }
     if (cancelConfirmName.trim().toLowerCase() !== activeStore.name.trim().toLowerCase() && cancelConfirmName.trim() !== 'DELETE') {
       showToast('Confirmation store name does not match.');
       return;
@@ -528,13 +532,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500 block uppercase font-bold">Client ID</span>
-                    <span className="text-white font-mono font-bold truncate block">{activeStore.clientId || 'client-001'}</span>
+                    <span className="text-white font-mono font-bold truncate block">{activeStore?.clientId || 'Not assigned'}</span>
                     <span className="text-[10px] text-slate-400 block">Tenant Root</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500 block uppercase font-bold">Active Store</span>
-                    <span className="text-white font-bold truncate block">{activeStore.name}</span>
-                    <span className="text-[10px] text-sky-400 block">{activeStore.city || 'India'}</span>
+                    <span className="text-white font-bold truncate block">{activeStore?.name || 'No Store Assigned'}</span>
+                    <span className="text-[10px] text-sky-400 block">{activeStore?.city || 'Not assigned'}</span>
                   </div>
                 </div>
 
@@ -590,7 +594,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     </h4>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Cancelling your subscription will immediately and permanently erase all cloud and local records for <strong>{activeStore.name}</strong>. This action is irreversible.
+                    Cancelling your subscription will immediately and permanently erase all cloud and local records for <strong>{activeStore?.name || 'your store'}</strong>. This action is irreversible.
                   </p>
 
                   <div className="text-[11px] text-rose-300/80 bg-rose-950/30 p-3 rounded-xl border border-rose-500/20 space-y-1">
@@ -606,7 +610,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   {!showCancelDialog ? (
                     <button
                       onClick={() => setShowCancelDialog(true)}
-                      className="px-3.5 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/40 text-rose-300 font-bold text-xs flex items-center gap-1.5 transition-all"
+                      disabled={!activeStore}
+                      className="px-3.5 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 disabled:opacity-50 border border-rose-500/40 text-rose-300 font-bold text-xs flex items-center gap-1.5 transition-all"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Initiate Cancellation Flow</span>
@@ -614,13 +619,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   ) : (
                     <div className="p-4 rounded-xl bg-slate-950 border border-rose-500/50 space-y-3">
                       <div className="text-xs text-slate-300 font-medium">
-                        To permanently destroy all business data, type the store name: <strong className="text-white select-all">{activeStore.name}</strong>
+                        To permanently destroy all business data, type the store name: <strong className="text-white select-all">{activeStore?.name || ''}</strong>
                       </div>
                       <input
                         type="text"
                         value={cancelConfirmName}
                         onChange={(e) => setCancelConfirmName(e.target.value)}
-                        placeholder={`Type "${activeStore.name}" or "DELETE"`}
+                        placeholder={`Type "${activeStore?.name || ''}" or "DELETE"`}
                         className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
                       />
                       <div className="flex items-center gap-2 pt-1">
@@ -784,8 +789,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   Unified cloud & edge business operating system tailored for retail shopkeepers, multi-branch outlets, and B2B FMCG wholesalers.
                 </p>
                 <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Store Node: {activeStore.name}</span>
-                  <span className="text-blue-600 dark:text-sky-400 font-bold">Online & Active</span>
+                  <span>Store Node: {activeStore?.name || 'No Store Assigned'}</span>
+                  <span className="text-blue-600 dark:text-sky-400 font-bold">{activeStore ? 'Online & Active' : 'Standby'}</span>
                 </div>
               </div>
 

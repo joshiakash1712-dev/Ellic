@@ -11,6 +11,16 @@ import type { Firestore, CollectionReference } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import type { Auth } from 'firebase-admin/auth';
 import { createInventoryWebSocketManager } from './src/server/inventoryWs.ts';
+import {
+  CANONICAL_ORIGIN,
+  KNOWLEDGE_PAGES,
+  LEGAL_SEO_DATA,
+  VERIFIED_FAQ_ITEMS,
+  VERIFIED_LIMITATIONS,
+  VERIFIED_PRICING_TIERS,
+  injectSeoIntoHtml,
+  isPrivateNoindexPathname,
+} from './src/config/seoContent.ts';
 
 dotenv.config();
 
@@ -124,7 +134,26 @@ function isWellFormedJwt(token: string): boolean {
   return parts.every(part => part.length >= 10 && /^[A-Za-z0-9\-_]+$/.test(part));
 }
 
-async function getAuthenticatedCaller(req: express.Request) {
+function isValidSafeDocId(id: unknown): id is string {
+  return typeof id === 'string' && id.length > 0 && id.length <= 128 && /^[a-zA-Z0-9_\-]+$/.test(id);
+}
+
+export interface AuthenticatedCaller {
+  uid: string;
+  email?: string;
+  emailVerified: boolean;
+  role: CanonicalRole;
+  rawRole?: string;
+  clientId?: string;
+  assignedStoreIds: string[];
+  isInactive: boolean;
+  lookupFailed: boolean;
+}
+
+export async function getAuthenticatedCaller(
+  req: express.Request,
+  overrides?: { adminAuth?: Auth | null; adminDb?: Firestore | null }
+): Promise<AuthenticatedCaller | null> {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return null;
@@ -134,63 +163,116 @@ async function getAuthenticatedCaller(req: express.Request) {
     return null;
   }
 
+  const activeAuth = overrides && overrides.adminAuth !== undefined ? overrides.adminAuth : adminAuth;
+  const activeDb = overrides && overrides.adminDb !== undefined ? overrides.adminDb : adminDb;
+
+  if (!activeAuth) {
+    return null;
+  }
+
+  let decodedToken: any;
   try {
-    if (adminAuth) {
-      const decodedToken = await adminAuth.verifyIdToken(idToken);
-      let rawRole: unknown = decodedToken.role;
-      let clientId: string | undefined = decodedToken.clientId || decodedToken.client_id;
-      let assignedStoreIds: string[] = Array.isArray(decodedToken.assignedStoreIds) ? decodedToken.assignedStoreIds : [];
-      let isInactive = false;
-
-      if (adminDb) {
-        try {
-          const userDoc = await adminDb.collection('users').doc(decodedToken.uid).get();
-          if (userDoc.exists) {
-            const data = userDoc.data() || {};
-            if (isUserRecordInactive(data)) {
-              isInactive = true;
-            }
-            if (data.role !== undefined) {
-              rawRole = data.role;
-            }
-            clientId = data.clientId || data.client_id || clientId;
-            if (Array.isArray(data.assignedStoreIds)) {
-              assignedStoreIds = data.assignedStoreIds;
-            }
-          }
-        } catch {
-          // ignore lookup error and use decoded token claims
-        }
-      }
-
-      // ellixorrr@gmail.com is designated as the sole Super Admin
-      // ellic.admin11@gmail.com is designated as Ellic Admin (Platform Admin)
-      const userEmail = decodedToken.email?.toLowerCase();
-      const isSoleSuperAdmin = userEmail === 'ellixorrr@gmail.com';
-      const isEllixAdmin = userEmail === 'ellic.admin11@gmail.com';
-
-      const canonicalRole: CanonicalRole = isSoleSuperAdmin
-        ? 'super_admin'
-        : isEllixAdmin
-        ? 'ellix_admin'
-        : normalizeCanonicalRole(rawRole);
-
-      return {
-        uid: decodedToken.uid,
-        email: decodedToken.email,
-        emailVerified: decodedToken.email_verified === true,
-        role: canonicalRole,
-        rawRole: typeof rawRole === 'string' ? rawRole : undefined,
-        clientId,
-        assignedStoreIds,
-        isInactive
-      };
-    }
+    decodedToken = await activeAuth.verifyIdToken(idToken);
   } catch {
     // Invalid or expired Firebase ID token — reject caller cleanly
     return null;
   }
-  return null;
+
+  if (!activeDb) {
+    // Authoritative authorization store unavailable — fail closed (never trust stale token claims or email)
+    return {
+      uid: decodedToken.uid,
+      email: decodedToken.email,
+      emailVerified: decodedToken.email_verified === true,
+      role: 'unauthorized',
+      rawRole: undefined,
+      clientId: undefined,
+      assignedStoreIds: [],
+      isInactive: false,
+      lookupFailed: true
+    };
+  }
+
+  try {
+    const userDoc = await activeDb.collection('users').doc(decodedToken.uid).get();
+    if (!userDoc.exists) {
+      // No authoritative Firestore user record — fail closed (do not fall back to token claims or email)
+      return {
+        uid: decodedToken.uid,
+        email: decodedToken.email,
+        emailVerified: decodedToken.email_verified === true,
+        role: 'unauthorized',
+        rawRole: undefined,
+        clientId: undefined,
+        assignedStoreIds: [],
+        isInactive: false,
+        lookupFailed: false
+      };
+    }
+
+    const data = userDoc.data() || {};
+    const inactive = isUserRecordInactive(data);
+    const rawRole = data.role;
+    const canonicalRole: CanonicalRole = inactive ? 'unauthorized' : normalizeCanonicalRole(rawRole);
+    const clientId =
+      typeof data.clientId === 'string' && data.clientId.trim()
+        ? data.clientId.trim()
+        : typeof data.client_id === 'string' && data.client_id.trim()
+        ? data.client_id.trim()
+        : undefined;
+    const assignedStoreIds = Array.isArray(data.assignedStoreIds)
+      ? data.assignedStoreIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+      : [];
+
+    return {
+      uid: decodedToken.uid,
+      email: decodedToken.email,
+      emailVerified: decodedToken.email_verified === true,
+      role: canonicalRole,
+      rawRole: typeof rawRole === 'string' ? rawRole : undefined,
+      clientId,
+      assignedStoreIds,
+      isInactive: inactive,
+      lookupFailed: false
+    };
+  } catch {
+    // Firestore lookup failure MUST fail closed — never fall back to potentially stale token claims or email
+    return {
+      uid: decodedToken.uid,
+      email: decodedToken.email,
+      emailVerified: decodedToken.email_verified === true,
+      role: 'unauthorized',
+      rawRole: undefined,
+      clientId: undefined,
+      assignedStoreIds: [],
+      isInactive: false,
+      lookupFailed: true
+    };
+  }
+}
+
+async function authenticateActiveCaller(
+  req: express.Request,
+  res: express.Response,
+  overrides?: { adminAuth?: Auth | null; adminDb?: Firestore | null }
+): Promise<AuthenticatedCaller | null> {
+  const caller = await getAuthenticatedCaller(req, overrides);
+  if (!caller) {
+    res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication token required' });
+    return null;
+  }
+  if (caller.lookupFailed) {
+    res.status(503).json({
+      error: 'Forbidden: Authoritative user authorization lookup failed; failing closed',
+      code: 'AUTHORIZATION_LOOKUP_FAILED'
+    });
+    return null;
+  }
+  if (caller.isInactive) {
+    res.status(403).json({ error: 'Forbidden: User account is deactivated, suspended, or revoked' });
+    return null;
+  }
+  return caller;
 }
 
 // ==========================================
@@ -223,64 +305,101 @@ app.get(['/api/health', '/healthz', '/health'], (_req, res) => {
 
 // Machine-readable metadata for AI crawlers, LLM agents, and automated tools
 app.get(['/api/about', '/api/metadata', '/.well-known/ai-plugin.json'], (_req, res) => {
-  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.status(200).json({
     schema_version: 'v1',
     name_for_human: 'Ellic',
     name_for_model: 'ellic',
-    url: 'https://ellic.ai.studio/',
-    description_for_human: 'Business management, without the complexity. Ellic brings billing, inventory, customers, payments, transactions, and business insights into one connected platform for local retailers and small businesses.',
-    description_for_model: 'Ellic is a web-based business management platform for local retailers, supermarkets, and wholesalers in India (excluding restaurants). It unifies billing and GST invoice generation, inventory and stock management, customer ledger (Khata) tracking, multi-tender payment recording, transaction history, and business insights.',
+    url: `${CANONICAL_ORIGIN}/`,
+    support_email: 'support@ellic.com',
+    description_for_human:
+      'Business management, without the complexity. Ellic brings billing, inventory, customers, payments, transactions, and business insights into one connected platform for local retailers and small businesses.',
+    description_for_model:
+      'Ellic is a web-based business management platform for local retailers, supermarkets, specialty shops, and wholesalers in India (excluding restaurants). It unifies POS billing and GST invoice generation, inventory and stock management, customer ledger (Khata) tracking, multi-tender UPI payment recording, transaction history, and business analytics.',
     auth: {
-      type: 'none'
+      type: 'none',
     },
     api: {
       type: 'openapi',
-      url: 'https://ellic.ai.studio/api/about',
-      is_user_authenticated: false
+      url: `${CANONICAL_ORIGIN}/api/about`,
+      is_user_authenticated: false,
     },
     platform: ['Web'],
-    industry: 'Retail stores, supermarkets, and wholesalers in India (excluding restaurants)',
+    target_businesses:
+      'Retail stores, kirana/grocery stores, supermarkets, apparel boutiques, electronics & hardware shops, and wholesalers in India (excluding restaurants)',
+    excluded_industries: ['Restaurants', 'Dine-in hospitality / KOT'],
     features: [
       {
         id: 'billing',
         name: 'Billing and GST invoice generation',
-        description: 'Counter billing with itemized CGST/SGST/IGST tax breakdowns based on merchant-configured product rates and printable/downloadable invoice templates.'
+        guide_url: `${CANONICAL_ORIGIN}/features/billing-pos`,
+        description:
+          'Barcode/SKU counter billing with itemized CGST/SGST tax breakdowns (0%, 5%, 12%, 18%, 28%) or Non-GST mode, discounts, printable 58/80mm thermal and A4 invoices, and WhatsApp share links.',
       },
       {
         id: 'inventory',
         name: 'Inventory and stock management',
-        description: 'Product catalog management with SKUs, barcodes, real-time stock updates on sales, and low-stock threshold alerts.'
+        guide_url: `${CANONICAL_ORIGIN}/features/inventory-management`,
+        description:
+          'Product catalog with SKUs, EAN-13 barcodes, batches, expiry dates, automatic POS stock deductions, low-stock threshold alerts, CSV export, and supplier restock requests.',
       },
       {
         id: 'khata',
         name: 'Customer ledger (Khata) and relationship management',
-        description: 'Customer profiles, purchase histories, outstanding credit balance tracking, and WhatsApp payment reminder links.'
+        guide_url: `${CANONICAL_ORIGIN}/features/customer-khata`,
+        description:
+          'Customer profiles, purchase histories, loyalty points, credit Khata balance tracking, partial/full repayments, and WhatsApp payment reminder links.',
       },
       {
         id: 'payments',
         name: 'Payments and multi-tender recording',
-        description: 'Support for Cash, Card, Credit (Khata), and direct merchant UPI QR codes using the store’s configured UPI VPA.'
+        guide_url: `${CANONICAL_ORIGIN}/features/payments-reports`,
+        description:
+          'Cash, Card, Credit (Khata), Split tender, Bank Transfer, and local NPCI UPI QR codes encoded with the merchant’s configured UPI VPA for direct settlement.',
       },
       {
         id: 'transactions',
         name: 'Transaction history and day-end tracking',
-        description: 'Searchable invoice and transaction records with payment status filtering and day-end sales summaries.'
+        guide_url: `${CANONICAL_ORIGIN}/features/payments-reports`,
+        description:
+          'Searchable invoice and transaction records with date and payment status filtering plus day-end sales summaries.',
       },
       {
         id: 'insights',
         name: 'Business insights and sales analytics',
-        description: 'Sales performance summaries, inventory valuation views, and CSV/PDF data exports.'
-      }
+        guide_url: `${CANONICAL_ORIGIN}/features/payments-reports`,
+        description:
+          'Date-filtered revenue summaries, category valuation views, GSTR-1 tax-slab schedules, and CSV/PDF data exports.',
+      },
     ],
+    pricing_inr: VERIFIED_PRICING_TIERS.map((tier) => ({
+      id: tier.id,
+      name: tier.name,
+      monthly_inr: tier.monthlyInr,
+      annual_monthly_equivalent_inr: tier.annualMonthlyInr,
+      annual_total_inr: tier.annualTotalInr,
+    })),
+    public_routes: {
+      home: `${CANONICAL_ORIGIN}/`,
+      guides: Object.values(KNOWLEDGE_PAGES).map((p) => `${CANONICAL_ORIGIN}${p.path}`),
+      legal: Object.keys(LEGAL_SEO_DATA).map((slug) => `${CANONICAL_ORIGIN}/${slug}`),
+    },
+    frequently_asked_questions: VERIFIED_FAQ_ITEMS.slice(0, 6).map((item) => ({
+      question: item.question,
+      answer: item.answer,
+    })),
+    limitations_and_scope: VERIFIED_LIMITATIONS,
     specifications: {
-      offline_capability: 'Browser local storage cache for offline billing continuity with Google Cloud Firestore synchronization',
-      tax_invoicing_scope: 'Generates GST-formatted invoices and tax summary sheets from merchant inputs; merchants remain responsible for statutory filings',
-      llm_documentation_url: 'https://ellic.ai.studio/llms.txt',
-      full_reference_url: 'https://ellic.ai.studio/llms-full.txt',
-      sitemap_url: 'https://ellic.ai.studio/sitemap.xml'
-    }
+      offline_capability:
+        'Browser localStorage cache for offline billing continuity with Google Cloud Firestore synchronization',
+      tax_invoicing_scope:
+        'Generates GST-formatted invoices and GSTR-1 summary exports from merchant inputs; merchants remain responsible for verifying tax rates and official statutory filings',
+      certifications_claimed: [],
+      llm_documentation_url: `${CANONICAL_ORIGIN}/llms.txt`,
+      full_reference_url: `${CANONICAL_ORIGIN}/llms-full.txt`,
+      sitemap_url: `${CANONICAL_ORIGIN}/sitemap.xml`,
+    },
   });
 });
 
@@ -517,259 +636,280 @@ app.post('/api/support/chat', async (req, res) => {
 // 1. SUBSCRIPTION & PAYMENT GATEWAY (RAZORPAY)
 // ==========================================
 
-// Create Checkout Session / Order
-app.post('/api/subscription/create-checkout', async (req, res) => {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication token required' });
-    }
-    if (caller.isInactive) {
-      return res.status(403).json({ error: 'Forbidden: User account is deactivated, suspended, or revoked' });
-    }
+interface ServerRouteOverrides {
+  adminDb?: Firestore | null;
+  adminAuth?: Auth | null;
+}
 
-    if (caller.role === 'crew' || caller.role === 'unauthorized') {
-      return res.status(403).json({ error: 'Forbidden: Crew members or unauthorized roles cannot initiate subscription checkout' });
-    }
+function registerSubscriptionAndAdminRoutes(
+  targetApp: express.Express,
+  overrides?: ServerRouteOverrides
+) {
+  const resolveDb = () =>
+    overrides && overrides.adminDb !== undefined ? overrides.adminDb : adminDb;
+  const resolveAuth = () =>
+    overrides && overrides.adminAuth !== undefined ? overrides.adminAuth : adminAuth;
 
-    const { clientId: reqClientId, storeId, planId = 'growth', billingCycle = 'monthly' } = req.body || {};
+  // Create Checkout Session / Order
+  targetApp.post('/api/subscription/create-checkout', async (req, res) => {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
 
-    let targetClientId: string | undefined;
-    if (caller.role === 'super_admin' || caller.role === 'ellix_admin') {
-      targetClientId = reqClientId || caller.clientId;
-    } else if (caller.role === 'client') {
-      if (reqClientId && caller.clientId && reqClientId !== caller.clientId) {
-        return res.status(403).json({
-          error: 'Forbidden: Cross-tenant subscription checkout rejected',
-          code: 'TENANT_ISOLATION_VIOLATION'
-        });
+      if (caller.role === 'crew' || caller.role === 'unauthorized') {
+        return res.status(403).json({ error: 'Forbidden: Crew members or unauthorized roles cannot initiate subscription checkout' });
       }
-      targetClientId = caller.clientId;
-    } else {
-      return res.status(403).json({ error: 'Forbidden: Insufficient role permissions for subscription checkout' });
-    }
 
-    if (!targetClientId) {
-      return res.status(400).json({ error: 'Missing authorized clientId for subscription checkout' });
-    }
+      const { clientId: reqClientId, storeId, planId = 'growth', billingCycle = 'monthly' } = req.body || {};
 
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
-    const amountPaise = 149900; // ₹1,499.00 in paise
-    const currency = 'INR';
-
-    if (keyId && keySecret) {
-      // Live Gateway Integration: Invoke Razorpay Order API
-      const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-      const orderPayload = {
-        amount: amountPaise,
-        currency,
-        receipt: `rcpt_${targetClientId}_${Date.now()}`,
-        notes: {
-          clientId: targetClientId,
-          storeId: storeId || '',
-          planId,
-          billingCycle
+      let targetClientId: string | undefined;
+      if (caller.role === 'super_admin' || caller.role === 'ellix_admin') {
+        targetClientId = reqClientId || caller.clientId;
+      } else if (caller.role === 'client') {
+        if (!caller.clientId) {
+          return res.status(403).json({
+            error: 'Forbidden: Authenticated client has no trusted tenant binding',
+            code: 'MISSING_TRUSTED_TENANT_ID'
+          });
         }
-      };
-
-      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Basic ${authHeader}`
-        },
-        body: JSON.stringify(orderPayload)
-      });
-
-      if (!rzpRes.ok) {
-        const errData = await rzpRes.json().catch(() => ({}));
-        return res.status(rzpRes.status).json({
-          error: 'Failed to create payment order with Razorpay',
-          details: errData
-        });
+        if (reqClientId && reqClientId !== caller.clientId) {
+          return res.status(403).json({
+            error: 'Forbidden: Cross-tenant subscription checkout rejected',
+            code: 'TENANT_ISOLATION_VIOLATION'
+          });
+        }
+        targetClientId = caller.clientId;
+      } else {
+        return res.status(403).json({ error: 'Forbidden: Insufficient role permissions for subscription checkout' });
       }
 
-      const orderData = await rzpRes.json();
-      return res.status(200).json({
-        status: 'ok',
-        liveGatewayActive: true,
-        gateway: 'razorpay',
-        keyId,
-        orderId: orderData.id,
-        amount: orderData.amount,
-        currency: orderData.currency,
-        clientId: targetClientId
-      });
-    } else {
-      // Gateway not configured in environment
-      return res.status(200).json({
-        status: 'not_configured',
-        liveGatewayActive: false,
-        gateway: 'razorpay',
-        message: 'LIVE PAYMENT GATEWAY: NOT ACTIVE — CREDENTIALS NOT CONFIGURED',
-        details: 'Server environment lacks RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET. Untrusted client renewal is strictly disabled.',
-        plan: {
-          id: planId,
-          amount: 1499,
-          currency: 'INR'
-        },
-        clientId: targetClientId
-      });
-    }
-  } catch (error: any) {
-    console.error('Create checkout error:', error);
-    return res.status(500).json({ error: 'Internal server error while creating checkout order' });
-  }
-});
+      if (!targetClientId || !isValidSafeDocId(targetClientId)) {
+        return res.status(400).json({ error: 'Missing or invalid authorized clientId for subscription checkout' });
+      }
 
-// Razorpay Webhook Endpoint with Raw-Body HMAC-SHA256 Signature Verification
-app.post('/api/subscription/webhook', async (req, res) => {
-  try {
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-    const signature = req.headers['x-razorpay-signature'] as string;
+      const keyId = process.env.RAZORPAY_KEY_ID;
+      const keySecret = process.env.RAZORPAY_KEY_SECRET;
+      const amountPaise = 149900; // ₹1,499.00 in paise
+      const currency = 'INR';
 
-    if (!secret) {
-      console.warn('Webhook received but RAZORPAY_WEBHOOK_SECRET is not configured on server.');
-      return res.status(500).json({
-        error: 'RAZORPAY_WEBHOOK_SECRET not configured on server',
-        status: 'not_configured'
-      });
-    }
+      if (keyId && keySecret) {
+        // Live Gateway Integration: Invoke Razorpay Order API
+        const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+        const orderPayload = {
+          amount: amountPaise,
+          currency,
+          receipt: `rcpt_${targetClientId}_${Date.now()}`,
+          notes: {
+            clientId: targetClientId,
+            storeId: storeId || '',
+            planId,
+            billingCycle
+          }
+        };
 
-    if (!signature) {
-      return res.status(400).json({ error: 'Missing x-razorpay-signature header' });
-    }
+        const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Basic ${authHeader}`
+          },
+          body: JSON.stringify(orderPayload)
+        });
 
-    const rawBodyBuffer: Buffer | undefined = (req as any).rawBody;
-    if (!rawBodyBuffer || !Buffer.isBuffer(rawBodyBuffer)) {
-      return res.status(400).json({ error: 'Missing raw request body for cryptographic signature verification' });
-    }
+        if (!rzpRes.ok) {
+          const errData = await rzpRes.json().catch(() => ({}));
+          return res.status(rzpRes.status).json({
+            error: 'Failed to create payment order with Razorpay',
+            details: errData
+          });
+        }
 
-    const expectedSignature = crypto.createHmac('sha256', secret).update(rawBodyBuffer).digest('hex');
-
-    const sigBuf = Buffer.from(signature, 'utf8');
-    const expBuf = Buffer.from(expectedSignature, 'utf8');
-    const isSignatureValid = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
-
-    if (!isSignatureValid) {
-      console.warn('Cryptographic webhook signature mismatch: unauthorized webhook attempt rejected.');
-      return res.status(400).json({ error: 'Invalid webhook signature' });
-    }
-
-    const event = req.body?.event;
-    const paymentEntity = req.body?.payload?.payment?.entity;
-    const orderEntity = req.body?.payload?.order?.entity;
-
-    if (event === 'order.paid' || event === 'payment.captured') {
-      const clientId = paymentEntity?.notes?.clientId || orderEntity?.notes?.clientId;
-      const paymentId = paymentEntity?.id || `pay_${Date.now()}`;
-      const orderId = orderEntity?.id || paymentEntity?.order_id || '';
-      const amount = paymentEntity?.amount ? paymentEntity.amount / 100 : 1499;
-
-      if (clientId && adminDb) {
-        const renewalDate = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
-
-        // Authoritative server-side update in Firestore
-        await adminDb.collection('clients').doc(clientId).collection('subscription').doc('current').set({
-          status: 'active',
-          renewalDate,
-          gracePeriodEndsAt: null,
-          lastPaymentId: paymentId,
-          lastPaymentAmount: amount,
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
-
-        // Authoritative payment history ledger
-        await adminDb.collection('clients').doc(clientId).collection('subscriptionPayments').doc(paymentId).set({
-          paymentId,
+        const orderData = await rzpRes.json();
+        return res.status(200).json({
+          status: 'ok',
+          liveGatewayActive: true,
           gateway: 'razorpay',
-          gatewayOrderId: orderId,
-          gatewayPaymentId: paymentId,
-          clientId,
-          amount,
-          currency: 'INR',
-          status: 'paid',
-          paidAt: new Date().toISOString(),
-          createdAt: new Date().toISOString()
+          keyId,
+          orderId: orderData.id,
+          amount: orderData.amount,
+          currency: orderData.currency,
+          clientId: targetClientId
         });
-
-        console.log(`[Authoritative Payment] Client ${clientId} subscription renewed via Razorpay webhook`);
-      }
-    }
-
-    return res.status(200).json({ status: 'ok', received: true });
-  } catch (error: any) {
-    console.error('Razorpay webhook error:', error);
-    return res.status(500).json({ error: 'Failed to process payment webhook' });
-  }
-});
-
-// Verify Payment after Frontend Checkout
-app.post('/api/subscription/verify-payment', async (req, res) => {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication token required' });
-    }
-    if (caller.isInactive) {
-      return res.status(403).json({ error: 'Forbidden: User account is deactivated, suspended, or revoked' });
-    }
-
-    if (caller.role === 'crew' || caller.role === 'unauthorized') {
-      return res.status(403).json({ error: 'Forbidden: Crew members or unauthorized roles cannot verify subscription payments' });
-    }
-
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, clientId: reqClientId } = req.body || {};
-
-    let targetClientId: string | undefined;
-    if (caller.role === 'super_admin' || caller.role === 'ellix_admin') {
-      targetClientId = reqClientId || caller.clientId;
-    } else if (caller.role === 'client') {
-      if (reqClientId && caller.clientId && reqClientId !== caller.clientId) {
-        return res.status(403).json({
-          error: 'Forbidden: Cross-tenant payment verification rejected',
-          code: 'TENANT_ISOLATION_VIOLATION'
+      } else {
+        // Gateway not configured in environment
+        return res.status(200).json({
+          status: 'not_configured',
+          liveGatewayActive: false,
+          gateway: 'razorpay',
+          message: 'LIVE PAYMENT GATEWAY: NOT ACTIVE — CREDENTIALS NOT CONFIGURED',
+          details: 'Server environment lacks RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET. Untrusted client renewal is strictly disabled.',
+          plan: {
+            id: planId,
+            amount: 1499,
+            currency: 'INR'
+          },
+          clientId: targetClientId
         });
       }
-      targetClientId = caller.clientId;
-    } else {
-      return res.status(403).json({ error: 'Forbidden: Insufficient role permissions for payment verification' });
+    } catch (error: any) {
+      console.error('Create checkout error:', error);
+      return res.status(500).json({ error: 'Internal server error while creating checkout order' });
     }
+  });
 
-    if (!targetClientId) {
-      return res.status(400).json({ error: 'Cannot determine authorized client for payment verification' });
+  // Razorpay Webhook Endpoint with Raw-Body HMAC-SHA256 Signature Verification
+  targetApp.post('/api/subscription/webhook', async (req, res) => {
+    try {
+      const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+      const signature = req.headers['x-razorpay-signature'] as string;
+
+      if (!secret) {
+        console.warn('Webhook received but RAZORPAY_WEBHOOK_SECRET is not configured on server.');
+        return res.status(500).json({
+          error: 'RAZORPAY_WEBHOOK_SECRET not configured on server',
+          status: 'not_configured'
+        });
+      }
+
+      if (!signature) {
+        return res.status(400).json({ error: 'Missing x-razorpay-signature header' });
+      }
+
+      const rawBodyBuffer: Buffer | undefined = (req as any).rawBody;
+      if (!rawBodyBuffer || !Buffer.isBuffer(rawBodyBuffer)) {
+        return res.status(400).json({ error: 'Missing raw request body for cryptographic signature verification' });
+      }
+
+      const expectedSignature = crypto.createHmac('sha256', secret).update(rawBodyBuffer).digest('hex');
+
+      const sigBuf = Buffer.from(signature, 'utf8');
+      const expBuf = Buffer.from(expectedSignature, 'utf8');
+      const isSignatureValid = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+
+      if (!isSignatureValid) {
+        console.warn('Cryptographic webhook signature mismatch: unauthorized webhook attempt rejected.');
+        return res.status(400).json({ error: 'Invalid webhook signature' });
+      }
+
+      const event = req.body?.event;
+      const paymentEntity = req.body?.payload?.payment?.entity;
+      const orderEntity = req.body?.payload?.order?.entity;
+
+      if (event === 'order.paid' || event === 'payment.captured') {
+        const clientId = paymentEntity?.notes?.clientId || orderEntity?.notes?.clientId;
+        const paymentId = paymentEntity?.id || `pay_${Date.now()}`;
+        const orderId = orderEntity?.id || paymentEntity?.order_id || '';
+        const amount = paymentEntity?.amount ? paymentEntity.amount / 100 : 1499;
+        const activeDb = resolveDb();
+
+        if (isValidSafeDocId(clientId) && isValidSafeDocId(paymentId) && activeDb) {
+          const renewalDate = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+
+          // Authoritative server-side update in Firestore
+          await activeDb.collection('clients').doc(clientId).collection('subscription').doc('current').set({
+            status: 'active',
+            renewalDate,
+            gracePeriodEndsAt: null,
+            lastPaymentId: paymentId,
+            lastPaymentAmount: amount,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+
+          // Authoritative payment history ledger
+          await activeDb.collection('clients').doc(clientId).collection('subscriptionPayments').doc(paymentId).set({
+            paymentId,
+            gateway: 'razorpay',
+            gatewayOrderId: orderId,
+            gatewayPaymentId: paymentId,
+            clientId,
+            amount,
+            currency: 'INR',
+            status: 'paid',
+            paidAt: new Date().toISOString(),
+            createdAt: new Date().toISOString()
+          });
+
+          console.log(`[Authoritative Payment] Client ${clientId} subscription renewed via Razorpay webhook`);
+        }
+      }
+
+      return res.status(200).json({ status: 'ok', received: true });
+    } catch (error: any) {
+      console.error('Razorpay webhook error:', error);
+      return res.status(500).json({ error: 'Failed to process payment webhook' });
     }
+  });
 
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  // Verify Payment after Frontend Checkout
+  targetApp.post('/api/subscription/verify-payment', async (req, res) => {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
 
-    if (!keySecret) {
-      return res.status(400).json({
-        error: 'LIVE PAYMENT GATEWAY: NOT ACTIVE — CREDENTIALS NOT CONFIGURED',
-        message: 'Cannot verify payment because RAZORPAY_KEY_SECRET is not configured on the server.'
-      });
-    }
+      if (caller.role === 'crew' || caller.role === 'unauthorized') {
+        return res.status(403).json({ error: 'Forbidden: Crew members or unauthorized roles cannot verify subscription payments' });
+      }
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-      return res.status(400).json({ error: 'Missing payment signature verification parameters' });
-    }
+      const { razorpay_order_id, razorpay_payment_id, razorpay_signature, clientId: reqClientId } = req.body || {};
 
-    const generatedSignature = crypto.createHmac('sha256', keySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest('hex');
+      let targetClientId: string | undefined;
+      if (caller.role === 'super_admin' || caller.role === 'ellix_admin') {
+        targetClientId = reqClientId || caller.clientId;
+      } else if (caller.role === 'client') {
+        if (!caller.clientId) {
+          return res.status(403).json({
+            error: 'Forbidden: Authenticated client has no trusted tenant binding',
+            code: 'MISSING_TRUSTED_TENANT_ID'
+          });
+        }
+        if (reqClientId && reqClientId !== caller.clientId) {
+          return res.status(403).json({
+            error: 'Forbidden: Cross-tenant payment verification rejected',
+            code: 'TENANT_ISOLATION_VIOLATION'
+          });
+        }
+        targetClientId = caller.clientId;
+      } else {
+        return res.status(403).json({ error: 'Forbidden: Insufficient role permissions for payment verification' });
+      }
 
-    const sigBuf = Buffer.from(String(razorpay_signature), 'utf8');
-    const genBuf = Buffer.from(generatedSignature, 'utf8');
-    const isSignatureValid = sigBuf.length === genBuf.length && crypto.timingSafeEqual(sigBuf, genBuf);
+      if (!targetClientId || !isValidSafeDocId(targetClientId)) {
+        return res.status(400).json({ error: 'Cannot determine authorized client for payment verification' });
+      }
 
-    if (!isSignatureValid) {
-      return res.status(400).json({ error: 'Payment signature verification failed. Untrusted payment.' });
-    }
+      const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
-    const renewalDate = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+      if (!keySecret) {
+        return res.status(400).json({
+          error: 'LIVE PAYMENT GATEWAY: NOT ACTIVE — CREDENTIALS NOT CONFIGURED',
+          message: 'Cannot verify payment because RAZORPAY_KEY_SECRET is not configured on the server.'
+        });
+      }
 
-    if (adminDb) {
-      await adminDb.collection('clients').doc(targetClientId).collection('subscription').doc('current').set({
+      if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !isValidSafeDocId(razorpay_payment_id)) {
+        return res.status(400).json({ error: 'Missing or invalid payment signature verification parameters' });
+      }
+
+      const generatedSignature = crypto.createHmac('sha256', keySecret)
+        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+        .digest('hex');
+
+      const sigBuf = Buffer.from(String(razorpay_signature), 'utf8');
+      const genBuf = Buffer.from(generatedSignature, 'utf8');
+      const isSignatureValid = sigBuf.length === genBuf.length && crypto.timingSafeEqual(sigBuf, genBuf);
+
+      if (!isSignatureValid) {
+        return res.status(400).json({ error: 'Payment signature verification failed. Untrusted payment.' });
+      }
+
+      const activeDb = resolveDb();
+      if (!activeDb) {
+        return res.status(500).json({ error: 'Database service unavailable' });
+      }
+
+      const renewalDate = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+
+      await activeDb.collection('clients').doc(targetClientId).collection('subscription').doc('current').set({
         status: 'active',
         renewalDate,
         gracePeriodEndsAt: null,
@@ -777,7 +917,7 @@ app.post('/api/subscription/verify-payment', async (req, res) => {
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
-      await adminDb.collection('clients').doc(targetClientId).collection('subscriptionPayments').doc(razorpay_payment_id).set({
+      await activeDb.collection('clients').doc(targetClientId).collection('subscriptionPayments').doc(razorpay_payment_id).set({
         paymentId: razorpay_payment_id,
         gateway: 'razorpay',
         gatewayOrderId: razorpay_order_id,
@@ -789,367 +929,355 @@ app.post('/api/subscription/verify-payment', async (req, res) => {
         paidAt: new Date().toISOString(),
         createdAt: new Date().toISOString()
       });
-    }
 
-    return res.status(200).json({
-      status: 'ok',
-      verified: true,
-      message: 'Payment cryptographically verified. Subscription activated.',
-      renewalDate
-    });
-  } catch (error: any) {
-    console.error('Verify payment error:', error);
-    return res.status(500).json({ error: 'Internal server error while verifying payment' });
-  }
-});
-
-// ==========================================
-// 2. SECURE CLOUD TENANT DELETION & PURGE
-// ==========================================
-
-async function handleTenantPurge(req: express.Request, res: express.Response) {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication token required' });
-    }
-    if (caller.isInactive) {
-      return res.status(403).json({ error: 'Forbidden: User account is deactivated, suspended, or revoked' });
-    }
-
-    const { clientId: reqClientId } = req.body || {};
-
-    let targetClientId: string | undefined;
-
-    if (caller.role === 'super_admin' || caller.role === 'ellix_admin') {
-      targetClientId = reqClientId || caller.clientId;
-    } else if (caller.role === 'client') {
-      // Strict Tenant Boundary Check:
-      // A Client can ONLY purge their own trusted caller.clientId and can never supply another clientId!
-      if (reqClientId && caller.clientId && caller.clientId !== reqClientId) {
-        return res.status(403).json({
-          error: 'Forbidden: Cross-tenant deletion attempt rejected!',
-          code: 'TENANT_ISOLATION_VIOLATION'
-        });
-      }
-      targetClientId = caller.clientId;
-      if (!targetClientId) {
-        return res.status(403).json({
-          error: 'Forbidden: Authenticated client has no trusted tenant binding',
-          code: 'MISSING_TRUSTED_TENANT_ID'
-        });
-      }
-    } else {
-      // Crew, employees, cashiers, wholesalers, or unauthorized roles cannot purge tenants
-      return res.status(403).json({
-        error: 'Forbidden: Insufficient role authority to purge tenant data'
+      return res.status(200).json({
+        status: 'ok',
+        verified: true,
+        message: 'Payment cryptographically verified. Subscription activated.',
+        renewalDate
       });
+    } catch (error: any) {
+      console.error('Verify payment error:', error);
+      return res.status(500).json({ error: 'Internal server error while verifying payment' });
     }
+  });
 
-    if (!targetClientId) {
-      return res.status(400).json({ error: 'Missing clientId for tenant purge' });
-    }
+  // ==========================================
+  // 2. SECURE CLOUD TENANT DELETION & PURGE
+  // ==========================================
 
-    if (!adminDb) {
-      return res.status(500).json({ error: 'Database service is currently offline on server' });
-    }
+  async function handleTenantPurge(req: express.Request, res: express.Response) {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
 
-    // Helper: Recursively batch delete all documents in a subcollection
-    async function deleteSubcollection(collectionRef: CollectionReference) {
-      if (!adminDb) return;
-      const snapshot = await collectionRef.limit(200).get();
-      if (snapshot.empty) return;
-      const batch = adminDb.batch();
-      snapshot.docs.forEach(doc => batch.delete(doc.ref));
-      await batch.commit();
-      if (snapshot.size >= 200) {
-        await deleteSubcollection(collectionRef);
+      const { clientId: reqClientId } = req.body || {};
+
+      let targetClientId: string | undefined;
+
+      if (caller.role === 'super_admin' || caller.role === 'ellix_admin') {
+        targetClientId = reqClientId || caller.clientId;
+      } else if (caller.role === 'client') {
+        // Strict Tenant Boundary Check:
+        // A Client can ONLY purge their own trusted caller.clientId and can never supply another clientId!
+        if (!caller.clientId) {
+          return res.status(403).json({
+            error: 'Forbidden: Authenticated client has no trusted tenant binding',
+            code: 'MISSING_TRUSTED_TENANT_ID'
+          });
+        }
+        if (reqClientId && caller.clientId !== reqClientId) {
+          return res.status(403).json({
+            error: 'Forbidden: Cross-tenant deletion attempt rejected!',
+            code: 'TENANT_ISOLATION_VIOLATION'
+          });
+        }
+        targetClientId = caller.clientId;
+      } else {
+        // Crew, employees, cashiers, wholesalers, or unauthorized roles cannot purge tenants
+        return res.status(403).json({
+          error: 'Forbidden: Insufficient role authority to purge tenant data'
+        });
       }
-    }
 
-    // 1. Locate all stores belonging to targetClientId
-    const storesSnapshot = await adminDb.collection('stores')
-      .where('clientId', '==', targetClientId)
-      .get();
-
-    const subcollectionsList = [
-      'products',
-      'invoices',
-      'customers',
-      'employees',
-      'suppliers',
-      'restock_logs',
-      'restockLogs',
-      'restockOrders',
-      'customerOrders',
-      'notifications',
-      'auditLogs',
-      'wholesalers'
-    ];
-
-    let purgedStoresCount = 0;
-
-    for (const storeDoc of storesSnapshot.docs) {
-      const storeId = storeDoc.id;
-      for (const subcol of subcollectionsList) {
-        const subcolRef = adminDb.collection('stores').doc(storeId).collection(subcol);
-        await deleteSubcollection(subcolRef);
+      if (!targetClientId || !isValidSafeDocId(targetClientId)) {
+        return res.status(400).json({ error: 'Missing or invalid clientId for tenant purge' });
       }
-      await storeDoc.ref.delete();
-      purgedStoresCount++;
+
+      const activeDb = resolveDb();
+      if (!activeDb) {
+        return res.status(500).json({ error: 'Database service is currently offline on server' });
+      }
+
+      // Helper: Recursively batch delete all documents in a subcollection
+      async function deleteSubcollection(collectionRef: CollectionReference) {
+        if (!activeDb) return;
+        const snapshot = await collectionRef.limit(200).get();
+        if (snapshot.empty) return;
+        const batch = activeDb.batch();
+        snapshot.docs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        if (snapshot.size >= 200) {
+          await deleteSubcollection(collectionRef);
+        }
+      }
+
+      // 1. Locate all stores belonging to targetClientId
+      const storesSnapshot = await activeDb.collection('stores')
+        .where('clientId', '==', targetClientId)
+        .get();
+
+      const subcollectionsList = [
+        'products',
+        'invoices',
+        'customers',
+        'employees',
+        'suppliers',
+        'restock_logs',
+        'restockLogs',
+        'restockOrders',
+        'customerOrders',
+        'notifications',
+        'auditLogs',
+        'wholesalers'
+      ];
+
+      let purgedStoresCount = 0;
+
+      for (const storeDoc of storesSnapshot.docs) {
+        const storeId = storeDoc.id;
+        for (const subcol of subcollectionsList) {
+          const subcolRef = activeDb.collection('stores').doc(storeId).collection(subcol);
+          await deleteSubcollection(subcolRef);
+        }
+        await storeDoc.ref.delete();
+        purgedStoresCount++;
+      }
+
+      // 2. Mark subscription as cancelled in /clients/{clientId}/subscription/current
+      await activeDb.collection('clients').doc(targetClientId).collection('subscription').doc('current').set({
+        status: 'cancelled',
+        cancelledAt: new Date().toISOString(),
+        cancellationReason: 'Tenant permanently purged by authorized user'
+      }, { merge: true });
+
+      return res.status(200).json({
+        status: 'ok',
+        message: `Tenant ${targetClientId} securely purged. ${purgedStoresCount} stores and all subcollections deleted.`,
+        purgedStoresCount
+      });
+    } catch (error: any) {
+      console.error('Tenant purge error:', error);
+      return res.status(500).json({ error: 'Failed to securely purge tenant data', details: error?.message });
     }
-
-    // 2. Mark subscription as cancelled in /clients/{clientId}/subscription/current
-    await adminDb.collection('clients').doc(targetClientId).collection('subscription').doc('current').set({
-      status: 'cancelled',
-      cancelledAt: new Date().toISOString(),
-      cancellationReason: 'Tenant permanently purged by authorized user'
-    }, { merge: true });
-
-    return res.status(200).json({
-      status: 'ok',
-      message: `Tenant ${targetClientId} securely purged. ${purgedStoresCount} stores and all subcollections deleted.`,
-      purgedStoresCount
-    });
-  } catch (error: any) {
-    console.error('Tenant purge error:', error);
-    return res.status(500).json({ error: 'Failed to securely purge tenant data', details: error?.message });
   }
+
+  targetApp.post('/api/admin/tenant/purge', handleTenantPurge);
+  targetApp.post('/api/subscription/cancel-and-purge', handleTenantPurge);
+
+  // ==========================================
+  // 3. ADMIN SUBSCRIPTION STATUS OVERRIDE
+  // ==========================================
+
+  targetApp.post('/api/admin/subscription/status', async (req, res) => {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
+
+      const isPlatformAdmin = caller.role === 'super_admin' || caller.role === 'ellix_admin';
+      if (!isPlatformAdmin) {
+        return res.status(403).json({ error: 'Forbidden: Ellic Admin or Super Admin authority required to modify client subscriptions' });
+      }
+
+      const { clientId, status, renewalDate, gracePeriodEndsAt } = req.body || {};
+      if (!isValidSafeDocId(clientId) || !status) {
+        return res.status(400).json({ error: 'Valid clientId and status are required' });
+      }
+
+      const validStatuses = ['active', 'trial', 'grace_period', 'expired', 'cancelled'];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({ error: 'Invalid subscription status value' });
+      }
+
+      const activeDb = resolveDb();
+      if (!activeDb) {
+        return res.status(500).json({ error: 'Database service unavailable' });
+      }
+
+      const updatePayload: Record<string, any> = {
+        status,
+        updatedAt: new Date().toISOString(),
+        updatedBy: caller.email || caller.uid
+      };
+      if (renewalDate !== undefined) updatePayload.renewalDate = renewalDate;
+      if (gracePeriodEndsAt !== undefined) updatePayload.gracePeriodEndsAt = gracePeriodEndsAt;
+
+      await activeDb.collection('clients').doc(clientId).collection('subscription').doc('current').set(updatePayload, { merge: true });
+      await activeDb.collection('clients').doc(clientId).set({
+        subscriptionStatus: status,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      return res.status(200).json({
+        status: 'ok',
+        message: `Subscription status for client ${clientId} updated to ${status}`,
+        clientId,
+        subscriptionStatus: status
+      });
+    } catch (err: any) {
+      console.error('Admin subscription status update error:', err);
+      return res.status(500).json({ error: 'Failed to update subscription status', details: err?.message });
+    }
+  });
+
+  // ==========================================
+  // 4. SUPER ADMIN ELLIC ADMIN MANAGEMENT
+  // ==========================================
+
+  // List Ellic Admins (Super Admin Only)
+  targetApp.get('/api/admin/team', async (req, res) => {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
+
+      if (caller.role !== 'super_admin') {
+        return res.status(403).json({ error: 'Forbidden: Super Admin authority required' });
+      }
+
+      const activeDb = resolveDb();
+      if (!activeDb) {
+        return res.status(500).json({ error: 'Database service unavailable' });
+      }
+
+      const usersSnap = await activeDb.collection('users')
+        .where('role', 'in', ['ellix_admin', 'super_admin', 'admin', 'platform_admin'])
+        .get();
+
+      const team = usersSnap.docs.map(doc => {
+        const data = doc.data();
+        return {
+          uid: doc.id,
+          name: data.displayName || data.name || 'Admin Member',
+          email: data.email || '',
+          role: normalizeCanonicalRole(data.role) === 'super_admin' ? 'super_admin' : 'ellix_admin',
+          status: data.status || 'active',
+          department: data.department || 'Operations',
+          createdAt: data.createdAt || new Date().toISOString()
+        };
+      });
+
+      return res.status(200).json({ team });
+    } catch (err: any) {
+      console.error('Get admin team error:', err);
+      return res.status(500).json({ error: 'Failed to retrieve admin team' });
+    }
+  });
+
+  // Create/Invite Ellic Admin (Super Admin Only)
+  targetApp.post('/api/admin/team/create', async (req, res) => {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
+
+      if (caller.role !== 'super_admin') {
+        return res.status(403).json({ error: 'Forbidden: Super Admin authority required to invite Ellic Admins' });
+      }
+
+      const { name, email, department } = req.body || {};
+      if (!email || typeof email !== 'string' || !email.includes('@') || !name || typeof name !== 'string' || !name.trim()) {
+        return res.status(400).json({ error: 'Valid name and email are required' });
+      }
+
+      const activeDb = resolveDb();
+      if (!activeDb) {
+        return res.status(500).json({ error: 'Database service unavailable' });
+      }
+
+      const activeAuth = resolveAuth();
+      let uid = '';
+      if (activeAuth) {
+        try {
+          const existingUser = await activeAuth.getUserByEmail(email.trim());
+          uid = existingUser.uid;
+        } catch {
+          const newUser = await activeAuth.createUser({
+            email: email.trim(),
+            displayName: name.trim(),
+            emailVerified: false
+          });
+          uid = newUser.uid;
+        }
+      } else {
+        return res.status(500).json({ error: 'Authentication service unavailable' });
+      }
+
+      const existingDoc = await activeDb.collection('users').doc(uid).get();
+      if (existingDoc.exists && normalizeCanonicalRole(existingDoc.data()?.role) === 'super_admin') {
+        return res.status(400).json({ error: 'Cannot overwrite an existing Super Admin account via team invite' });
+      }
+
+      // Assign strictly ellix_admin role and reactivate if previously revoked
+      await activeDb.collection('users').doc(uid).set({
+        uid,
+        displayName: name.trim(),
+        name: name.trim(),
+        email: email.trim(),
+        role: 'ellix_admin',
+        status: 'active',
+        disabled: false,
+        active: true,
+        isActive: true,
+        department: department || 'Operations',
+        createdAt: existingDoc.exists ? (existingDoc.data()?.createdAt || new Date().toISOString()) : new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        invitedBy: caller.email || caller.uid
+      }, { merge: true });
+
+      return res.status(200).json({
+        status: 'ok',
+        message: `Ellic Admin ${name.trim()} (${email.trim()}) provisioned successfully`,
+        admin: { uid, name: name.trim(), email: email.trim(), role: 'ellix_admin', status: 'active', department: department || 'Operations' }
+      });
+    } catch (err: any) {
+      console.error('Create admin error:', err);
+      return res.status(500).json({ error: 'Failed to create Ellic Admin', details: err?.message });
+    }
+  });
+
+  // Revoke Ellic Admin Access (Super Admin Only)
+  targetApp.post('/api/admin/team/revoke', async (req, res) => {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
+
+      if (caller.role !== 'super_admin') {
+        return res.status(403).json({ error: 'Forbidden: Super Admin authority required to revoke admins' });
+      }
+
+      const { uid } = req.body || {};
+      if (!isValidSafeDocId(uid)) {
+        return res.status(400).json({ error: 'Valid User UID is required to revoke admin' });
+      }
+
+      if (uid === caller.uid) {
+        return res.status(400).json({ error: 'Cannot revoke your own active Super Admin account!' });
+      }
+
+      const activeDb = resolveDb();
+      if (!activeDb) {
+        return res.status(500).json({ error: 'Database service unavailable' });
+      }
+
+      const userDoc = await activeDb.collection('users').doc(uid).get();
+      if (userDoc.exists) {
+        const data = userDoc.data() || {};
+        if (normalizeCanonicalRole(data.role) === 'super_admin') {
+          return res.status(400).json({ error: 'Cannot revoke Super Admin root account!' });
+        }
+      }
+
+      await activeDb.collection('users').doc(uid).set({
+        role: 'customer',
+        status: 'revoked',
+        active: false,
+        isActive: false,
+        disabled: true,
+        revokedAt: new Date().toISOString(),
+        revokedBy: caller.email || caller.uid
+      }, { merge: true });
+
+      return res.status(200).json({
+        status: 'ok',
+        message: `Admin access revoked for user ${uid}`
+      });
+    } catch (err: any) {
+      console.error('Revoke admin error:', err);
+      return res.status(500).json({ error: 'Failed to revoke admin access', details: err?.message });
+    }
+  });
 }
 
-app.post('/api/admin/tenant/purge', handleTenantPurge);
-app.post('/api/subscription/cancel-and-purge', handleTenantPurge);
-
-// ==========================================
-// 3. ADMIN SUBSCRIPTION STATUS OVERRIDE
-// ==========================================
-
-app.post('/api/admin/subscription/status', async (req, res) => {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication token required' });
-    }
-    if (caller.isInactive) {
-      return res.status(403).json({ error: 'Forbidden: User account is deactivated, suspended, or revoked' });
-    }
-
-    const isPlatformAdmin = caller.role === 'super_admin' || caller.role === 'ellix_admin';
-    if (!isPlatformAdmin) {
-      return res.status(403).json({ error: 'Forbidden: Ellic Admin or Super Admin authority required to modify client subscriptions' });
-    }
-
-    const { clientId, status, renewalDate, gracePeriodEndsAt } = req.body || {};
-    if (!clientId || !status) {
-      return res.status(400).json({ error: 'clientId and status are required' });
-    }
-
-    const validStatuses = ['active', 'trial', 'grace_period', 'expired', 'cancelled'];
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ error: 'Invalid subscription status value' });
-    }
-
-    if (!adminDb) {
-      return res.status(500).json({ error: 'Database service unavailable' });
-    }
-
-    const updatePayload: Record<string, any> = {
-      status,
-      updatedAt: new Date().toISOString(),
-      updatedBy: caller.email || caller.uid
-    };
-    if (renewalDate !== undefined) updatePayload.renewalDate = renewalDate;
-    if (gracePeriodEndsAt !== undefined) updatePayload.gracePeriodEndsAt = gracePeriodEndsAt;
-
-    await adminDb.collection('clients').doc(clientId).collection('subscription').doc('current').set(updatePayload, { merge: true });
-    await adminDb.collection('clients').doc(clientId).set({
-      subscriptionStatus: status,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
-
-    return res.status(200).json({
-      status: 'ok',
-      message: `Subscription status for client ${clientId} updated to ${status}`,
-      clientId,
-      subscriptionStatus: status
-    });
-  } catch (err: any) {
-    console.error('Admin subscription status update error:', err);
-    return res.status(500).json({ error: 'Failed to update subscription status', details: err?.message });
-  }
-});
-
-// ==========================================
-// 4. SUPER ADMIN ELLIC ADMIN MANAGEMENT
-// ==========================================
-
-// List Ellic Admins (Super Admin Only)
-app.get('/api/admin/team', async (req, res) => {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication token required' });
-    }
-    if (caller.isInactive) {
-      return res.status(403).json({ error: 'Forbidden: User account is deactivated, suspended, or revoked' });
-    }
-
-    const isSuper = caller.role === 'super_admin' || caller.email === 'ellixorrr@gmail.com';
-
-    if (!isSuper) {
-      return res.status(403).json({ error: 'Forbidden: Super Admin authority required' });
-    }
-
-    if (!adminDb) {
-      return res.status(200).json({ team: [] });
-    }
-
-    const usersSnap = await adminDb.collection('users')
-      .where('role', 'in', ['ellix_admin', 'super_admin', 'admin', 'platform_admin'])
-      .get();
-
-    const team = usersSnap.docs.map(doc => {
-      const data = doc.data();
-      return {
-        uid: doc.id,
-        name: data.displayName || data.name || 'Admin Member',
-        email: data.email || '',
-        role: normalizeCanonicalRole(data.role) === 'super_admin' ? 'super_admin' : 'ellix_admin',
-        status: data.status || 'active',
-        department: data.department || 'Operations',
-        createdAt: data.createdAt || new Date().toISOString()
-      };
-    });
-
-    return res.status(200).json({ team });
-  } catch (err: any) {
-    console.error('Get admin team error:', err);
-    return res.status(500).json({ error: 'Failed to retrieve admin team' });
-  }
-});
-
-// Create/Invite Ellic Admin (Super Admin Only)
-app.post('/api/admin/team/create', async (req, res) => {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication token required' });
-    }
-    if (caller.isInactive) {
-      return res.status(403).json({ error: 'Forbidden: User account is deactivated, suspended, or revoked' });
-    }
-
-    const isSuper = caller.role === 'super_admin' || caller.email === 'ellixorrr@gmail.com';
-
-    if (!isSuper) {
-      return res.status(403).json({ error: 'Forbidden: Super Admin authority required to invite Ellic Admins' });
-    }
-
-    const { name, email, department } = req.body || {};
-    if (!email || !name) {
-      return res.status(400).json({ error: 'Name and email are required' });
-    }
-
-    if (!adminDb) {
-      return res.status(500).json({ error: 'Database service unavailable' });
-    }
-
-    let uid = '';
-    if (adminAuth) {
-      try {
-        const existingUser = await adminAuth.getUserByEmail(email);
-        uid = existingUser.uid;
-      } catch {
-        const newUser = await adminAuth.createUser({
-          email,
-          displayName: name,
-          emailVerified: false
-        });
-        uid = newUser.uid;
-      }
-    } else {
-      uid = `admin-${Date.now()}`;
-    }
-
-    // Assign strictly ellix_admin role
-    await adminDb.collection('users').doc(uid).set({
-      uid,
-      displayName: name,
-      name,
-      email,
-      role: 'ellix_admin',
-      status: 'active',
-      department: department || 'Operations',
-      createdAt: new Date().toISOString(),
-      invitedBy: caller.email || 'ellixorrr@gmail.com'
-    }, { merge: true });
-
-    return res.status(200).json({
-      status: 'ok',
-      message: `Ellic Admin ${name} (${email}) provisioned successfully`,
-      admin: { uid, name, email, role: 'ellix_admin', status: 'active', department: department || 'Operations' }
-    });
-  } catch (err: any) {
-    console.error('Create admin error:', err);
-    return res.status(500).json({ error: 'Failed to create Ellic Admin', details: err?.message });
-  }
-});
-
-// Revoke Ellic Admin Access (Super Admin Only)
-app.post('/api/admin/team/revoke', async (req, res) => {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication token required' });
-    }
-    if (caller.isInactive) {
-      return res.status(403).json({ error: 'Forbidden: User account is deactivated, suspended, or revoked' });
-    }
-
-    const isSuper =
-      caller.role === 'super_admin' ||
-      caller.email === 'ellixorrr@gmail.com';
-
-    if (!isSuper) {
-      return res.status(403).json({ error: 'Forbidden: Super Admin authority required to revoke admins' });
-    }
-
-    const { uid } = req.body || {};
-    if (!uid) {
-      return res.status(400).json({ error: 'User UID is required to revoke admin' });
-    }
-
-    if (!adminDb) {
-      return res.status(500).json({ error: 'Database service unavailable' });
-    }
-
-    const userDoc = await adminDb.collection('users').doc(uid).get();
-    if (userDoc.exists) {
-      const data = userDoc.data() || {};
-      if (
-        data.email === 'ellixorrr@gmail.com' ||
-        data.role === 'super_admin'
-      ) {
-        return res.status(400).json({ error: 'Cannot revoke Super Admin root account!' });
-      }
-    }
-
-    await adminDb.collection('users').doc(uid).set({
-      role: 'customer',
-      status: 'revoked',
-      revokedAt: new Date().toISOString(),
-      revokedBy: caller.email || 'ellixorrr@gmail.com'
-    }, { merge: true });
-
-    return res.status(200).json({
-      status: 'ok',
-      message: `Admin access revoked for user ${uid}`
-    });
-  } catch (err: any) {
-    console.error('Revoke admin error:', err);
-    return res.status(500).json({ error: 'Failed to revoke admin access', details: err?.message });
-  }
-});
+registerSubscriptionAndAdminRoutes(app);
 
 // ==========================================
 // TELEMETRY & VISITOR ANALYTICS
@@ -1234,88 +1362,114 @@ app.get('/api/telemetry/stats', async (req, res) => {
   });
 });
 
-// Update User Role (Admin and Super Admin authority)
-app.post('/api/admin/users/role', async (req, res) => {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized: Valid Firebase authentication required' });
-    }
-    if (caller.isInactive) {
-      return res.status(403).json({ error: 'Forbidden: Account deactivated' });
-    }
-    const isSuper =
-      caller.role === 'super_admin' ||
-      caller.email === 'ellixorrr@gmail.com';
-    const isEllixAdmin = caller.role === 'ellix_admin';
-    if (!isSuper && !isEllixAdmin) {
-      return res.status(403).json({ error: 'Forbidden: Admin authority required' });
-    }
+function registerRoleAndStoreStatusRoutes(
+  targetApp: express.Express,
+  overrides?: ServerRouteOverrides
+) {
+  const resolveDb = () =>
+    overrides && overrides.adminDb !== undefined ? overrides.adminDb : adminDb;
+  const resolveAuth = () =>
+    overrides && overrides.adminAuth !== undefined ? overrides.adminAuth : adminAuth;
 
-    const { uid, newRole } = req.body || {};
-    if (!uid || !newRole) {
-      return res.status(400).json({ error: 'Missing uid or newRole' });
-    }
-    const targetRole = normalizeCanonicalRole(newRole);
-    if (targetRole === 'super_admin' && !isSuper) {
-      return res.status(403).json({ error: 'Forbidden: Only Super Admin can assign Super Admin role' });
-    }
+  // Update User Role (Admin and Super Admin authority)
+  targetApp.post('/api/admin/users/role', async (req, res) => {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
 
-    if (adminDb) {
-      await adminDb.collection('users').doc(uid).set({
+      const isSuper = caller.role === 'super_admin';
+      const isEllixAdmin = caller.role === 'ellix_admin';
+      if (!isSuper && !isEllixAdmin) {
+        return res.status(403).json({ error: 'Forbidden: Admin authority required' });
+      }
+
+      const { uid, newRole } = req.body || {};
+      if (!isValidSafeDocId(uid) || !newRole) {
+        return res.status(400).json({ error: 'Missing or invalid uid or newRole' });
+      }
+
+      const targetRole = normalizeCanonicalRole(newRole);
+      if (targetRole === 'unauthorized') {
+        return res.status(400).json({ error: 'Invalid target role specified' });
+      }
+
+      if (!isSuper && (targetRole === 'super_admin' || targetRole === 'ellix_admin')) {
+        return res.status(403).json({ error: 'Forbidden: Only Super Admin can assign Super Admin or Ellic Admin roles' });
+      }
+
+      const activeDb = resolveDb();
+      if (!activeDb) {
+        return res.status(500).json({ error: 'Database service unavailable' });
+      }
+
+      const existingDoc = await activeDb.collection('users').doc(uid).get();
+      if (existingDoc.exists) {
+        const existingRole = normalizeCanonicalRole(existingDoc.data()?.role);
+        if (!isSuper && (existingRole === 'super_admin' || existingRole === 'ellix_admin')) {
+          return res.status(403).json({ error: 'Forbidden: Only Super Admin can modify existing platform admin accounts' });
+        }
+      }
+
+      if (isSuper && uid === caller.uid && targetRole !== 'super_admin') {
+        return res.status(400).json({ error: 'Cannot self-demote active Super Admin account' });
+      }
+
+      await activeDb.collection('users').doc(uid).set({
         role: targetRole,
         updatedAt: new Date().toISOString(),
-        updatedBy: caller.email
+        updatedBy: caller.email || caller.uid
       }, { merge: true });
-    }
 
-    return res.status(200).json({ status: 'ok', uid, role: targetRole });
-  } catch (err: any) {
-    return res.status(500).json({ error: 'Failed to update user role', details: err?.message });
-  }
-});
-
-// Update Store Pause / Subscription Status (Admin and Super Admin)
-app.post('/api/admin/stores/status', async (req, res) => {
-  try {
-    const caller = await getAuthenticatedCaller(req);
-    if (!caller) {
-      return res.status(401).json({ error: 'Unauthorized' });
+      return res.status(200).json({ status: 'ok', uid, role: targetRole });
+    } catch (err: any) {
+      return res.status(500).json({ error: 'Failed to update user role', details: err?.message });
     }
-    const isSuper =
-      caller.role === 'super_admin' ||
-      caller.email === 'ellixorrr@gmail.com';
-    const isEllixAdmin = caller.role === 'ellix_admin';
-    if (!isSuper && !isEllixAdmin) {
-      return res.status(403).json({ error: 'Forbidden: Admin authority required' });
-    }
+  });
 
-    const { storeId, isPaused, reason } = req.body || {};
-    if (!storeId) {
-      return res.status(400).json({ error: 'Missing storeId' });
-    }
+  // Update Store Pause / Subscription Status (Admin and Super Admin)
+  targetApp.post('/api/admin/stores/status', async (req, res) => {
+    try {
+      const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
+      if (!caller) return;
 
-    if (adminDb) {
-      await adminDb.collection('stores').doc(storeId).set({
+      const isSuper = caller.role === 'super_admin';
+      const isEllixAdmin = caller.role === 'ellix_admin';
+      if (!isSuper && !isEllixAdmin) {
+        return res.status(403).json({ error: 'Forbidden: Admin authority required' });
+      }
+
+      const { storeId, isPaused, reason } = req.body || {};
+      if (!isValidSafeDocId(storeId) || typeof isPaused !== 'boolean') {
+        return res.status(400).json({ error: 'Valid storeId and boolean isPaused are required' });
+      }
+
+      const activeDb = resolveDb();
+      if (!activeDb) {
+        return res.status(500).json({ error: 'Database service unavailable' });
+      }
+
+      await activeDb.collection('stores').doc(storeId).set({
         status: isPaused ? 'paused' : 'active',
         subscriptionStatus: isPaused ? 'unpaid' : 'paid',
         pausedReason: isPaused ? (reason || 'Subscription payment required') : null,
         pausedAt: isPaused ? new Date().toISOString() : null,
-        pausedBy: isPaused ? caller.email : null
+        pausedBy: isPaused ? (caller.email || caller.uid) : null
       }, { merge: true });
+
+      return res.status(200).json({
+        status: 'ok',
+        storeId,
+        isPaused
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: 'Failed to update store status', details: err?.message });
     }
+  });
+}
 
-    return res.status(200).json({
-      status: 'ok',
-      storeId,
-      isPaused: Boolean(isPaused)
-    });
-  } catch (err: any) {
-    return res.status(500).json({ error: 'Failed to update store status', details: err?.message });
-  }
-});
+registerRoleAndStoreStatusRoutes(app);
 
-// Serve static brand assets from public directory explicitly
+// Serve static brand & machine-discovery assets from public directory explicitly
 app.use(express.static(path.resolve(process.cwd(), 'public'), {
   maxAge: '1h',
   setHeaders: (res, filePath) => {
@@ -1323,13 +1477,43 @@ app.use(express.static(path.resolve(process.cwd(), 'public'), {
       res.setHeader('Content-Type', 'image/svg+xml');
     } else if (filePath.endsWith('.png')) {
       res.setHeader('Content-Type', 'image/png');
+    } else if (filePath.endsWith('sitemap.xml')) {
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    } else if (filePath.endsWith('llms.txt') || filePath.endsWith('llms-full.txt')) {
+      res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    } else if (filePath.endsWith('robots.txt')) {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     }
   }
 }));
 
 // ==========================================
-// STATIC ASSETS OR VITE DEV MIDDLEWARE
+// STATIC ASSETS OR VITE DEV MIDDLEWARE + SSR PRERENDERING
 // ==========================================
+
+function getRequestPathname(req: express.Request): string {
+  const raw = req.originalUrl || req.baseUrl || req.path || '/';
+  return raw.split('?')[0] || '/';
+}
+
+function isHtmlPageRequest(req: express.Request): boolean {
+  if (req.method !== 'GET') return false;
+  const reqPath = getRequestPathname(req);
+  if (
+    reqPath.startsWith('/api') ||
+    reqPath.startsWith('/ws') ||
+    reqPath.startsWith('/assets') ||
+    reqPath.startsWith('/@') ||
+    reqPath.startsWith('/src/') ||
+    reqPath.startsWith('/node_modules/')
+  ) {
+    return false;
+  }
+  const lastSegment = reqPath.split('/').pop() || '';
+  if (lastSegment.includes('.')) return false;
+  const accept = String(req.headers.accept || '*/*');
+  return accept.includes('text/html') || accept.includes('*/*');
+}
 
 async function startServer() {
   const __filename = fileURLToPath(import.meta.url);
@@ -1343,6 +1527,7 @@ async function startServer() {
   ];
   const distPath = candidateDirs.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) || path.resolve(process.cwd(), 'dist');
   const indexPath = path.join(distPath, 'index.html');
+  const rootIndexPath = path.resolve(process.cwd(), 'index.html');
   const hasDist = fs.existsSync(indexPath);
   const lifecycle = process.env.npm_lifecycle_event;
   const isExplicitDev = process.env.NODE_ENV === 'development' || lifecycle === 'dev';
@@ -1361,11 +1546,30 @@ async function startServer() {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa'
+      appType: 'custom'
     });
     app.use(vite.middlewares);
+
+    app.use('*', async (req, res, next) => {
+      if (!isHtmlPageRequest(req)) return next();
+      try {
+        const requestPathname = getRequestPathname(req);
+        const rawTemplate = fs.readFileSync(rootIndexPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const finalHtml = injectSeoIntoHtml(transformed, requestPathname, CANONICAL_ORIGIN);
+        if (isPrivateNoindexPathname(requestPathname)) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(finalHtml);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   } else {
     if (hasDist) {
+      const distTemplateHtml = fs.readFileSync(indexPath, 'utf-8');
+
       // Serve immutable content-hashed Vite bundles with long-term caching for fast loads
       app.use(
         '/assets',
@@ -1393,16 +1597,26 @@ async function startServer() {
         })
       );
 
-      // SPA fallback: Serve index.html for all non-static page requests
-      app.get('*', (_req, res) => {
+      // SSR-prerendered SPA fallback for all public & private HTML page requests
+      app.get('*', (req, res) => {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        res.sendFile(indexPath);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        if (isPrivateNoindexPathname(req.path)) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        const finalHtml = injectSeoIntoHtml(distTemplateHtml, req.path, CANONICAL_ORIGIN);
+        res.status(200).send(finalHtml);
       });
     } else {
       console.warn('Production mode active but dist/index.html not found. Serving fallback shell.');
-      app.get('*', (_req, res) => {
+      app.get('*', (req, res) => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.status(200).send('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Ellic</title></head><body style="font-family:sans-serif;padding:40px;text-align:center;"><h1>Ellic Platform Service</h1><p>Application is healthy and initializing.</p></body></html>');
+        if (isPrivateNoindexPathname(req.path)) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        const shellTemplate =
+          '<!DOCTYPE html><html lang="en" class="dark"><head><meta charset="UTF-8"><title>Ellic</title><meta name="description" content="" /><meta name="robots" content="index, follow" /><meta name="googlebot" content="index, follow" /><link rel="canonical" href="https://ellico.ai.studio/" /><script type="application/ld+json">{}</script><script>(function(){try{var l=localStorage.getItem("ellix_theme")==="light",r=document.documentElement;r.classList.toggle("dark",!l);r.classList.toggle("light",l);r.classList.toggle("theme-light",l);r.style.backgroundColor=l?"#F1F5F9":"#070B14";r.style.color=l?"#0F172A":"#F8FAFC";}catch(e){}})();</script><style>html,body,#root{margin:0;min-height:100vh;font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background-color:#070B14;color:#F8FAFC;}html.light,html.light body{background-color:#F1F5F9;color:#0F172A;}</style></head><body><div id="root"></div></body></html>';
+        res.status(200).send(injectSeoIntoHtml(shellTemplate, req.path, CANONICAL_ORIGIN));
       });
     }
   }
@@ -1441,6 +1655,24 @@ async function startServer() {
 
   process.on('SIGTERM', () => { void handleShutdown('SIGTERM'); });
   process.on('SIGINT', () => { void handleShutdown('SIGINT'); });
+}
+
+export function createApp(overrides?: ServerRouteOverrides): express.Express {
+  const instance = express();
+  instance.use(express.json({
+    verify: (req: any, _res, buf) => {
+      req.rawBody = buf;
+    }
+  }));
+  instance.get(['/api/health', '/healthz', '/health'], (_req, res) => {
+    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+  registerSubscriptionAndAdminRoutes(instance, overrides);
+  registerRoleAndStoreStatusRoutes(instance, overrides);
+  instance.use('/api', (req, res) => {
+    res.status(404).json({ error: 'API endpoint not found', path: req.originalUrl });
+  });
+  return instance;
 }
 
 export { app };

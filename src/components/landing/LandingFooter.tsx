@@ -3,9 +3,11 @@ import { ShieldCheck } from 'lucide-react';
 import { EllixConnectLogo } from '../branding/EllixConnectLogo';
 import {
   LEGAL_CONFIG,
+  LEGAL_PAGE_ROUTES,
   LegalPageSlug,
   isConfiguredLegalValue,
 } from '../../config/legal.config';
+import type { KnowledgeSlug } from '../../config/seoContent';
 
 interface LandingFooterProps {
   onOpenSignIn?: () => void;
@@ -13,6 +15,7 @@ interface LandingFooterProps {
   onOpenPrivacy?: () => void;
   onOpenTerms?: () => void;
   onOpenLegalPage?: (slug: LegalPageSlug) => void;
+  onOpenKnowledgePage?: (slug: KnowledgeSlug) => void;
   onOpenAiMetadata?: () => void;
   onOpenGuide?: () => void;
 }
@@ -23,10 +26,12 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
   onOpenPrivacy,
   onOpenTerms,
   onOpenLegalPage,
+  onOpenKnowledgePage,
   onOpenAiMetadata,
   onOpenGuide,
 }) => {
-  const handleLegalClick = (slug: LegalPageSlug) => {
+  const handleLegalClick = (e: React.MouseEvent, slug: LegalPageSlug) => {
+    e.preventDefault();
     if (onOpenLegalPage) {
       onOpenLegalPage(slug);
       return;
@@ -40,14 +45,18 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
     }
   };
 
+  const handleKnowledgeClick = (e: React.MouseEvent, slug: KnowledgeSlug) => {
+    if (onOpenKnowledgePage) {
+      e.preventDefault();
+      onOpenKnowledgePage(slug);
+    }
+  };
+
   const hasBusinessName = isConfiguredLegalValue(LEGAL_CONFIG.legalBusinessName);
   const hasBusinessAddress = isConfiguredLegalValue(LEGAL_CONFIG.businessAddress);
   const hasSupportEmail = isConfiguredLegalValue(LEGAL_CONFIG.supportEmail);
   const hasSupportPhone = isConfiguredLegalValue(LEGAL_CONFIG.supportPhone);
   const hasGstin = isConfiguredLegalValue(LEGAL_CONFIG.gstin);
-
-  const hasAnyConfiguredBusinessInfo =
-    hasBusinessName || hasBusinessAddress || hasSupportEmail || hasSupportPhone || hasGstin;
 
   return (
     <footer className="bg-slate-100/90 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs transition-colors duration-200">
@@ -84,23 +93,62 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </div>
             <ul className="space-y-2 text-slate-600 dark:text-slate-400">
               <li>
-                <a href="#features" className="hover:text-slate-950 dark:hover:text-white transition-colors">
-                  Features
+                <a
+                  href="/features/billing-pos"
+                  onClick={(e) => handleKnowledgeClick(e, 'features/billing-pos')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  Billing &amp; GST POS
                 </a>
               </li>
               <li>
-                <a href="#how-it-works" className="hover:text-slate-950 dark:hover:text-white transition-colors">
-                  How It Works
+                <a
+                  href="/features/inventory-management"
+                  onClick={(e) => handleKnowledgeClick(e, 'features/inventory-management')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  Inventory &amp; Stock
                 </a>
               </li>
               <li>
-                <a href="#pricing" className="hover:text-slate-950 dark:hover:text-white transition-colors">
-                  Pricing Plans
+                <a
+                  href="/features/customer-khata"
+                  onClick={(e) => handleKnowledgeClick(e, 'features/customer-khata')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  Customer Khata CRM
                 </a>
               </li>
               <li>
-                <a href="#faq" className="hover:text-slate-950 dark:hover:text-white transition-colors">
+                <a
+                  href="/features/payments-reports"
+                  onClick={(e) => handleKnowledgeClick(e, 'features/payments-reports')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  Payments &amp; Reports
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/guides/store-management"
+                  onClick={(e) => handleKnowledgeClick(e, 'guides/store-management')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  Store Management Guide
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/faq"
+                  onClick={(e) => handleKnowledgeClick(e, 'faq')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
                   Frequently Asked Questions
+                </a>
+              </li>
+              <li>
+                <a href="/#pricing" className="hover:text-slate-950 dark:hover:text-white transition-colors">
+                  Pricing Plans
                 </a>
               </li>
               <li>
@@ -114,17 +162,8 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   }}
                   className="hover:text-slate-950 dark:hover:text-white transition-colors"
                 >
-                  Guide
+                  Interactive Tour
                 </a>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenContact}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
-                >
-                  Contact
-                </button>
               </li>
               {onOpenSignIn && (
                 <li>
@@ -147,58 +186,58 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </div>
             <ul className="space-y-2 text-slate-600 dark:text-slate-400">
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleLegalClick('privacy-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                <a
+                  href={LEGAL_PAGE_ROUTES['privacy-policy'].path}
+                  onClick={(e) => handleLegalClick(e, 'privacy-policy')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
                 >
                   Privacy Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleLegalClick('terms-of-service')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                <a
+                  href={LEGAL_PAGE_ROUTES['terms-of-service'].path}
+                  onClick={(e) => handleLegalClick(e, 'terms-of-service')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
                 >
                   Terms of Service
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleLegalClick('cancellation-refund-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                <a
+                  href={LEGAL_PAGE_ROUTES['cancellation-refund-policy'].path}
+                  onClick={(e) => handleLegalClick(e, 'cancellation-refund-policy')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
                 >
                   Cancellation &amp; Refund Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleLegalClick('cookie-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                <a
+                  href={LEGAL_PAGE_ROUTES['cookie-policy'].path}
+                  onClick={(e) => handleLegalClick(e, 'cookie-policy')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
                 >
                   Cookie Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleLegalClick('data-privacy-rights')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                <a
+                  href={LEGAL_PAGE_ROUTES['data-privacy-rights'].path}
+                  onClick={(e) => handleLegalClick(e, 'data-privacy-rights')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
                 >
                   Data &amp; Privacy Rights
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleLegalClick('security')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                <a
+                  href={LEGAL_PAGE_ROUTES['security'].path}
+                  onClick={(e) => handleLegalClick(e, 'security')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
                 >
                   Security
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -210,13 +249,13 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </div>
             <ul className="space-y-2 text-slate-600 dark:text-slate-400">
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleLegalClick('support')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                <a
+                  href={LEGAL_PAGE_ROUTES['support'].path}
+                  onClick={(e) => handleLegalClick(e, 'support')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
                 >
                   Help / Support
-                </button>
+                </a>
               </li>
               <li>
                 <button
@@ -228,13 +267,13 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 </button>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleLegalClick('grievance-redressal')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                <a
+                  href={LEGAL_PAGE_ROUTES['grievance-redressal'].path}
+                  onClick={(e) => handleLegalClick(e, 'grievance-redressal')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
                 >
                   Grievance Redressal
-                </button>
+                </a>
               </li>
               {onOpenAiMetadata && (
                 <li>
@@ -304,38 +343,45 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             © 2026 {LEGAL_CONFIG.brandName}. All rights reserved.
           </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2 sm:gap-6">
-            <button
-              type="button"
+            <a
+              href={LEGAL_PAGE_ROUTES['privacy-policy'].path}
               data-cursor="hover"
-              onClick={() => handleLegalClick('privacy-policy')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              onClick={(e) => handleLegalClick(e, 'privacy-policy')}
+              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
             >
               Privacy Policy
-            </button>
-            <button
-              type="button"
+            </a>
+            <a
+              href={LEGAL_PAGE_ROUTES['terms-of-service'].path}
               data-cursor="hover"
-              onClick={() => handleLegalClick('terms-of-service')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              onClick={(e) => handleLegalClick(e, 'terms-of-service')}
+              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
             >
               Terms of Service
-            </button>
-            <button
-              type="button"
+            </a>
+            <a
+              href={LEGAL_PAGE_ROUTES['data-privacy-rights'].path}
               data-cursor="hover"
-              onClick={() => handleLegalClick('data-privacy-rights')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              onClick={(e) => handleLegalClick(e, 'data-privacy-rights')}
+              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
             >
               Data &amp; Privacy Rights
-            </button>
-            <button
-              type="button"
+            </a>
+            <a
+              href={LEGAL_PAGE_ROUTES['grievance-redressal'].path}
               data-cursor="hover"
-              onClick={() => handleLegalClick('grievance-redressal')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              onClick={(e) => handleLegalClick(e, 'grievance-redressal')}
+              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
             >
               Grievance Redressal
-            </button>
+            </a>
+            <a
+              href="/llms.txt"
+              data-cursor="hover"
+              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+            >
+              llms.txt
+            </a>
             <button
               type="button"
               data-cursor="hover"
@@ -351,3 +397,4 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
     </footer>
   );
 };
+

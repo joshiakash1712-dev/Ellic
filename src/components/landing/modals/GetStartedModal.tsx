@@ -33,14 +33,44 @@ interface GetStartedModalProps {
   onSwitchToSignIn?: () => void;
   onOpenLegalPage?: (slug: LegalPageSlug) => void;
   initialPlanId?: string | null;
+  initialBillingCycle?: 'monthly' | 'annual';
 }
 
-const PLAN_NAMES: Record<string, string> = {
-  trial: '14-Day Free Trial (₹0)',
-  starter: 'Retail Starter (₹749/mo)',
-  growth: 'Supermarket & Growth Pro (₹1,875/mo)',
-  enterprise: 'Wholesaler & Multi-Store (₹3,749/mo)',
+const PLAN_LABELS: Record<
+  string,
+  { name: string; monthlyText: string; annualText: string }
+> = {
+  trial: {
+    name: '14-Day Free Trial',
+    monthlyText: '₹0 for 14 days',
+    annualText: '₹0 for 14 days',
+  },
+  starter: {
+    name: 'Retail Starter',
+    monthlyText: '₹999/mo (billed monthly)',
+    annualText: '₹749/mo (₹8,988 billed annually)',
+  },
+  growth: {
+    name: 'Supermarket & Growth Pro',
+    monthlyText: '₹2,499/mo (billed monthly)',
+    annualText: '₹1,875/mo (₹22,500 billed annually)',
+  },
+  enterprise: {
+    name: 'Wholesaler & Multi-Store',
+    monthlyText: '₹4,999/mo (billed monthly)',
+    annualText: '₹3,749/mo (₹44,988 billed annually)',
+  },
 };
+
+function formatSelectedPlanLabel(
+  planId: string,
+  billingCycle: 'monthly' | 'annual' = 'annual'
+): string | null {
+  const entry = PLAN_LABELS[planId];
+  if (!entry) return null;
+  const rateText = billingCycle === 'monthly' ? entry.monthlyText : entry.annualText;
+  return `${entry.name} — ${rateText}`;
+}
 
 interface CrewMemberInput {
   id: string;
@@ -64,8 +94,14 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
   onSwitchToSignIn,
   onOpenLegalPage,
   initialPlanId,
+  initialBillingCycle = 'annual',
 }) => {
   const { currentUser, loginWithGoogle } = useAuth();
+  const normalizedBillingCycle: 'monthly' | 'annual' =
+    initialBillingCycle === 'monthly' ? 'monthly' : 'annual';
+  const selectedPlanLabel = initialPlanId
+    ? formatSelectedPlanLabel(initialPlanId, normalizedBillingCycle)
+    : null;
 
   // Multi-stage flow: 1: Identity & Account, 2: Business Need & Shop Type, 3: Store & Team Setup
   const [stage, setStage] = useState<1 | 2 | 3>(currentUser ? 2 : 1);
@@ -423,10 +459,20 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
           </div>
 
           {/* Selected Plan Banner */}
-          {initialPlanId && PLAN_NAMES[initialPlanId] && (
-            <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs text-blue-900 dark:text-sky-300">
-              <span className="font-semibold">Plan Selected: <span className="font-bold">{PLAN_NAMES[initialPlanId]}</span></span>
-              <span className="text-[10px] bg-blue-600 text-white font-bold px-2 py-0.5 rounded-md">14-Day Free Trial</span>
+          {selectedPlanLabel && (
+            <div
+              id="get-started-selected-plan-banner"
+              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs text-blue-900 dark:text-sky-300"
+            >
+              <span className="font-semibold">
+                Plan Selected:{' '}
+                <span className="font-bold">
+                  {selectedPlanLabel}
+                </span>
+              </span>
+              <span className="text-[11px] font-semibold text-blue-700 dark:text-sky-300">
+                14-Day Free Trial Onboarding · No upfront charge
+              </span>
             </div>
           )}
 

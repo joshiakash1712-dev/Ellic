@@ -26,6 +26,7 @@ import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { useAuth } from '../../context/AuthContext';
 import { EllixConnectLogo } from '../branding/EllixConnectLogo';
 import { normalizeCanonicalRole } from '../../types';
+import type { KnowledgeSlug } from '../../config/seoContent';
 
 interface LandingHeaderProps {
   onOpenSignIn?: () => void;
@@ -33,6 +34,7 @@ interface LandingHeaderProps {
   onOpenAppPreview?: () => void;
   onOpenGuide?: () => void;
   onOpenContact?: () => void;
+  onOpenKnowledgePage?: (slug: KnowledgeSlug) => void;
   guideProgressStep?: number;
   guideCompleted?: boolean;
 }
@@ -45,6 +47,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   onOpenAppPreview,
   onOpenGuide,
   onOpenContact,
+  onOpenKnowledgePage,
   guideProgressStep,
   guideCompleted,
 }) => {
@@ -380,7 +383,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   </div>
 
                   {/* Dropdown Footer CTA */}
-                  <div className="mt-1 p-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+                  <div className="mt-1 p-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
                     <a
                       href="#product"
                       onClick={(e) => scrollToSection(e, '#product')}
@@ -390,11 +393,17 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                       <span>Live Counter Simulator</span>
                     </a>
                     <a
-                      href="#workflow"
-                      onClick={(e) => scrollToSection(e, '#workflow')}
-                      className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-0.5"
+                      href="/guides/store-management"
+                      onClick={(e) => {
+                        if (onOpenKnowledgePage) {
+                          e.preventDefault();
+                          setActiveDropdown(null);
+                          onOpenKnowledgePage('guides/store-management');
+                        }
+                      }}
+                      className="text-[11px] text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 flex items-center gap-0.5 font-medium"
                     >
-                      <span>Full Flow</span>
+                      <span>Product Guides</span>
                       <ArrowRight className="w-3 h-3" />
                     </a>
                   </div>
@@ -689,10 +698,18 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
 
                     {/* Frequently Asked Questions */}
                     <a
-                      href="#faq"
+                      href="/faq"
                       id="dropdown-item-faq"
                       role="menuitem"
-                      onClick={(e) => scrollToSection(e, '#faq')}
+                      onClick={(e) => {
+                        if (onOpenKnowledgePage) {
+                          e.preventDefault();
+                          setActiveDropdown(null);
+                          onOpenKnowledgePage('faq');
+                        } else {
+                          scrollToSection(e, '#faq');
+                        }
+                      }}
                       className="w-full text-left group flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                     >
                       <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
@@ -1046,8 +1063,16 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                       </button>
                     )}
                     <a
-                      href="#faq"
-                      onClick={(e) => scrollToSection(e, '#faq')}
+                      href="/faq"
+                      onClick={(e) => {
+                        if (onOpenKnowledgePage) {
+                          e.preventDefault();
+                          setMobileMenuOpen(false);
+                          onOpenKnowledgePage('faq');
+                        } else {
+                          scrollToSection(e, '#faq');
+                        }
+                      }}
                       className="block px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
                       Frequently Asked Questions (FAQ)

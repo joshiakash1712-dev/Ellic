@@ -103,16 +103,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const canonicalRole = normalizeCanonicalRole(activeRole);
   const isCrew = canonicalRole === 'crew';
   const isSuperAdmin =
-    authUser?.email?.toLowerCase() === 'ellixorrr@gmail.com' ||
-    authUser?.email?.toLowerCase() === 'joshiakash1712@gmail.com' ||
-    authUser?.email?.toLowerCase() === 'superadmin@ellic.com' ||
     canonicalRole === 'super_admin' ||
     normalizeCanonicalRole(userProfile?.role) === 'super_admin';
   const isPlatformAdmin = isSuperAdmin || canonicalRole === 'ellix_admin' || normalizeCanonicalRole(userProfile?.role) === 'ellix_admin';
   const isWholesaler = canonicalRole === 'wholesaler_admin';
 
   const allowedStores = isCrew
-    ? stores.filter(s => (storeUser?.assignedStoreIds || [activeStore.id]).includes(s.id))
+    ? stores.filter(s => (storeUser?.assignedStoreIds || []).includes(s.id))
     : stores;
 
   const lowStockCount = products.filter(p => p.stock <= p.minThreshold).length;
@@ -308,13 +305,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ) : (
             <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#161D2C] border border-slate-800 shadow-sm shrink-0">
               <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-sky-500 text-white flex items-center justify-center font-bold text-xs shadow-md shrink-0">
-                {activeStore.name?.slice(0, 2).toUpperCase() || 'EM'}
+                {activeStore?.name?.slice(0, 2).toUpperCase() || '--'}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-white truncate">{activeStore.name || 'Main Store'}</div>
+                <div className="text-xs font-bold text-white truncate">{activeStore?.name || 'No Store Assigned'}</div>
                 <div className="text-[10px] text-sky-400 font-semibold truncate flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
-                  <span>{isCrew ? 'Assigned Store' : 'Active Store'} · {activeStore.city || 'India'}</span>
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${activeStore ? 'bg-sky-400' : 'bg-slate-500'}`} />
+                  <span>
+                    {activeStore
+                      ? `${isCrew ? 'Assigned Store' : 'Active Store'} · ${activeStore.city || 'India'}`
+                      : 'No authorized store'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -614,11 +615,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-sky-400 font-extrabold text-xs shrink-0">
-                          {activeStore.name?.slice(0, 2).toUpperCase() || 'EM'}
+                          {activeStore?.name?.slice(0, 2).toUpperCase() || '--'}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-white truncate">{activeStore.name}</div>
-                          <div className="text-[10px] text-slate-400 truncate">{activeStore.city} • {activeRole.replace('_', ' ')}</div>
+                          <div className="text-xs font-bold text-white truncate">{activeStore?.name || 'No Store Assigned'}</div>
+                          <div className="text-[10px] text-slate-400 truncate">
+                            {activeStore ? `${activeStore.city || 'India'} • ${activeRole.replace('_', ' ')}` : activeRole.replace('_', ' ')}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -639,23 +642,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                         {showStorePickerInDrawer && (
                           <div className="mt-2 space-y-1.5 pt-1 border-t border-slate-700/40">
-                            {allowedStores.map(st => (
-                              <button
-                                key={st.id}
-                                onClick={() => {
-                                  setActiveStore(st);
-                                  setShowStorePickerInDrawer(false);
-                                }}
-                                className={`w-full min-h-[48px] text-left px-3 py-2.5 rounded-lg text-[11px] flex items-center justify-between transition-colors ${
-                                  activeStore.id === st.id
-                                    ? 'bg-blue-500/20 text-sky-300 font-bold border border-blue-500/30'
-                                    : 'text-slate-300 hover:bg-slate-700/40'
-                                }`}
-                              >
-                                <span className="truncate">{st.name}</span>
-                                {activeStore.id === st.id && <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />}
-                              </button>
-                            ))}
+                            {allowedStores.length === 0 ? (
+                              <div className="px-3 py-2 text-[11px] text-slate-400">
+                                No authorized stores available.
+                              </div>
+                            ) : (
+                              allowedStores.map(st => (
+                                <button
+                                  key={st.id}
+                                  onClick={() => {
+                                    setActiveStore(st);
+                                    setShowStorePickerInDrawer(false);
+                                  }}
+                                  className={`w-full min-h-[48px] text-left px-3 py-2.5 rounded-lg text-[11px] flex items-center justify-between transition-colors ${
+                                    activeStore?.id === st.id
+                                      ? 'bg-blue-500/20 text-sky-300 font-bold border border-blue-500/30'
+                                      : 'text-slate-300 hover:bg-slate-700/40'
+                                  }`}
+                                >
+                                  <span className="truncate">{st.name}</span>
+                                  {activeStore?.id === st.id && <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />}
+                                </button>
+                              ))
+                            )}
                           </div>
                         )}
                       </div>

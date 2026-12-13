@@ -1,40 +1,57 @@
-# Ellix Connect
+# Ellic
 
-> Business management, without the complexity. Ellix Connect brings billing, inventory, customers, payments, transactions, and business insights into one connected platform for local retailers and small businesses.
+> Business management, without the complexity. Ellic connects POS billing, GST invoice generation, real-time inventory management, customer Khata credit ledgers, multi-tender UPI payments, transaction history, and business reports into one web platform for local retailers and small businesses in India.
 
-## Project Summary
-Ellix Connect is a modern web-based business management platform designed for local retailers, supermarkets, and wholesalers in India (excluding restaurants). It connects counter billing, stock tracking, customer Khata records, payment recording, transaction histories, and business analytics in a unified workspace.
+## Official Website
+- Canonical URL: https://ellico.ai.studio/
+- Support Email: support@ellic.com
 
-## Core Capabilities & Modules
+## Product Overview & Purpose
+Ellic is a web-based business management SaaS built to replace disconnected paper registers, manual Khata notebooks, and fragmented billing sheets with a unified browser workspace that runs on standard laptops, desktops, and tablets.
 
-- **Billing & GST Invoice Generation**: Counter billing with itemized CGST/SGST/IGST tax calculations based on merchant-configured product rates and downloadable/printable invoice templates.
-- **Inventory & Stock Management**: Product catalog management with SKUs, barcodes, stock quantity tracking, low-stock threshold indicators, and supplier restock requests.
-- **Customer Ledger (Khata) & Relationship Management**: Customer profiles, purchase history tracking, outstanding credit balance management, and WhatsApp payment reminder links.
-- **Payments & Multi-Tender Recording**: Recording of Cash, Card, Credit (Khata), and direct merchant-to-bank UPI QR payments using the store's configured UPI ID (VPA).
-- **Transaction History & Day-End Tracking**: Searchable invoice and transaction records with tender filtering and day-end sales summaries.
-- **Business Insights & Sales Analytics**: Revenue summaries, product sales performance, and downloadable CSV/PDF business reports.
+## Target Businesses & Explicit Exclusion
+- Built for: Kirana & grocery stores, supermarkets & mini-marts, apparel & fashion boutiques, electronics & mobile shops, hardware/electrical suppliers, general retail merchants, and B2B wholesalers in India.
+- Excluded: Restaurants, cafés, and dine-in food service / Kitchen Order Ticket (KOT) operations.
 
-## Technical Architecture & Specifications
+## Core Verified Features
+- **POS Billing & GST Invoicing**: Product search, SKU/EAN-13 barcode scanning (USB/Bluetooth and camera modal), keyboard shortcuts (`F1`–`F4`, `F7`–`F10`, `/`, `Ctrl+K`), item/bill discounts, GST/Non-GST invoice toggle with `0%`, `5%`, `12%`, `18%`, `28%` CGST+SGST calculation, 58mm/80mm thermal & A4 printable invoices, and manual WhatsApp invoice share links.
+- **Inventory & Catalog Control**: SKU tracking, barcodes, batch numbers, expiry dates, warehouse locations, purchase/selling/MRP prices, minimum threshold low-stock alerts, CSV export, barcode sticker generation, wholesaler catalog sharing, and restock dispatch.
+- **Customer CRM & Digital Khata**: Customer directory, segment tags, purchase history, loyalty earn/redeem, Khata credit ledger tracking, partial/full credit repayments, and WhatsApp payment reminder links.
+- **Payments & Multi-Tender Recording**: Cash, Card, Credit (Khata), Split tender, Bank Transfer, and local dynamic NPCI UPI QR code generation using the store's configured UPI VPA.
+- **Transactions & Business Analytics**: Date-filtered sales summaries, payment mode & category breakdowns, GSTR-1 tax-slab reports, and one-click CSV/PDF exports.
+- **Role-Based Access & Isolated Live Demo**: Firebase Auth (Google Sign-In, Email/Password, Phone/TOTP MFA), RBAC (`client`, `crew`, `wholesaler_admin`, `customer`, `ellix_admin`, `super_admin`), and a zero-login isolated Demo Mode using sample business data.
 
-- **Client Runtime**: React Single Page Application (Web) built with TypeScript, Vite, and Tailwind CSS.
-- **Persistence Layer**: Browser local storage for offline counter continuity combined with Google Cloud Firestore synchronization.
-- **Authentication**: Google Firebase Authentication (Email/Password and Google Sign-In) with role-based access control.
-- **Tax & Compliance Scope**: Generates GST-formatted invoices and tax summary sheets from merchant inputs; merchants remain responsible for verifying tax rates and official statutory filings.
+## Verified Pricing Tiers (INR)
+- **14-Day Free Trial**: ₹0 for 14 days (1 store, 1 counter terminal, sample & hardware evaluation)
+- **Retail Starter**: ₹999/month monthly (or ₹749/month billed annually at ₹8,988/year — 1 store, 1 counter, owner-operated)
+- **Supermarket & Growth Pro**: ₹2,499/month monthly (or ₹1,875/month billed annually at ₹22,500/year — 1 store, up to 3 registers, Crew RBAC)
+- **Wholesaler & Multi-Store**: ₹4,999/month monthly (or ₹3,749/month billed annually at ₹44,988/year — multi-branch up to 5 stores default; additional stores, counters, user caps, and GST inclusivity/exclusivity confirmed by quote)
 
-## Public Indexable Routes
+## Important Limitations & Scope Transparency
+- **Not a CA or GSP**: Calculates GST breakdowns & exports GSTR-1 summaries from merchant inputs; merchants remain responsible for verifying tax rates and filing statutory returns on the GST portal.
+- **Direct UPI Settlement**: Encodes the store's VPA locally in QR codes; Ellic does not custody funds or auto-verify bank webhooks inside POS.
+- **Manual WhatsApp Links**: Opens `api.whatsapp.com/send` for user-triggered sharing rather than unattended Business Cloud API automation.
+- **Subscription Tax & Additional Charges**: Whether subscription prices are inclusive or exclusive of 18% GST, extra-store/extra-register fees, and custom setup fees require business confirmation before billing.
+- **Certifications**: Does not claim SOC 2, ISO 27001, PCI DSS, or tax-authority certifications.
 
-- **Home**: `https://ellix-connect.ai.studio/`
-- **Security & Data Protection Practices**: `https://ellix-connect.ai.studio/security`
-- **Privacy Policy**: `https://ellix-connect.ai.studio/privacy-policy`
-- **Terms of Service**: `https://ellix-connect.ai.studio/terms-of-service`
-- **Cancellation & Refund Policy**: `https://ellix-connect.ai.studio/cancellation-refund-policy`
-- **Cookie & Local Storage Policy**: `https://ellix-connect.ai.studio/cookie-policy`
-- **Data & Privacy Rights**: `https://ellix-connect.ai.studio/data-privacy-rights`
-- **Grievance Redressal Mechanism**: `https://ellix-connect.ai.studio/grievance-redressal`
-- **Help & Support**: `https://ellix-connect.ai.studio/support`
+## Product Guides, FAQ & Legal Routes
+- [Home](https://ellico.ai.studio/)
+- [Billing & GST POS Guide](https://ellico.ai.studio/features/billing-pos)
+- [Inventory & Stock Management Guide](https://ellico.ai.studio/features/inventory-management)
+- [Customer Khata & CRM Guide](https://ellico.ai.studio/features/customer-khata)
+- [Payments, Transactions & Reports Guide](https://ellico.ai.studio/features/payments-reports)
+- [Store Management Guide & Honest Comparison](https://ellico.ai.studio/guides/store-management)
+- [Frequently Asked Questions (FAQ)](https://ellico.ai.studio/faq)
+- [Security Practices](https://ellico.ai.studio/security)
+- [Privacy Policy](https://ellico.ai.studio/privacy-policy)
+- [Terms of Service](https://ellico.ai.studio/terms-of-service)
+- [Cancellation & Refund Policy](https://ellico.ai.studio/cancellation-refund-policy)
+- [Cookie Policy](https://ellico.ai.studio/cookie-policy)
+- [Data & Privacy Rights](https://ellico.ai.studio/data-privacy-rights)
+- [Grievance Redressal](https://ellico.ai.studio/grievance-redressal)
+- [Help / Support](https://ellico.ai.studio/support)
 
-## Machine-Readable Data Endpoints
-
-- **Live About & Metadata API**: `https://ellix-connect.ai.studio/api/about`
-- **Sitemap**: `https://ellix-connect.ai.studio/sitemap.xml`
-- **Full Reference**: `https://ellix-connect.ai.studio/llms-full.txt`
+## Machine-Readable Endpoints
+- [Full Reference Markdown](https://ellico.ai.studio/llms-full.txt)
+- [Structured About JSON](https://ellico.ai.studio/api/about)
+- [XML Sitemap](https://ellico.ai.studio/sitemap.xml)

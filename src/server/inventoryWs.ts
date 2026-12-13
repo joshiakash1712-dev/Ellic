@@ -380,6 +380,11 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
     wholesalerId?: string;
   } | { ok: false; code: string; message: string }> => {
     const { idToken, requestedParty, storeId } = params;
+    const normalizedStoreId = typeof storeId === 'string' ? storeId.trim() : '';
+
+    if (!normalizedStoreId) {
+      return { ok: false, code: 'BAD_REQUEST', message: 'Store ID is required for live inventory sync.' };
+    }
 
     if (!idToken) {
       if (allowUnauthenticatedLiveForTests) {
@@ -427,9 +432,12 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
             clientId = data.clientId || data.client_id || clientId;
             if (Array.isArray(data.assignedStoreIds)) assignedStoreIds = data.assignedStoreIds;
             wholesalerId = data.wholesalerId || wholesalerId;
+          } else if (rawRole === undefined) {
+            // Fail closed when neither Firestore user record nor verified token claims define a role
+            return { ok: false, code: 'FORBIDDEN', message: 'User authorization profile not found.' };
           }
         } catch {
-          // ignore Firestore lookup issues when ADC isn't configured locally
+          return { ok: false, code: 'AUTH_UNAVAILABLE', message: 'Unable to verify caller authorization profile.' };
         }
       }
 
@@ -437,20 +445,77 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
         return { ok: false, code: 'FORBIDDEN', message: 'Account is disabled or inactive.' };
       }
 
-      const email = decoded.email?.toLowerCase();
-      const role: CanonicalRole =
-        email === 'ellixorrr@gmail.com'
-          ? 'super_admin'
-          : email === 'ellic.admin11@gmail.com'
-          ? 'ellix_admin'
-          : normalizeCanonicalRole(rawRole || 'customer');
+      const role: CanonicalRole = normalizeCanonicalRole(rawRole);
 
       if (role === 'unauthorized' || role === 'ellix_admin') {
         return { ok: false, code: 'FORBIDDEN', message: 'Current role cannot subscribe to store inventory rooms.' };
       }
 
-      if (role === 'crew' && assignedStoreIds.length > 0 && !assignedStoreIds.includes(storeId)) {
-        return { ok: false, code: 'FORBIDDEN', message: `Crew member is not assigned to store ${storeId}.` };
+      const cleanClientId = typeof clientId === 'string' ? clientId.trim() : '';
+      const cleanAssignedStoreIds = assignedStoreIds
+        .map(id => (typeof id === 'string' ? id.trim() : ''))
+        .filter(Boolean);
+
+      // Verify store-scoped access against authoritative server store records
+      if (role === 'client' || role === 'crew') {
+        if (!adminDb) {
+          return {
+            ok: false,
+            code: 'AUTH_UNAVAILABLE',
+            message: 'Store authorization registry unavailable.'
+          };
+        }
+
+        let storeSnap: FirebaseFirestore.DocumentSnapshot;
+        try {
+          storeSnap = await adminDb.collection('stores').doc(normalizedStoreId).get();
+        } catch {
+          return {
+            ok: false,
+            code: 'AUTH_UNAVAILABLE',
+            message: 'Unable to verify store tenant ownership.'
+          };
+        }
+
+        if (!storeSnap.exists) {
+          return {
+            ok: false,
+            code: 'FORBIDDEN',
+            message: `Store ${normalizedStoreId} does not exist or is unauthorized.`
+          };
+        }
+
+        const storeData = storeSnap.data() || {};
+        const storeClientId = typeof (storeData.clientId ?? storeData.client_id) === 'string'
+          ? String(storeData.clientId ?? storeData.client_id).trim()
+          : '';
+
+        if (role === 'client') {
+          if (!cleanClientId || !storeClientId || cleanClientId !== storeClientId) {
+            return {
+              ok: false,
+              code: 'FORBIDDEN',
+              message: `Tenant client mismatch or missing clientId for store ${normalizedStoreId}.`
+            };
+          }
+        }
+
+        if (role === 'crew') {
+          if (!cleanAssignedStoreIds.includes(normalizedStoreId)) {
+            return {
+              ok: false,
+              code: 'FORBIDDEN',
+              message: `Crew member is not assigned to store ${normalizedStoreId}.`
+            };
+          }
+          if (cleanClientId && storeClientId && cleanClientId !== storeClientId) {
+            return {
+              ok: false,
+              code: 'FORBIDDEN',
+              message: `Crew member tenant mismatch for store ${normalizedStoreId}.`
+            };
+          }
+        }
       }
 
       let effectiveParty: WebSocketParty = requestedParty;
@@ -465,8 +530,8 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
         email: decoded.email,
         role,
         party: effectiveParty,
-        clientId,
-        assignedStoreIds,
+        clientId: cleanClientId || undefined,
+        assignedStoreIds: cleanAssignedStoreIds,
         wholesalerId
       };
     } catch {
@@ -1484,7 +1549,18 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
 
       if (msg.type === 'join') {
         const mode: 'demo' | 'live' = msg.mode === 'demo' ? 'demo' : 'live';
-        const storeId = typeof msg.storeId === 'string' && msg.storeId.trim() ? msg.storeId.trim() : 'store-1';
+        const requestedStoreId = typeof msg.storeId === 'string' ? msg.storeId.trim() : '';
+        if (mode === 'live' && !requestedStoreId) {
+          const errMessage = 'Store ID is required for live inventory sync.';
+          sendJson(ws, {
+            type: 'error',
+            code: 'BAD_REQUEST',
+            message: errMessage
+          });
+          ws.close(4000, errMessage);
+          return;
+        }
+        const storeId = requestedStoreId || 'store-1';
         const requestedParty: WebSocketParty = VALID_PARTIES.has(msg.party) ? msg.party : 'retailer';
 
         let authResult: {
@@ -1628,6 +1704,7 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
   return {
     wss,
     rooms,
-    close
+    close,
+    verifyLiveJoinCaller
   };
 }

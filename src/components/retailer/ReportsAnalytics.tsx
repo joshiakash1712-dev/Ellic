@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '../../context/StoreContext';
 import { StockStatusBadge } from '../common/StockStatusBadge';
-import { Skeleton } from '../common/skeletons/SkeletonBase';
+import { ReportsSkeleton } from '../common/skeletons/ReportsSkeleton';
 import {
   BarChart3,
   Download,
@@ -27,8 +27,6 @@ import {
   Wallet,
   QrCode,
   Tag,
-  Store as StoreIcon,
-  Loader2,
   Receipt
 } from 'lucide-react';
 import {
@@ -479,42 +477,11 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
   };
 
   if (isDataLoading) {
-    return (
-      <div className="space-y-6" aria-busy="true" aria-label="Loading Store Reports">
-        {/* Active Store Loading Banner */}
-        <div className="p-3 sm:p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-              <StoreIcon className="w-4 h-4" />
-            </div>
-            <div className="truncate">
-              <div className="font-extrabold text-white flex items-center gap-2 truncate">
-                <span className="truncate">{activeStore?.name || 'Active Store'}</span>
-                <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
-                  Reports Active Outlet
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400 truncate">Loading financial registers, GST reports and sales analytics...</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-mono font-semibold shrink-0">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            <span className="hidden sm:inline">Loading reports...</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map(i => (
-            <Skeleton key={i} className="h-28 w-full rounded-xl" />
-          ))}
-        </div>
-        <Skeleton className="h-80 w-full rounded-xl" />
-      </div>
-    );
+    return <ReportsSkeleton />;
   }
 
   return (
-    <div className="space-y-6">
+    <div key="reports-ready" className="space-y-6 ellix-fade-in">
       
       {/* Top Banner & Multi-Format Export Command Center */}
       <div className="p-5 sm:p-6 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">

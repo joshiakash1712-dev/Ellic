@@ -22,7 +22,7 @@ const SECTION_CASES = [
     expectedHeading: 'How data flows through your store.',
     expectedCount: 6,
     expectedStageTitles: ['Products', 'Customers', 'Billing', 'Payments', 'Inventory', 'Records'],
-    simulatorTitle: 'Workflow Simulator',
+    simulatorTitle: 'Connected Module Preview',
   },
   {
     name: 'CoreCapabilities',
@@ -283,17 +283,14 @@ describe('Public Website Sections — Rendering & Accessibility Smoke Tests', ()
 });
 
 describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Points', () => {
-  it('HeroSection exposes Launch Live Demo on all viewports (320px+ mobile, tablet, desktop) without hidden sm:flex', () => {
+  it('HeroSection keeps primary CTAs accessible across viewports after workspace preview mockup removal', () => {
     const html = renderToStaticMarkup(
       React.createElement(HeroSection, { onLaunchApp: () => {} })
     );
-    expect(html).toContain('id="btn-hero-try-live-console"');
-    expect(html).toContain('Launch Live Demo');
-    expect(html).not.toContain('hidden sm:flex items-center gap-1.5');
-    expect(html).toContain('Ellic POS Workspace');
-    expect(html).toContain('POS Register');
-    expect(html).toContain('Live Stock');
-    expect(html).toContain('Margins &amp; Tax');
+    expect(html).toContain('id="btn-hero-getstarted"');
+    expect(html).toContain('id="btn-hero-seehowitworks"');
+    expect(html).not.toContain('id="btn-hero-try-live-console"');
+    expect(html).not.toContain('Ellic Workspace Preview');
   });
 
   it('ProductPreview displays Illustrative sample data, honest tender indicators, and wired Launch Live Demo action', () => {
@@ -315,7 +312,7 @@ describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Poin
       React.createElement(ConnectedWorkflow, { onLaunchDemo: () => {} })
     );
     expect(html).toContain('Illustrative sample data');
-    expect(html).toContain('Next Automated Action (Sample Flow):');
+    expect(html).toContain('How Real Modules Update:');
     expect(html).toContain('id="btn-workflow-launch-demo-products"');
     expect(html).toContain('Launch Live Demo');
   });
@@ -352,4 +349,77 @@ describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Poin
     expect(storeSource).toContain("if (prop === 'getDatabaseId') return () => 'demo-sandbox';");
   });
 });
+
+describe('Phase 3 Pricing Transparency & Subscription Clarity', () => {
+  it('FinalCTA renders verified monthly/annual pricing rates, capacity ledger, comparison table, business-size guide, and unconfirmed disclosures', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(FinalCTA, {
+        onOpenGetStarted: () => {},
+        onOpenContact: () => {},
+        onOpenLegalPage: () => {},
+        onLaunchDemo: () => {},
+      })
+    );
+
+    // Default annual view + annual total upfront commitments
+    expect(html).toContain('₹749');
+    expect(html).toContain('₹8,988 billed upfront per year');
+    expect(html).toContain('₹1,875');
+    expect(html).toContain('₹22,500 billed upfront per year');
+    expect(html).toContain('₹3,749');
+    expect(html).toContain('₹44,988 billed upfront per year');
+
+    // Structured capacity ledger & explicit limitations
+    expect(html).toContain('Stores');
+    expect(html).toContain('Counters');
+    expect(html).toContain('Users / Roles');
+    expect(html).toContain('Up to 3 Registers');
+    expect(html).toContain('Limit:');
+
+    // Side-by-side comparison table & business-size guide
+    expect(html).toContain('Side-by-Side Plan &amp; Capacity Comparison');
+    expect(html).toContain('Monthly Rate (Month-to-Month)');
+    expect(html).toContain('Annual Rate (Billed Yearly)');
+    expect(html).toContain('How Pricing Applies by Business Size');
+    expect(html).toContain('Individual Retailers');
+    expect(html).toContain('Larger Retail Operations');
+
+    // Honest commercial disclosures & CTAs
+    expect(html).toContain('id="pricing-commercial-disclosures"');
+    expect(html).toContain('GST applicability (18%) pending tax registration confirmation');
+    expect(html).toContain('₹1,499/mo');
+    expect(html).toContain('id="btn-pricing-request-quote"');
+    expect(html).toContain('id="btn-pricing-refund-policy"');
+  });
+
+  it('ContactModal supports prefilled pricing quote context via initialMessage', () => {
+    const quotePrefill = 'Pricing & Quote Request (Wholesaler & Multi-Store — Annual)';
+    const html = renderToStaticMarkup(
+      React.createElement(ContactModal, {
+        isOpen: true,
+        onClose: () => {},
+        initialMessage: quotePrefill,
+      })
+    );
+    expect(html).toContain('Pricing &amp; Quote Request (Wholesaler &amp; Multi-Store — Annual)');
+  });
+
+  it('EllixLandingPage and GetStartedModal propagate selected billingCycle accurately', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const landingSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/landing/EllixLandingPage.tsx'),
+      'utf8'
+    );
+    const getStartedSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/landing/modals/GetStartedModal.tsx'),
+      'utf8'
+    );
+    expect(landingSource).toContain('initialBillingCycle={selectedBillingCycle}');
+    expect(landingSource).toContain('initialMessage={contactInitialMessage}');
+    expect(getStartedSource).toContain("monthlyText: '₹999/mo (billed monthly)'");
+    expect(getStartedSource).toContain("annualText: '₹749/mo (₹8,988 billed annually)'");
+  });
+});
+
 

@@ -30,46 +30,46 @@ const rawTabs = [
     id: 'pos' as const,
     number: '01',
     label: 'Billing POS',
-    badge: 'Sub-0.2s',
+    badge: 'POS Module',
     icon: Receipt,
-    headline: 'Express Optical Checkout',
-    description: 'Instant barcode scanning, dynamic UPI QR code generation, and 1-click thermal printing.',
+    headline: 'Counter Billing & GST Invoicing',
+    description: 'Barcode search & scanner input, line/bill discounts, multi-tender checkout, and printable GST invoices.',
   },
   {
     id: 'inventory' as const,
     number: '02',
     label: 'Inventory',
-    badge: 'Live Sync',
+    badge: 'Stock Control',
     icon: Boxes,
-    headline: 'Real-Time Batch Control',
-    description: 'Automatic stock deductions on every sale with proactive low-stock alerts and expiry monitoring.',
+    headline: 'Real-Time Stock & Batch Control',
+    description: 'Automatic stock deductions on every POS bill with low-stock threshold alerts and expiry date tracking.',
   },
   {
     id: 'khata' as const,
     number: '03',
     label: 'Khata CRM',
-    badge: 'Zero-Paper',
+    badge: 'Digital Khata',
     icon: Users,
-    headline: 'Digital Customer Credit Book',
-    description: 'Enforce safety credit limits and send automated WhatsApp payment reminders with UPI links.',
+    headline: 'Customer Credit & Loyalty Book',
+    description: 'Record customer Khata credit bills in POS, settle repayments in CRM, and inspect customer ledger history.',
   },
   {
     id: 'dashboard' as const,
     number: '04',
     label: 'Dashboard',
-    badge: 'Real-Time',
+    badge: 'Owner View',
     icon: LayoutDashboard,
-    headline: 'Live Store Command',
-    description: 'Monitor daily sales revenue, net profit margins, completed bills, and active registers.',
+    headline: 'Store Command Overview',
+    description: 'Monitor store revenue, completed invoices, pending Khata receivables, and low-stock reorder alerts.',
   },
   {
     id: 'reports' as const,
     number: '05',
     label: 'Reports & GST',
-    badge: '1-Click Export',
+    badge: 'CSV & PDF',
     icon: BarChart3,
-    headline: 'Automated Tax & Z-Reports',
-    description: 'Statutory GSTR-1 sales schedules, gross margin audits, and end-of-day register balancing.',
+    headline: 'GST GSTR-1 & Financial Exports',
+    description: 'Inspect GSTR-1 tax slab splits, payment channel breakdowns, and export CSV or PDF reports.',
   },
 ];
 
@@ -93,9 +93,9 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
   return (
     <UnifiedSpiralShowcase
       sectionId="product"
-      eyebrow="Interactive Console Preview"
+      eyebrow="Product Module Preview"
       heading="Designed for speed at the counter."
-      description="Inspect the real POS, inventory ledger, customer Khata book, owner cockpit, and GST export interface."
+      description="Inspect sample screens for POS, inventory, customer Khata, dashboard, and GST export, then launch the interactive demo."
       items={tabItems}
       activeIndex={activeTabIndex}
       onActiveChange={setActiveTabIndex}
@@ -258,8 +258,8 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                 style={{ backgroundColor: '#070B14', borderColor: 'rgba(56, 189, 248, 0.2)' }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-[#E2E8F0]">Catalog SKUs (1,240 Total)</span>
-                  <span className="text-[#38BDF8] font-semibold text-[11px]">Automatic FIFO decrements</span>
+                  <span className="font-bold text-[#E2E8F0]">Sample Catalog SKUs (Illustrative)</span>
+                  <span className="text-[#38BDF8] font-semibold text-[11px]">Updates on every POS sale</span>
                 </div>
                 <div className="space-y-2 text-xs">
                   <div
@@ -318,29 +318,20 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-[#E2E8F0]">Customer Credit Book (Khata)</span>
-                  <span className="text-[#34D399] font-bold text-[11px]">100% Zero-Paper</span>
+                  <span className="text-[#34D399] font-bold text-[11px]">Ledger &amp; Repayments</span>
                 </div>
                 <div
                   className="p-3 rounded-lg border flex flex-wrap items-center justify-between gap-3 text-xs"
                   style={{ backgroundColor: '#0E1726', borderColor: 'rgba(148, 163, 184, 0.16)' }}
                 >
                   <div>
-                    <div className="font-bold text-white">Rahul Deshmukh</div>
-                    <div className="text-[10px] text-[#94A3B8] font-mono">+91 98XXX XXXXX · Regular Customer</div>
+                    <div className="font-bold text-white">Rahul Deshmukh (Sample)</div>
+                    <div className="text-[10px] text-[#94A3B8] font-mono">+91 98XXX XXXXX · VIP / Corporate</div>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <div className="text-right">
-                      <div className="font-bold text-[#FB7185]">₹420.00 Due</div>
-                      <div className="text-[10px] text-[#94A3B8] font-medium">Limit: ₹5,000</div>
-                    </div>
-                    <div
-                      className="px-2.5 py-1 rounded-md border text-[10px] font-semibold text-[#7DD3FC]"
-                      style={{
-                        backgroundColor: 'rgba(56, 189, 248, 0.1)',
-                        borderColor: 'rgba(56, 189, 248, 0.28)',
-                      }}
-                    >
-                      WhatsApp Reminder Ready
+                      <div className="font-bold text-[#FB7185]">₹1,250.00 Due</div>
+                      <div className="text-[10px] text-[#94A3B8] font-medium">Track &amp; Clear Credit in CRM</div>
                     </div>
                   </div>
                 </div>
@@ -378,8 +369,8 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                 style={{ backgroundColor: '#070B14', borderColor: 'rgba(56, 189, 248, 0.2)' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#E2E8F0]">Statutory Tax & Day-End Summaries</span>
-                  <span className="text-[#38BDF8] font-semibold text-[11px]">GSTR-1 Ready</span>
+                  <span className="font-bold text-[#E2E8F0]">GST &amp; Sales Summaries (Sample)</span>
+                  <span className="text-[#38BDF8] font-semibold text-[11px]">GSTR-1 Slabs</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div
@@ -393,15 +384,15 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                     className="p-2.5 rounded-lg border"
                     style={{ backgroundColor: '#0E1726', borderColor: 'rgba(148, 163, 184, 0.16)' }}
                   >
-                    <div className="text-[#94A3B8] text-[10px]">Shift Z-Report</div>
-                    <div className="text-sm font-bold text-[#34D399] mt-0.5">Balanced</div>
+                    <div className="text-[#94A3B8] text-[10px]">Payment Split</div>
+                    <div className="text-sm font-bold text-[#34D399] mt-0.5">UPI / Cash / Khata</div>
                   </div>
                   <div
                     className="p-2.5 rounded-lg border"
                     style={{ backgroundColor: '#0E1726', borderColor: 'rgba(148, 163, 184, 0.16)' }}
                   >
-                    <div className="text-[#94A3B8] text-[10px]">Portal Export</div>
-                    <div className="text-sm font-bold text-[#38BDF8] mt-0.5">CSV / PDF Ready</div>
+                    <div className="text-[#94A3B8] text-[10px]">Report Exports</div>
+                    <div className="text-sm font-bold text-[#38BDF8] mt-0.5">CSV &amp; PDF Files</div>
                   </div>
                 </div>
               </div>

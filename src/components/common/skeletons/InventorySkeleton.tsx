@@ -1,11 +1,7 @@
 import React from 'react';
 import { Skeleton } from './SkeletonBase';
-import { useStore } from '../../../context/StoreContext';
-import { Store as StoreIcon, Loader2 } from 'lucide-react';
 
 export const InventorySkeleton: React.FC = () => {
-  const { activeStore } = useStore();
-
   return (
     <div
       id="inventory-skeleton-view"
@@ -13,41 +9,21 @@ export const InventorySkeleton: React.FC = () => {
       aria-busy="true"
       aria-label="Loading Inventory Data"
     >
-      {/* Active Store Loading Banner */}
-      <div className="p-3 sm:p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-            <StoreIcon className="w-4 h-4" />
-          </div>
-          <div className="truncate">
-            <div className="font-extrabold text-white flex items-center gap-2 truncate">
-              <span className="truncate">{activeStore?.name || 'Active Store'}</span>
-              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
-                Inventory Active Store
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-400 truncate">Loading product stock, thresholds and suppliers...</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-mono font-semibold shrink-0">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          <span className="hidden sm:inline">Loading inventory...</span>
-        </div>
-      </div>
-      {/* 1. Top Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl glass-panel shadow-xl">
+      {/* 1. Top Header & Controls Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg">
         <div className="space-y-2">
           <div className="flex items-center gap-2.5">
-            <Skeleton variant="rounded" className="w-6 h-6 rounded-lg" />
-            <Skeleton className="h-6 w-56" />
-            <Skeleton className="h-5 w-24 rounded-full" />
+            <Skeleton variant="rounded" className="w-5 h-5 rounded-md" />
+            <Skeleton className="h-6 w-52" />
+            <Skeleton className="h-5 w-24 rounded-lg" />
           </div>
           <Skeleton className="h-3.5 w-72 sm:w-96 max-w-full" />
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Skeleton className="h-10 w-28 rounded-xl" />
-          <Skeleton className="h-10 w-36 rounded-xl" />
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Skeleton className="h-9 w-28 rounded-lg" />
+          <Skeleton className="h-9 w-32 rounded-lg" />
+          <Skeleton className="h-9 w-32 rounded-lg" />
         </div>
       </div>
 

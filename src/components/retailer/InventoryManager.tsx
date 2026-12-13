@@ -294,7 +294,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
   }
 
   return (
-    <div className="space-y-6">
+    <div key="inventory-ready" className="space-y-6 ellix-fade-in">
       
       {/* Header & Controls Bar */}
       <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

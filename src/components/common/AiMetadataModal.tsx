@@ -16,6 +16,11 @@ import {
   Globe
 } from 'lucide-react';
 
+import {
+  CANONICAL_ORIGIN,
+  buildJsonLdForPath,
+} from '../../config/seoContent';
+
 interface AiMetadataModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -33,69 +38,25 @@ export const AiMetadataModal: React.FC<AiMetadataModalProps> = ({ isOpen, onClos
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const schemaJsonString = JSON.stringify(
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Organization",
-          "@id": "https://ellic.ai.studio/#organization",
-          "name": "Ellic",
-          "url": "https://ellic.ai.studio/",
-          "logo": "https://ellic.ai.studio/logo.svg",
-          "image": "https://ellic.ai.studio/og-image.png",
-          "description": "A modern business management platform for local retailers and small businesses."
-        },
-        {
-          "@type": "WebSite",
-          "@id": "https://ellic.ai.studio/#website",
-          "url": "https://ellic.ai.studio/",
-          "name": "Ellic",
-          "description": "Business management, without the complexity. Ellic brings billing, inventory, customers, payments, transactions, and business insights into one connected platform for local retailers and small businesses.",
-          "publisher": {
-            "@id": "https://ellic.ai.studio/#organization"
-          }
-        },
-        {
-          "@type": "SoftwareApplication",
-          "@id": "https://ellic.ai.studio/#software",
-          "name": "Ellic",
-          "url": "https://ellic.ai.studio/",
-          "applicationCategory": "BusinessApplication",
-          "operatingSystem": "Web",
-          "description": "Business management, without the complexity. A modern business management platform for local retailers and small businesses (excluding restaurants) that unifies billing, inventory, customers, payments, transactions, and business insights.",
-          "featureList": [
-            "Billing and GST invoice generation",
-            "Inventory and stock management",
-            "Customer ledger (Khata) and relationship management",
-            "Payments and multi-tender recording",
-            "Transaction history and day-end tracking",
-            "Business insights and sales analytics"
-          ],
-          "publisher": {
-            "@id": "https://ellic.ai.studio/#organization"
-          }
-        }
-      ]
-    },
-    null,
-    2
-  );
+  const schemaJsonString = JSON.stringify(buildJsonLdForPath('/', CANONICAL_ORIGIN), null, 2);
 
   const llmsTxtContent = `# Ellic
 
 > Business management, without the complexity. Ellic brings billing, inventory, customers, payments, transactions, and business insights into one connected platform for local retailers and small businesses.
 
-## Project Summary
-Ellic is a modern web-based business management platform designed for local retailers, supermarkets, and wholesalers in India (excluding restaurants).
+## Official URL
+${CANONICAL_ORIGIN}/
 
-## Core Capabilities & Modules
-- Billing & GST Invoice Generation (Itemized CGST/SGST/IGST breakdowns, printable/downloadable invoices)
-- Inventory & Stock Management (SKUs, barcodes, automatic stock updates, low-stock threshold alerts)
-- Customer Ledger (Khata) & Relationship Management (Customer profiles, credit tracking, WhatsApp reminders)
-- Payments & Multi-Tender Recording (Cash, Card, Khata credit, direct merchant UPI QR codes)
-- Transaction History & Day-End Tracking (Searchable invoices, payment filtering, day-end sales summaries)
-- Business Insights & Sales Analytics (Revenue trends, product performance, CSV/PDF exports)`;
+## Project Summary
+Ellic is a web-based business management platform designed for local retailers, supermarkets, specialty shops, and wholesalers in India (excluding restaurants).
+
+## Core Capabilities & Guides
+- Billing & GST Invoice Generation (${CANONICAL_ORIGIN}/features/billing-pos)
+- Inventory & Stock Management (${CANONICAL_ORIGIN}/features/inventory-management)
+- Customer Ledger (Khata) & CRM (${CANONICAL_ORIGIN}/features/customer-khata)
+- Multi-Tender Payments & Business Reports (${CANONICAL_ORIGIN}/features/payments-reports)
+- Store Management Guide & Honest Comparison (${CANONICAL_ORIGIN}/guides/store-management)
+- Frequently Asked Questions (${CANONICAL_ORIGIN}/faq)`;
 
   return (
     <div
@@ -277,7 +238,7 @@ Ellic is a modern web-based business management platform designed for local reta
                   </div>
                   <div className="pt-2 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                     <span className="font-medium text-slate-500 dark:text-slate-400">Canonical Origin:</span>
-                    <span className="font-mono text-slate-900 dark:text-slate-100">https://ellic.ai.studio/</span>
+                    <span className="font-mono text-slate-900 dark:text-slate-100">https://ellico.ai.studio/</span>
                   </div>
                   <div className="pt-2 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                     <span className="font-medium text-slate-500 dark:text-slate-400">Primary Category:</span>

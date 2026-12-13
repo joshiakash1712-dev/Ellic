@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState, useCallback } from 'react';
 import {
   User as FirebaseUser,
   onAuthStateChanged,
@@ -85,6 +85,8 @@ interface AuthContextType {
   currentUser: FirebaseUser | null;
   userProfile: UserProfile | null;
   loading: boolean;
+  isInitializing: boolean;
+  isAuthReady: boolean;
   isAuthModalOpen: boolean;
   authModalMode: AuthModalMode;
   isSyncHubOpen: boolean;
@@ -128,54 +130,92 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function createSyntheticAdminUser(profile: UserProfile): FirebaseUser {
-  return {
-    uid: profile.uid,
-    email: profile.email || 'ellic.admin11@gmail.com',
-    emailVerified: true,
-    displayName: profile.displayName || 'Ellic Admin',
-    isAnonymous: false,
-    photoURL: profile.photoURL || null,
-    phoneNumber: profile.phoneNumber || null,
-    providerId: 'firebase',
-    tenantId: null,
-    providerData: [
-      {
-        uid: profile.uid,
-        displayName: profile.displayName || 'Ellic Admin',
-        email: profile.email || 'ellic.admin11@gmail.com',
-        phoneNumber: profile.phoneNumber || null,
-        photoURL: profile.photoURL || null,
-        providerId: 'password'
-      }
-    ],
-    metadata: {
-      creationTime: profile.createdAt || new Date().toUTCString(),
-      lastSignInTime: new Date().toUTCString()
-    },
-    refreshToken: '',
-    delete: async () => {},
-    getIdToken: async () => 'admin-token',
-    getIdTokenResult: async () => ({
-      token: 'admin-token',
-      authTime: new Date().toISOString(),
-      issuedAtTime: new Date().toISOString(),
-      expirationTime: new Date(Date.now() + 3600000).toISOString(),
-      signInProvider: 'password',
-      signInSecondFactor: null,
-      claims: {
-        email: profile.email || 'ellic.admin11@gmail.com',
-        email_verified: true,
-        role: 'ellix_admin'
-      }
-    } as any),
-    reload: async () => {},
-    toJSON: () => ({ uid: profile.uid, email: profile.email })
-  } as unknown as FirebaseUser;
+export async function readVerifiedTokenClaims(user: FirebaseUser): Promise<Record<string, any>> {
+  try {
+    if (typeof user.getIdTokenResult === 'function') {
+      const tokenResult = await user.getIdTokenResult();
+      return (tokenResult?.claims || {}) as Record<string, any>;
+    }
+  } catch {
+    // Fail closed when token claims cannot be read
+  }
+  return {};
+}
+
+export function resolveAuthoritativeRole(
+  firestoreData?: Partial<UserProfile> | null,
+  tokenClaims?: Record<string, any> | null
+): ProfileRole {
+  if (firestoreData && isUserStatusInactive(firestoreData)) {
+    return 'unauthorized';
+  }
+  if (firestoreData && firestoreData.role !== undefined) {
+    return normalizeCanonicalRole(firestoreData.role);
+  }
+  if (tokenClaims) {
+    if (tokenClaims.role !== undefined) {
+      return normalizeCanonicalRole(tokenClaims.role);
+    }
+    if (tokenClaims.super_admin === true || tokenClaims.superAdmin === true) {
+      return 'super_admin';
+    }
+    if (tokenClaims.ellix_admin === true || tokenClaims.admin === true) {
+      return 'ellix_admin';
+    }
+  }
+  return 'unauthorized';
+}
+
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+export function applySynchronousThemeTokens(): 'light' | 'dark' {
+  if (typeof document === 'undefined') return 'dark';
+  let resolvedTheme: 'light' | 'dark' = 'dark';
+  try {
+    const saved = typeof window !== 'undefined' ? window.localStorage?.getItem('ellix_theme') : null;
+    if (saved === 'light') {
+      resolvedTheme = 'light';
+    }
+  } catch {
+    resolvedTheme = 'dark';
+  }
+
+  const isLight = resolvedTheme === 'light';
+  const bg = isLight ? '#F1F5F9' : '#070B14';
+  const fg = isLight ? '#0F172A' : '#F8FAFC';
+  const root = document.documentElement;
+  const body = document.body;
+
+  for (const el of [root, body]) {
+    if (!el) continue;
+    if (isLight) {
+      el.classList.remove('dark');
+      el.classList.add('light', 'theme-light');
+    } else {
+      el.classList.add('dark');
+      el.classList.remove('light', 'theme-light');
+    }
+    el.style.backgroundColor = bg;
+    el.style.color = fg;
+  }
+  root.dataset.theme = resolvedTheme;
+  root.style.colorScheme = resolvedTheme;
+  return resolvedTheme;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    applySynchronousThemeTokens();
+  }
+
+  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(() => {
+    try {
+      return auth?.currentUser ?? null;
+    } catch {
+      return null;
+    }
+  });
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -184,6 +224,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isTotpEnrolled, setIsTotpEnrolled] = useState<boolean>(false);
   const [totpSecret, setTotpSecret] = useState<TotpSecret | null>(null);
   const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    applySynchronousThemeTokens();
+    document.documentElement.dataset.authState = loading
+      ? 'initializing'
+      : currentUser
+        ? 'authenticated'
+        : 'unauthenticated';
+  }, [loading, currentUser]);
 
   const checkTotpEnrollment = useCallback((user: FirebaseUser | null): boolean => {
     if (!user) return false;
@@ -204,22 +253,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<UserProfile> => {
     const userDocRef = doc(db, 'users', user.uid);
     const linkedProviders = user.providerData.map(p => p.providerId);
-    
+
     // Check if password provider exists or if synchronized
     const hasPassword = linkedProviders.includes('password');
     const isEmailVerified = user.emailVerified || linkedProviders.includes('google.com');
     const hasPhone = Boolean(user.phoneNumber) || linkedProviders.includes('phone');
 
     try {
-      const snap = await getDoc(userDocRef);
+      const [snap, tokenClaims] = await Promise.all([
+        getDoc(userDocRef),
+        readVerifiedTokenClaims(user)
+      ]);
       const nowIso = new Date().toISOString();
-
-      const userEmail = user.email?.toLowerCase() || '';
-      const isSuperAdminEmail =
-        userEmail === 'ellixorrr@gmail.com' ||
-        userEmail === 'joshiakash1712@gmail.com' ||
-        userEmail === 'superadmin@ellic.com';
-      const isEllixAdminEmail = userEmail === 'ellic.admin11@gmail.com' || userEmail === 'admin@ellic.com';
 
       if (snap.exists()) {
         const existingData = snap.data() as UserProfile;
@@ -230,18 +275,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...existingData,
             uid: user.uid,
             role: 'unauthorized',
+            clientId: undefined,
+            assignedStoreIds: [],
             linkedProviders: mergedProviders
           };
           setUserProfile(inactiveProfile);
           return inactiveProfile;
         }
 
-        // Preserve authoritative role already saved in Firestore; resolve super_admin and ellix_admin emails
-        const resolvedCanonical = isSuperAdminEmail
-          ? 'super_admin'
-          : isEllixAdminEmail
-          ? 'ellix_admin'
-          : normalizeCanonicalRole(existingData.role);
+        // Derive authoritative role strictly from Firestore users/{uid} record or verified token claims
+        const resolvedCanonical = existingData.role !== undefined
+          ? normalizeCanonicalRole(existingData.role)
+          : resolveAuthoritativeRole(undefined, tokenClaims);
+
+        const resolvedClientId =
+          typeof existingData.clientId === 'string' && existingData.clientId.trim()
+            ? existingData.clientId.trim()
+            : typeof (existingData as any).client_id === 'string' && (existingData as any).client_id.trim()
+            ? (existingData as any).client_id.trim()
+            : typeof tokenClaims.clientId === 'string' && tokenClaims.clientId.trim()
+            ? tokenClaims.clientId.trim()
+            : typeof tokenClaims.client_id === 'string' && tokenClaims.client_id.trim()
+            ? tokenClaims.client_id.trim()
+            : undefined;
+
+        const resolvedAssignedStoreIds = Array.isArray(existingData.assignedStoreIds)
+          ? existingData.assignedStoreIds
+          : Array.isArray(tokenClaims.assignedStoreIds)
+          ? tokenClaims.assignedStoreIds
+          : [];
 
         // Only write safe profile metadata fields to Firestore (never mutate role, clientId, assignedStoreIds, or status)
         const safeFirestoreUpdates: Record<string, any> = {
@@ -270,30 +332,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           uid: user.uid,
           email: existingData.email || user.email || '',
           role: resolvedCanonical,
-          clientId: existingData.clientId || (isEllixAdminEmail || isSuperAdminEmail ? 'platform' : resolvedCanonical === 'client' ? 'client-001' : 'customer'),
-          assignedStoreIds: existingData.assignedStoreIds || (resolvedCanonical === 'crew' ? ['store-1'] : []),
+          clientId: resolvedClientId,
+          assignedStoreIds: resolvedAssignedStoreIds,
           status: existingData.status || 'active'
         };
         setUserProfile(updatedProfile);
         return updatedProfile;
       } else {
-        const initialRole: ProfileRole = isSuperAdminEmail
-          ? 'super_admin'
-          : isEllixAdminEmail
-          ? 'ellix_admin'
-          : 'customer';
-        const defaultClientId = (isSuperAdminEmail || isEllixAdminEmail) ? 'platform' : 'customer';
+        // New profile creation: never grant admin or privileged tenant access from email or client-supplied role
+        const claimsRole = resolveAuthoritativeRole(undefined, tokenClaims);
+        const requestedSelfRole = normalizeCanonicalRole(additionalData?.role);
+        const initialRole: ProfileRole =
+          claimsRole !== 'unauthorized'
+            ? claimsRole
+            : requestedSelfRole === 'client'
+            ? 'client'
+            : 'customer';
+        const initialClientId =
+          typeof tokenClaims.clientId === 'string' && tokenClaims.clientId.trim()
+            ? tokenClaims.clientId.trim()
+            : initialRole === 'client'
+            ? `client-${user.uid}`
+            : initialRole === 'customer'
+            ? 'customer'
+            : undefined;
+        const initialAssignedStoreIds = Array.isArray(tokenClaims.assignedStoreIds)
+          ? tokenClaims.assignedStoreIds
+          : [];
+
         const newProfile: UserProfile = {
           uid: user.uid,
           email: user.email || '',
           emailVerified: isEmailVerified,
           phoneNumber: user.phoneNumber || '',
           phoneVerified: hasPhone,
-          displayName: user.displayName || additionalData?.displayName || (isEllixAdminEmail ? 'Ellic Admin' : isSuperAdminEmail ? 'Ellic Super Admin' : (user.email ? user.email.split('@')[0] : 'Customer')),
+          displayName: user.displayName || additionalData?.displayName || (user.email ? user.email.split('@')[0] : 'Customer'),
           photoURL: user.photoURL || '',
           role: initialRole,
-          clientId: defaultClientId,
-          assignedStoreIds: [],
+          ...(initialClientId ? { clientId: initialClientId } : {}),
+          assignedStoreIds: initialAssignedStoreIds,
           status: 'active',
           linkedProviders: linkedProviders.length > 0 ? linkedProviders : ['anonymous'],
           passwordSynchronized: hasPassword,
@@ -309,32 +386,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return newProfile;
       }
     } catch (error: any) {
-      console.warn('[AuthContext] Firestore syncProfile notice:', error?.message || error);
+      console.warn('[AuthContext] Firestore syncProfile failed closed:', error?.message || error);
       if (error?.code === 'permission-denied') {
         handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
       }
-      const userEmail = user.email?.toLowerCase() || '';
-      const isVerifiedRoot = userEmail === 'ellixorrr@gmail.com';
-      const isVerifiedEllix = userEmail === 'ellic.admin11@gmail.com';
-      const requestedCanonical = normalizeCanonicalRole(additionalData?.role);
-      const safeFallbackRole: ProfileRole = isVerifiedRoot
-        ? 'super_admin'
-        : isVerifiedEllix
-        ? 'ellix_admin'
-        : (requestedCanonical === 'crew' || requestedCanonical === 'wholesaler_admin' || requestedCanonical === 'client')
-        ? requestedCanonical
-        : 'customer';
 
-      const fallbackProfile: UserProfile = {
+      // Fail closed: never grant admin, client, or crew privileges when Firestore authorization lookup fails
+      const failClosedProfile: UserProfile = {
         uid: user.uid,
         email: user.email || '',
         emailVerified: user.emailVerified,
         phoneNumber: user.phoneNumber || '',
         phoneVerified: Boolean(user.phoneNumber),
-        displayName: user.displayName || 'Merchant',
+        displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'User'),
         photoURL: user.photoURL || '',
-        role: safeFallbackRole,
-        clientId: `client-${user.uid}`,
+        role: 'unauthorized',
+        clientId: undefined,
         assignedStoreIds: [],
         status: 'active',
         linkedProviders,
@@ -342,10 +409,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
-      setUserProfile(fallbackProfile);
-      return fallbackProfile;
+      setUserProfile(failClosedProfile);
+      return failClosedProfile;
     }
-  }, []);
+  }, [checkTotpEnrollment]);
 
   const refreshUserProfile = useCallback(async () => {
     if (!auth.currentUser) {
@@ -357,81 +424,77 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Listen to Firebase Auth state changes with real-time Firestore profile sync
   useEffect(() => {
+    let isMounted = true;
     let unsubsDoc: (() => void) | null = null;
 
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (unsubsDoc) {
-        unsubsDoc();
-        unsubsDoc = null;
-      }
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      async (user) => {
+        if (!isMounted) return;
 
-      if (user) {
-        setCurrentUser(user);
-        setIsTotpEnrolled(checkTotpEnrollment(user));
-        await syncProfileDoc(user);
-
-        // Real-time synchronization when Admin updates user role or status in Firestore
-        unsubsDoc = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
-          if (docSnap.exists()) {
-            const data = docSnap.data() as UserProfile;
-            const userEmail = (user.email || data.email || '').toLowerCase();
-            const isSuperAdminEmail =
-              userEmail === 'ellixorrr@gmail.com' ||
-              userEmail === 'joshiakash1712@gmail.com' ||
-              userEmail === 'superadmin@ellic.com';
-            const isEllixAdminEmail =
-              userEmail === 'ellic.admin11@gmail.com' ||
-              userEmail === 'admin@ellic.com';
-            const resolvedRole: ProfileRole = isSuperAdminEmail
-              ? 'super_admin'
-              : isEllixAdminEmail
-              ? 'ellix_admin'
-              : normalizeCanonicalRole(data.role);
-
-            setUserProfile(prev => {
-              if (!prev) return { ...data, role: resolvedRole };
-              return {
-                ...prev,
-                ...data,
-                role: resolvedRole
-              };
-            });
-          }
-        }, (err) => {
-          console.warn('[AuthContext] Real-time profile listener notice:', err);
-        });
-      } else {
-        // Check if there is an active persisted admin session
-        try {
-          const savedSession = typeof window !== 'undefined' ? localStorage.getItem('ellix_persisted_admin_session') : null;
-          if (savedSession) {
-            const parsed = JSON.parse(savedSession) as UserProfile;
-            if (parsed && parsed.email?.toLowerCase() === 'ellic.admin11@gmail.com') {
-              const synthetic = createSyntheticAdminUser(parsed);
-              setCurrentUser(synthetic);
-              setUserProfile(parsed);
-              setLoading(false);
-              return;
-            }
-          }
-        } catch {
-          try {
-            localStorage.removeItem('ellix_persisted_admin_session');
-          } catch {
-            // ignore
-          }
+        if (unsubsDoc) {
+          unsubsDoc();
+          unsubsDoc = null;
         }
 
+        if (user) {
+          setCurrentUser(user);
+          setIsTotpEnrolled(checkTotpEnrollment(user));
+          await syncProfileDoc(user);
+          if (!isMounted) return;
+
+          // Real-time synchronization when Admin updates user role or status in Firestore
+          unsubsDoc = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+            if (!isMounted) return;
+            if (docSnap.exists()) {
+              const data = docSnap.data() as UserProfile;
+              const resolvedRole: ProfileRole = isUserStatusInactive(data)
+                ? 'unauthorized'
+                : normalizeCanonicalRole(data.role);
+
+              setUserProfile(prev => {
+                const merged = prev ? { ...prev, ...data } : { ...data };
+                return {
+                  ...merged,
+                  uid: user.uid,
+                  role: resolvedRole,
+                  assignedStoreIds: Array.isArray(data.assignedStoreIds) ? data.assignedStoreIds : []
+                };
+              });
+            } else {
+              setUserProfile(prev => prev ? { ...prev, role: 'unauthorized', clientId: undefined, assignedStoreIds: [] } : null);
+            }
+          }, (err) => {
+            if (!isMounted) return;
+            console.warn('[AuthContext] Real-time profile listener error, failing closed:', err);
+            setUserProfile(prev => prev ? { ...prev, role: 'unauthorized', clientId: undefined, assignedStoreIds: [] } : null);
+          });
+        } else {
+          setCurrentUser(null);
+          setUserProfile(null);
+          setIsTotpEnrolled(false);
+          setTotpSecret(null);
+          setMfaResolver(null);
+        }
+
+        if (isMounted) {
+          setLoading(false);
+        }
+      },
+      (error) => {
+        console.warn('[AuthContext] Auth state initialization error, failing closed:', error);
+        if (!isMounted) return;
         setCurrentUser(null);
         setUserProfile(null);
         setIsTotpEnrolled(false);
         setTotpSecret(null);
         setMfaResolver(null);
+        setLoading(false);
       }
-      setLoading(false);
-    });
+    );
 
     return () => {
+      isMounted = false;
       unsubscribe();
       if (unsubsDoc) unsubsDoc();
     };
@@ -479,80 +542,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // 2. Email & Password Login (with TOTP 2FA intercept and designated Admin handler)
+  // 2. Email & Password Login (with TOTP 2FA intercept — fail closed via Firebase Auth)
   const loginWithEmail = async (email: string, pass: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const isTargetAdmin = cleanEmail === 'ellic.admin11@gmail.com';
-
-    if (isTargetAdmin) {
-      if (pass !== 'Admin@1209') {
-        const err: any = new Error('Invalid email or password. Please verify your credentials.');
-        err.code = 'auth/invalid-credential';
-        throw err;
-      }
-
-      // First attempt standard Firebase Auth sign-in if enabled in project
-      try {
-        const result = await signInWithEmailAndPassword(auth, cleanEmail, pass);
-        await syncProfileDoc(result.user, {
-          passwordSynchronized: true,
-          role: 'ellix_admin'
-        });
-        try {
-          localStorage.removeItem('ellix_persisted_admin_session');
-        } catch {
-          // ignore
-        }
-        closeAuthModal();
-        return;
-      } catch (sdkErr: any) {
-        console.info('[Auth] Standard Firebase email auth not active for admin, using authorized admin session:', sdkErr?.message || sdkErr);
-      }
-
-      // Authorized Platform Admin Profile
-      const adminProfile: UserProfile = {
-        uid: 'admin_ellic_11',
-        name: 'Ellic Admin',
-        email: 'ellic.admin11@gmail.com',
-        emailVerified: true,
-        phoneNumber: '',
-        phoneVerified: false,
-        displayName: 'Ellic Admin',
-        photoURL: '',
-        role: 'ellix_admin',
-        clientId: 'platform',
-        assignedStoreIds: [],
-        status: 'active',
-        linkedProviders: ['password'],
-        passwordSynchronized: true,
-        totpEnrolled: false,
-        twoFactorEnabled: false,
-        twoFactorType: 'none',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-
-      const syntheticUser = createSyntheticAdminUser(adminProfile);
-
-      // Attempt to ensure users/admin_ellic_11 exists in Firestore if writable
-      try {
-        const adminDocRef = doc(db, 'users', adminProfile.uid);
-        await setDoc(adminDocRef, adminProfile, { merge: true });
-      } catch (fsErr) {
-        console.warn('[AuthContext] Admin profile write notice:', fsErr);
-      }
-
-      try {
-        localStorage.setItem('ellix_persisted_admin_session', JSON.stringify(adminProfile));
-      } catch {
-        // ignore
-      }
-      setCurrentUser(syntheticUser);
-      setUserProfile(adminProfile);
-      closeAuthModal();
-      return;
-    }
-
     try {
       const result = await signInWithEmailAndPassword(auth, email.trim(), pass);
       await syncProfileDoc(result.user, {
@@ -987,11 +978,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // 15. Sign Out
   const logout = async () => {
-    try {
-      localStorage.removeItem('ellix_persisted_admin_session');
-    } catch {
-      // ignore
-    }
     await signOut(auth);
     setCurrentUser(null);
     setUserProfile(null);
@@ -1006,6 +992,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentUser,
         userProfile,
         loading,
+        isInitializing: loading,
+        isAuthReady: !loading,
         isAuthModalOpen,
         authModalMode,
         isSyncHubOpen,
@@ -1039,6 +1027,120 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     >
       {children}
     </AuthContext.Provider>
+  );
+};
+
+export interface AuthLoadingScreenProps {
+  label?: string;
+  compact?: boolean;
+}
+
+export const AuthLoadingScreen: React.FC<AuthLoadingScreenProps> = ({
+  label = 'Loading Ellic...',
+  compact = false,
+}) => {
+  if (compact) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="ellix-auth-loading-compact ellix-ssr-skeleton-root w-full space-y-5 p-1 bg-[var(--ellix-bg-level-0,var(--ssr-bg,#070B14))] text-[var(--ellix-text-primary,var(--ssr-text,#F8FAFC))] font-['Plus_Jakarta_Sans',sans-serif]"
+      >
+        <span className="sr-only">{label}</span>
+        <div className="p-5 sm:p-6 rounded-2xl border border-slate-800/80 bg-[#121826]/70 space-y-3">
+          <div className="h-5 w-48 rounded-lg bg-slate-800/80 animate-pulse ellix-ssr-skeleton" />
+          <div className="h-3.5 w-80 max-w-full rounded-lg bg-slate-800/70 animate-pulse" />
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="p-4 rounded-2xl border border-slate-800/80 bg-[#121826]/70 space-y-2.5">
+              <div className="h-3 w-20 rounded bg-slate-800/70 animate-pulse" />
+              <div className="h-7 w-24 rounded-lg bg-slate-800/80 animate-pulse" />
+            </div>
+          ))}
+        </div>
+        <div className="h-64 rounded-2xl border border-slate-800/80 bg-[#121826]/70 animate-pulse" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="ellix-auth-loading ellix-ssr-private ellix-ssr-skeleton w-full min-h-screen flex flex-row overflow-hidden bg-[var(--ellix-bg-level-0,var(--ssr-bg,#070B14))] text-[var(--ellix-text-primary,var(--ssr-text,#F8FAFC))] font-['Plus_Jakarta_Sans',sans-serif] text-left p-0"
+    >
+      <span className="sr-only">{label}</span>
+      {/* Sidebar Shell Skeleton (Desktop) */}
+      <aside className="hidden md:flex w-64 shrink-0 flex-col justify-between border-r border-slate-800/80 bg-[#0B101B] p-4">
+        <div className="space-y-5">
+          <div className="flex items-center gap-2.5 px-1">
+            <span className="ellix-ssr-brand-mark" aria-hidden="true">E</span>
+            <div className="h-4 w-24 rounded-lg bg-slate-800/80 animate-pulse" />
+          </div>
+          <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 space-y-2">
+            <div className="h-3.5 w-28 rounded bg-slate-800/80 animate-pulse" />
+            <div className="h-2.5 w-20 rounded bg-slate-800/60 animate-pulse" />
+          </div>
+          <div className="space-y-2 pt-2">
+            {[1, 2, 3, 4, 5, 6, 7].map((idx) => (
+              <div key={idx} className="h-9 w-full rounded-xl bg-slate-900/70 border border-slate-800/50 animate-pulse" />
+            ))}
+          </div>
+        </div>
+        <div className="h-14 w-full rounded-xl bg-slate-900/70 border border-slate-800/60 animate-pulse" />
+      </aside>
+
+      {/* Main Content Area Skeleton */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Navbar Skeleton */}
+        <header className="h-14 sm:h-[58px] border-b border-slate-800/80 bg-[#0B101B]/90 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="md:hidden w-8 h-8 rounded-lg bg-slate-800/80 animate-pulse" />
+            <div className="h-7 w-36 rounded-xl bg-slate-800/80 animate-pulse" />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-20 rounded-lg bg-slate-800/70 animate-pulse hidden sm:block" />
+            <div className="h-8 w-8 rounded-lg bg-slate-800/70 animate-pulse" />
+            <div className="h-8 w-28 rounded-lg bg-slate-800/80 animate-pulse" />
+          </div>
+        </header>
+
+        {/* Dashboard Section Skeleton */}
+        <div className="flex-1 p-4 sm:p-6 space-y-5 max-w-[1720px] w-full mx-auto">
+          <div className="p-5 sm:p-6 rounded-2xl border border-slate-800/80 bg-[#121826]/70 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <div className="h-6 w-28 rounded-lg bg-slate-800/80 animate-pulse" />
+              <div className="h-6 w-36 rounded-lg bg-slate-800/70 animate-pulse" />
+            </div>
+            <div className="h-8 w-64 max-w-full rounded-xl bg-slate-800/80 animate-pulse" />
+            <div className="h-4 w-96 max-w-full rounded-lg bg-slate-800/60 animate-pulse" />
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {[1, 2, 3, 4].map((idx) => (
+              <div key={idx} className="p-4 rounded-2xl border border-slate-800/80 bg-[#121826]/70 space-y-3">
+                <div className="flex justify-between">
+                  <div className="w-8 h-8 rounded-full bg-slate-800/80 animate-pulse" />
+                  <div className="w-14 h-5 rounded-full bg-slate-800/70 animate-pulse" />
+                </div>
+                <div className="space-y-1.5">
+                  <div className="h-3 w-24 rounded bg-slate-800/70 animate-pulse" />
+                  <div className="h-7 w-28 rounded bg-slate-800/80 animate-pulse" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-8 h-72 rounded-2xl border border-slate-800/80 bg-[#121826]/70 animate-pulse" />
+            <div className="lg:col-span-4 h-72 rounded-2xl border border-slate-800/80 bg-[#121826]/70 animate-pulse" />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

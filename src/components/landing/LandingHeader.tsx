@@ -19,6 +19,7 @@ import {
   Zap,
   HelpCircle,
   PhoneCall,
+  Check,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeToggle } from '../ThemeToggle';
@@ -682,7 +683,10 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                           <div className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <span>12-Step Product Tour</span>
                             {guideCompleted ? (
-                              <span className="text-[10px] text-emerald-600 font-bold">Done ✓</span>
+                              <span className="text-[10px] text-emerald-600 font-bold inline-flex items-center gap-0.5">
+                                <Check className="w-3 h-3" />
+                                <span>Done</span>
+                              </span>
                             ) : guideProgressStep && guideProgressStep > 0 ? (
                               <span className="text-[10px] text-blue-600 font-bold">{guideProgressStep}/12</span>
                             ) : null}
@@ -783,6 +787,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                     <img
                       src={currentUser.photoURL}
                       alt={currentUser.displayName || 'User'}
+                      referrerPolicy="no-referrer"
                       className="w-6 h-6 rounded-lg object-cover"
                     />
                   ) : (

@@ -71,7 +71,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         {/* Header */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
           <div className="flex items-center gap-2">
-            <Scan className="w-5 h-5 text-sky-400 animate-pulse" />
+            <Scan className="w-5 h-5 text-sky-400" />
             <h3 className="text-base font-bold text-white">ZXing / Integrated Barcode Scanner</h3>
           </div>
           <div className="flex items-center gap-2">
@@ -108,8 +108,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           <div className={`w-full max-w-xs h-56 rounded-2xl border-2 relative overflow-hidden flex flex-col items-center justify-center transition-all ${
             flashlight ? 'bg-slate-800/90 border-amber-400/80 shadow-2xl shadow-amber-500/10' : 'bg-slate-900/90 border-sky-500/80 shadow-2xl shadow-blue-500/10'
           }`}>
-            {/* Animated Laser Scan Line */}
-            <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-sky-400 to-transparent animate-bounce top-1/2 -translate-y-1/2 shadow-[0_0_12px_#2563EB]" />
+            {/* Laser Scan Line */}
+            <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-sky-400 to-transparent top-1/2 -translate-y-1/2 shadow-[0_0_12px_#2563EB]" />
             
             {/* Corner Markers */}
             <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-sky-400" />

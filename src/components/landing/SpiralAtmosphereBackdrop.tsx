@@ -1,5 +1,6 @@
 import React, { Component, useEffect, useRef, useState } from 'react';
-import { LaserCollection, Gallery } from '@designcodeio/threeui';
+import { LaserCollection } from '@designcodeio/threeui';
+import { useSafeTheme } from '../../context/ThemeContext';
 
 interface WebGLErrorBoundaryProps {
   fallback: React.ReactNode;
@@ -57,6 +58,8 @@ export interface SpiralAtmosphereBackdropProps {
 export const SpiralAtmosphereBackdrop: React.FC<SpiralAtmosphereBackdropProps> = ({
   liteMode = false,
 }) => {
+  const theme = useSafeTheme();
+  const isDark = theme === 'dark';
   const hostRef = useRef<HTMLDivElement>(null);
   const [inViewport, setInViewport] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -108,15 +111,16 @@ export const SpiralAtmosphereBackdrop: React.FC<SpiralAtmosphereBackdropProps> =
     };
   }, []);
 
-  const renderWebGL = inViewport && canUseWebGL && !prefersReducedMotion && !contextLost;
+  const renderWebGL = isDark && inViewport && canUseWebGL && !prefersReducedMotion && !contextLost;
 
   const fallbackAtmosphere = (
     <div
       aria-hidden="true"
       className="absolute inset-0 pointer-events-none"
       style={{
-        background:
-          'radial-gradient(ellipse 68% 58% at 50% 52%, rgba(37, 99, 235, 0.16) 0%, rgba(14, 23, 38, 0.72) 55%, #070B14 100%)',
+        background: isDark
+          ? 'radial-gradient(ellipse 68% 58% at 50% 52%, rgba(37, 99, 235, 0.16) 0%, rgba(14, 23, 38, 0.72) 55%, #070B14 100%)'
+          : 'radial-gradient(ellipse 68% 58% at 50% 52%, rgba(37, 99, 235, 0.08) 0%, rgba(226, 232, 240, 0.45) 55%, #F8FAFC 100%)',
       }}
     />
   );
@@ -125,22 +129,23 @@ export const SpiralAtmosphereBackdrop: React.FC<SpiralAtmosphereBackdropProps> =
     <div
       ref={hostRef}
       aria-hidden="true"
-      className="shader-frame pointer-events-none select-none overflow-hidden"
+      className={`${isDark ? 'shader-frame' : 'relative'} pointer-events-none select-none overflow-hidden`}
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        backgroundColor: '#070B14',
+        backgroundColor: isDark ? '#070B14' : '#F8FAFC',
         pointerEvents: 'none',
       }}
     >
       {/* Architectural Spatial Micro-Grid */}
       <div
-        className="absolute inset-0 opacity-20 pointer-events-none"
+        className={`absolute inset-0 pointer-events-none ${isDark ? 'opacity-20' : 'opacity-65'}`}
         style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px)',
+          backgroundImage: isDark
+            ? 'linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px)'
+            : 'linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px)',
           backgroundSize: '2.75rem 2.75rem',
           maskImage: 'radial-gradient(ellipse 76% 74% at 50% 54%, #000 45%, transparent 100%)',
           WebkitMaskImage: 'radial-gradient(ellipse 76% 74% at 50% 54%, #000 45%, transparent 100%)',
@@ -149,62 +154,53 @@ export const SpiralAtmosphereBackdrop: React.FC<SpiralAtmosphereBackdropProps> =
 
       {fallbackAtmosphere}
 
+      {!isDark && !liteMode && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[56px] pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(37, 99, 235, 0.08) 42%, rgba(14, 165, 233, 0.18) 50%, rgba(37, 99, 235, 0.08) 58%, transparent 100%)',
+          }}
+        />
+      )}
+
       {renderWebGL && (
         <WebGLErrorBoundary fallback={fallbackAtmosphere}>
-          {/* Cylindrical orbital depth ribbon (Three.js r149 Gallery) */}
-          {!liteMode && (
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{ pointerEvents: 'none', opacity: 0.2 }}
-            >
-              <Gallery
-                speed={0.26}
-                scale={1.15}
-                opacity={0.7}
-                hue={20}
-                saturation={0.5}
-                brightness={0.58}
-                style={{
-                  backgroundColor: 'transparent',
-                  backgroundImage: 'none',
-                  pointerEvents: 'none',
-                }}
-              />
-            </div>
-          )}
-
           {/* Deep vignette scrim safeguarding foreground typography readability */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               pointerEvents: 'none',
               background:
-                'radial-gradient(ellipse 70% 64% at 50% 54%, rgba(7, 11, 20, 0.44) 0%, rgba(7, 11, 20, 0.86) 76%, rgba(7, 11, 20, 0.96) 100%)',
+                'radial-gradient(ellipse 72% 66% at 50% 54%, rgba(7, 11, 20, 0.36) 0%, rgba(7, 11, 20, 0.84) 76%, rgba(7, 11, 20, 0.96) 100%)',
             }}
           />
 
-          {/* Subdued stationary LaserCollection background accent (pointerEvents="none" prevents cursor tilt) */}
-          <div
-            className="absolute inset-0 pointer-events-none overflow-hidden"
-            style={{ pointerEvents: 'none', opacity: 0.34 }}
-          >
-            <LaserCollection
-              variant="atmospheric-blade"
-              speed={0.48}
-              size={0.85}
-              length={1.15}
-              density={0.62}
-              opacity={0.75}
-              hue={54}
-              saturation={0.85}
-              brightness={0.68}
-              style={{
-                pointerEvents: 'none',
-                background: 'transparent',
-                mixBlendMode: 'screen',
-              }}
-            />
-          </div>
+          {/* Single straight centered vertical LaserCollection spine (pointerEvents="none") */}
+          {!liteMode && (
+            <div
+              className="absolute inset-0 pointer-events-none overflow-hidden"
+              style={{ pointerEvents: 'none', opacity: 0.48 }}
+            >
+              <LaserCollection
+                variant="atmospheric-blade"
+                speed={0.42}
+                size={0.78}
+                length={1.25}
+                density={0.45}
+                opacity={0.82}
+                hue={54}
+                saturation={0.85}
+                brightness={0.72}
+                style={{
+                  pointerEvents: 'none',
+                  background: 'transparent',
+                  mixBlendMode: 'screen',
+                }}
+              />
+            </div>
+          )}
         </WebGLErrorBoundary>
       )}
     </div>

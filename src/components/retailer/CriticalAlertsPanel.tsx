@@ -178,9 +178,9 @@ export const CriticalAlertsPanel: React.FC<CriticalAlertsPanelProps> = ({ onNavi
         
         <div className="flex items-start gap-3">
           <div className="p-2.5 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-400 shrink-0 relative mt-0.5">
-            <AlertTriangle className="w-5 h-5 animate-bounce" />
+            <AlertTriangle className="w-5 h-5" />
             {criticalCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 animate-ping" />
+              <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border-2 border-slate-900" />
             )}
           </div>
 
@@ -357,6 +357,11 @@ export const CriticalAlertsPanel: React.FC<CriticalAlertsPanelProps> = ({ onNavi
                         <img
                           src={p.image}
                           alt={p.name}
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%231e293b'/%3E%3Cpath d='M16 19l8-4 8 4v10l-8 4-8-4V19z' stroke='%2364748b' stroke-width='2' fill='none'/%3E%3C/svg%3E";
+                          }}
                           className="w-12 h-12 rounded-xl object-cover border border-slate-800 shrink-0"
                         />
                       ) : (
@@ -385,9 +390,9 @@ export const CriticalAlertsPanel: React.FC<CriticalAlertsPanelProps> = ({ onNavi
 
                     {/* Stock Status Pill */}
                     <div className="text-right shrink-0">
-                      <span className={`text-[11px] font-black px-2.5 py-1 rounded-lg border uppercase inline-flex items-center gap-1 ${
+                      <span className={`text-[11px] font-black px-2.5 py-1 rounded-lg border uppercase inline-flex items-center gap-1 tabular-nums ${
                         isCritical
-                          ? 'bg-red-500/20 text-red-300 border-red-500/40 animate-pulse'
+                          ? 'bg-red-500/20 text-red-300 border-red-500/40'
                           : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                       }`}>
                         <TrendingDown className="w-3 h-3" />
@@ -435,7 +440,7 @@ export const CriticalAlertsPanel: React.FC<CriticalAlertsPanelProps> = ({ onNavi
                         ) : (
                           connectedWholesalers.map(ws => (
                             <option key={ws.id} value={ws.id}>
-                              {ws.name} ({ws.rating}★)
+                              {ws.name} ({ws.rating}/5)
                             </option>
                           ))
                         )}

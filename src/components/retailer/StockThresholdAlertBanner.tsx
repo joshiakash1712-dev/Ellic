@@ -225,7 +225,7 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
       <div
         className={`h-1.5 w-full ${
           outOfStockProducts.length > 0
-            ? 'bg-gradient-to-r from-red-600 via-amber-500 to-red-500 animate-pulse'
+            ? 'bg-gradient-to-r from-red-600 via-amber-500 to-red-500'
             : criticalLowProducts.length > 0
             ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400'
             : totalAlertCount > 0
@@ -244,7 +244,7 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
               totalAlertCount === 0
                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                 : outOfStockProducts.length > 0
-                ? 'bg-red-500/20 text-red-400 border border-red-500/40 shadow-red-950/40 animate-pulse'
+                ? 'bg-red-500/20 text-red-400 border border-red-500/40 shadow-red-950/40'
                 : criticalLowProducts.length > 0
                 ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-amber-950/40'
                 : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/40'
@@ -266,7 +266,7 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
               {/* Status Pills */}
               {outOfStockProducts.length > 0 && (
                 <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 flex items-center gap-1 shadow-sm">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-ping" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                   {outOfStockProducts.length} Out of Stock
                 </span>
               )}
@@ -513,6 +513,11 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
                               <img
                                 src={p.image}
                                 alt={p.name}
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='8' fill='%231e293b'/%3E%3Cpath d='M14 17l8-4 8 4v10l-8 4-8-4V17z' stroke='%2364748b' stroke-width='2' fill='none'/%3E%3C/svg%3E";
+                                }}
                                 className="w-11 h-11 rounded-lg object-cover border border-slate-800 shrink-0"
                               />
                             ) : (
@@ -650,7 +655,7 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
             {/* Footer Summary Strip */}
             <div className="p-3 bg-slate-950/80 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 <span>Live Threshold Sync Engine • Evaluates every POS scan & inward stock entry</span>
               </div>
 

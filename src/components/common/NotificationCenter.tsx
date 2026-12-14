@@ -68,8 +68,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     if (lowStockItems.length > 1) {
       const parsed = lowStockItems.map(item => {
         const cleanedName = item.title
-          .replace(/^🚨\s*CRITICAL Low Stock:\s*/i, '')
-          .replace(/^⚠️\s*Low Stock Warning:\s*/i, '')
+          .replace(/^(?:\u{1F6A8})\s*CRITICAL Low Stock:\s*/iu, '')
+          .replace(/^(?:\u26A0\uFE0F?)\s*Low Stock Warning:\s*/i, '')
           .trim();
         const match = item.message.match(/dropped to (\d+\s*\w*)/i);
         const units = match ? match[1] : 'low units';

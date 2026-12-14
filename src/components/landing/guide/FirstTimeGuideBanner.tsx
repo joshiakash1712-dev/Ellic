@@ -73,18 +73,18 @@ export const FirstTimeGuideBanner: React.FC<FirstTimeGuideBannerProps> = ({
           animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.97 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-4 left-3 right-16 sm:bottom-5 sm:left-6 sm:right-auto z-40 sm:w-96 rounded-2xl bg-[#121826]/95 backdrop-blur-xl border border-sky-500/35 shadow-[0_18px_42px_rgba(0,0,0,0.5),0_0_24px_rgba(56,189,248,0.14)] p-3 sm:p-4 text-white"
+          className="fixed bottom-4 left-3 right-16 sm:bottom-5 sm:left-6 sm:right-auto z-40 sm:w-96 rounded-2xl bg-white/95 dark:bg-[#121826]/95 border border-slate-200 dark:border-sky-500/35 shadow-xl dark:shadow-[0_18px_42px_rgba(0,0,0,0.5),0_0_24px_rgba(56,189,248,0.14)] p-3 sm:p-4 text-slate-900 dark:text-white transition-colors"
         >
           <div className="flex items-start justify-between gap-2 mb-1.5 sm:mb-2">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-mono font-bold uppercase tracking-wider">
-              <BookOpen className="w-3 h-3 text-sky-400" />
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-sky-400/30 text-blue-700 dark:text-sky-300 text-[10px] font-mono font-bold uppercase tracking-wider">
+              <BookOpen className="w-3 h-3 text-blue-600 dark:text-sky-400" />
               <span>{isResuming ? 'CONTINUE YOUR GUIDE' : 'NEW TO ELLIC?'}</span>
             </div>
             <button
               type="button"
               onClick={handleDismiss}
               aria-label="Dismiss guided tour prompt"
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer"
+              className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -92,15 +92,15 @@ export const FirstTimeGuideBanner: React.FC<FirstTimeGuideBannerProps> = ({
 
           {isResuming ? (
             <div className="space-y-1 mb-2.5 sm:mb-3">
-              <div className="text-sm font-bold text-white">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
                 You&apos;re on Step {guideProgressStep} of 12.
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 Pick up right where you left off in the interactive Ellic platform walkthrough.
               </p>
             </div>
           ) : (
-            <p className="text-xs text-slate-200 leading-relaxed mb-2.5 sm:mb-3">
+            <p className="text-xs text-slate-600 dark:text-slate-200 leading-relaxed mb-2.5 sm:mb-3">
               See how the entire platform connects your everyday business operations.
             </p>
           )}
@@ -119,7 +119,7 @@ export const FirstTimeGuideBanner: React.FC<FirstTimeGuideBannerProps> = ({
             <button
               type="button"
               onClick={handleDismiss}
-              className="py-2 px-3 rounded-xl bg-[#161D2C] hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold cursor-pointer transition-colors"
+              className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#161D2C] dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               Explore Alone
             </button>

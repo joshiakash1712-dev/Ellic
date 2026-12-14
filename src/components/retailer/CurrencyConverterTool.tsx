@@ -148,7 +148,7 @@ export const CurrencyConverterTool: React.FC<CurrencyConverterToolProps> = ({
   }, [searchFilter]);
 
   const handleCopyQuotation = () => {
-    const text = `🌐 *INTERNATIONAL WHOLESALE PRICE QUOTATION*
+    const text = `*INTERNATIONAL WHOLESALE PRICE QUOTATION*
 =========================================
 • Base Currency: ${baseCurrInfo.code} (${baseCurrInfo.symbol})
 • Target Currency: ${targetCurrInfo.code} (${targetCurrInfo.symbol} - ${targetCurrInfo.country})
@@ -159,7 +159,7 @@ export const CurrencyConverterTool: React.FC<CurrencyConverterToolProps> = ({
 ${wholesaleDiscountPercent > 0 ? `• Wholesale Discount (${wholesaleDiscountPercent}%): -${formatCurrency(discountAmountBase, baseCurrency, true)}\n` : ''}• Net Payable (${baseCurrency}): ${formatCurrency(netAmountBase, baseCurrency, true)}
 -----------------------------------------
 • Converted Net Total: ${formatCurrency(convertedNet, targetCurrency, true)}
-${includeTax && appliedTaxRate > 0 ? `• ${targetCurrInfo.taxLabel || 'VAT/GST'} (${appliedTaxRate}%): +${formatCurrency(convertedTaxAmount, targetCurrency, true)}\n` : ''}★ FINAL PAYABLE TOTAL: ${formatCurrency(convertedGrandTotal, targetCurrency, true)}
+${includeTax && appliedTaxRate > 0 ? `• ${targetCurrInfo.taxLabel || 'VAT/GST'} (${appliedTaxRate}%): +${formatCurrency(convertedTaxAmount, targetCurrency, true)}\n` : ''}FINAL PAYABLE TOTAL: ${formatCurrency(convertedGrandTotal, targetCurrency, true)}
 =========================================
 Generated via Ellic Global Wholesale Engine
 Rates synced at: ${new Date(ratesState.lastUpdated).toLocaleDateString()} ${new Date(ratesState.lastUpdated).toLocaleTimeString()}`;
@@ -192,7 +192,7 @@ Rates synced at: ${new Date(ratesState.lastUpdated).toLocaleDateString()} ${new 
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-white">Real-Time Currency & FX Wholesale Hub</h3>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 Live Spot FX
               </span>
             </div>
@@ -295,7 +295,7 @@ Rates synced at: ${new Date(ratesState.lastUpdated).toLocaleDateString()} ${new 
                   >
                     {Object.values(SUPPORTED_CURRENCIES).map(curr => (
                       <option key={curr.code} value={curr.code}>
-                        {curr.flag} {curr.code} - {curr.name} ({curr.symbol})
+                        {curr.code} - {curr.name} ({curr.symbol})
                       </option>
                     ))}
                   </select>
@@ -382,7 +382,7 @@ Rates synced at: ${new Date(ratesState.lastUpdated).toLocaleDateString()} ${new 
                   >
                     {Object.values(SUPPORTED_CURRENCIES).map(curr => (
                       <option key={curr.code} value={curr.code}>
-                        {curr.flag} {curr.code} - {curr.name} ({curr.symbol})
+                        {curr.code} - {curr.name} ({curr.symbol})
                       </option>
                     ))}
                   </select>
@@ -626,7 +626,7 @@ Rates synced at: ${new Date(ratesState.lastUpdated).toLocaleDateString()} ${new 
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-base">{curr.flag}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono font-bold text-slate-300 border border-slate-700">{curr.symbol}</span>
                       <span className="text-xs font-bold text-white">{curr.code}</span>
                     </div>
                     {isBase && (

@@ -19,8 +19,8 @@ import { GuideLegalLinkProps, WORKFLOW_SEVEN_NODES } from './guideData';
 import { LegalPageSlug } from '../../../config/legal.config';
 
 const DemoBadge: React.FC<{ label?: string }> = ({ label = 'DEMO · SAMPLE DATA' }) => (
-  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/30 text-sky-300 text-[10px] font-mono font-bold uppercase tracking-wider">
-    <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-sky-300 text-[10px] font-mono font-bold uppercase tracking-wider">
+    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-sky-400" />
     {label}
   </span>
 );
@@ -34,11 +34,11 @@ export const Step07StockRestockDemo: React.FC = () => {
   const stockValue = stage === 'initial' ? 10 : stage === 'sold' ? 9 : 19;
 
   return (
-    <div className="rounded-2xl bg-[#121826] border border-slate-800 p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+    <div className="rounded-2xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <Package className="w-4 h-4 text-sky-400" />
-          <span className="text-xs font-bold text-white">
+          <Package className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+          <span className="text-xs font-bold text-slate-900 dark:text-white">
             Connected Stock & Restocking Demonstration
           </span>
         </div>
@@ -52,13 +52,13 @@ export const Step07StockRestockDemo: React.FC = () => {
           onClick={() => setStage('initial')}
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             stage === 'initial'
-              ? 'bg-blue-500/15 border-blue-500 text-white'
-              : 'bg-[#0A0E1A] border-slate-800 text-slate-300 hover:border-slate-700'
+              ? 'bg-blue-50 dark:bg-blue-500/15 border-blue-500 text-blue-950 dark:text-white'
+              : 'bg-slate-50 dark:bg-[#0A0E1A] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
           }`}
         >
-          <div className="text-[10px] font-mono text-slate-400 uppercase">1. Starting Stock</div>
-          <div className="text-2xl font-black text-white mt-1 tabular-nums">10 units</div>
-          <div className="text-[11px] text-sky-400 mt-1">Ready at counter</div>
+          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">1. Starting Stock</div>
+          <div className="text-2xl font-black text-slate-950 dark:text-white mt-1 tabular-nums">10 units</div>
+          <div className="text-[11px] text-blue-600 dark:text-sky-400 mt-1">Ready at counter</div>
         </button>
 
         <button
@@ -66,20 +66,20 @@ export const Step07StockRestockDemo: React.FC = () => {
           onClick={() => setStage('sold')}
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             stage === 'sold'
-              ? 'bg-amber-500/15 border-amber-500 text-white shadow-[0_0_16px_rgba(245,158,11,0.2)]'
-              : 'bg-[#0A0E1A] border-slate-800 text-slate-300 hover:border-slate-700'
+              ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-500 text-amber-950 dark:text-white shadow-sm dark:shadow-[0_0_16px_rgba(245,158,11,0.2)]'
+              : 'bg-slate-50 dark:bg-[#0A0E1A] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono text-amber-300 uppercase">2. Sale (-1)</span>
-            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">
+            <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300 uppercase">2. Sale (-1)</span>
+            <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[9px] font-bold">
               LOW STOCK
             </span>
           </div>
-          <div className="text-2xl font-black text-amber-300 mt-1 tabular-nums">
+          <div className="text-2xl font-black text-amber-700 dark:text-amber-300 mt-1 tabular-nums">
             10 → 9 units
           </div>
-          <div className="text-[11px] text-slate-300 mt-1">Remaining: 9 (Threshold reached)</div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Remaining: 9 (Threshold reached)</div>
         </button>
 
         <button
@@ -87,26 +87,26 @@ export const Step07StockRestockDemo: React.FC = () => {
           onClick={() => setStage('restocked')}
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             stage === 'restocked'
-              ? 'bg-blue-500/15 border-blue-500 text-white shadow-[0_0_16px_rgba(37,99,235,0.22)]'
-              : 'bg-[#0A0E1A] border-slate-800 text-slate-300 hover:border-slate-700'
+              ? 'bg-blue-50 dark:bg-blue-500/15 border-blue-500 text-blue-950 dark:text-white shadow-sm dark:shadow-[0_0_16px_rgba(37,99,235,0.22)]'
+              : 'bg-slate-50 dark:bg-[#0A0E1A] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono text-sky-300 uppercase">3. Restock (+10)</span>
-            <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-sky-300 text-[9px] font-bold">
+            <span className="text-[10px] font-mono text-blue-700 dark:text-sky-300 uppercase">3. Restock (+10)</span>
+            <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-sky-300 text-[9px] font-bold">
               REPLENISHED
             </span>
           </div>
-          <div className="text-2xl font-black text-sky-400 mt-1 tabular-nums">
+          <div className="text-2xl font-black text-blue-600 dark:text-sky-400 mt-1 tabular-nums">
             9 → 19 units
           </div>
-          <div className="text-[11px] text-slate-300 mt-1">Authorized restock recorded</div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Authorized restock recorded</div>
         </button>
       </div>
 
-      <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-        <div className="text-slate-300">
-          Current Simulated Stock: <strong className="text-white font-mono">{stockValue} units</strong> · A Business Owner or authorized team member can manage stock and supplier restock orders according to their assigned permissions.
+      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div className="text-slate-600 dark:text-slate-300">
+          Current Simulated Stock: <strong className="text-slate-950 dark:text-white font-mono">{stockValue} units</strong> · A Business Owner or authorized team member can manage stock and supplier restock orders according to their assigned permissions.
         </div>
       </div>
     </div>
@@ -158,11 +158,11 @@ export const Step08TeamRolesDemo: React.FC = () => {
   const [selectedRoleIdx, setSelectedRoleIdx] = useState<number>(3);
 
   return (
-    <div className="rounded-2xl bg-[#121826] border border-slate-800 p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+    <div className="rounded-2xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-sky-400" />
-          <span className="text-xs font-bold text-white">
+          <Users className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+          <span className="text-xs font-bold text-slate-900 dark:text-white">
             4-Level Role Hierarchy & Crew Permission Matrix
           </span>
         </div>
@@ -172,7 +172,7 @@ export const Step08TeamRolesDemo: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: 4-Level Role Hierarchy */}
         <div className="lg:col-span-5 space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
             Platform vs. Business Hierarchy
           </div>
           {roles.map((r, idx) => {
@@ -184,35 +184,35 @@ export const Step08TeamRolesDemo: React.FC = () => {
                 onClick={() => setSelectedRoleIdx(idx)}
                 className={`w-full p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-blue-500/15 border-blue-500 text-white shadow-[0_0_16px_rgba(37,99,235,0.18)]'
-                    : 'bg-[#0A0E1A] border-slate-800 text-slate-300 hover:border-slate-700'
+                    ? 'bg-blue-50 dark:bg-blue-500/15 border-blue-500 text-blue-950 dark:text-white shadow-sm dark:shadow-[0_0_16px_rgba(37,99,235,0.18)]'
+                    : 'bg-slate-50 dark:bg-[#0A0E1A] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between text-[10px] font-mono">
-                  <span className="text-sky-400 font-bold">{r.level}</span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                  <span className="text-blue-600 dark:text-sky-400 font-bold">{r.level}</span>
+                  <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-transparent text-slate-600 dark:text-slate-300">
                     {r.scope}
                   </span>
                 </div>
-                <div className="text-xs font-extrabold text-white mt-1">{r.name}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">{r.desc}</div>
+                <div className="text-xs font-extrabold text-slate-950 dark:text-white mt-1">{r.name}</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{r.desc}</div>
               </button>
             );
           })}
         </div>
 
         {/* Right: Crew Interactive Permission Experience */}
-        <div className="lg:col-span-7 p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div className="lg:col-span-7 p-4 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
             <div>
-              <div className="text-xs font-bold text-white">
+              <div className="text-xs font-bold text-slate-900 dark:text-white">
                 Crew Experience: Available vs. Restricted Actions
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
                 Visualizing what a store Crew member can and cannot do
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded bg-blue-500/15 border border-blue-500/30 text-sky-300 text-[10px] font-mono font-bold">
+            <span className="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-sky-300 text-[10px] font-mono font-bold">
               LEVEL 4 · CREW
             </span>
           </div>
@@ -223,23 +223,23 @@ export const Step08TeamRolesDemo: React.FC = () => {
                 key={perm.action}
                 className={`p-2.5 rounded-lg border flex flex-col justify-between ${
                   perm.allowed
-                    ? 'bg-blue-950/20 border-blue-500/35'
-                    : 'bg-rose-950/15 border-rose-500/30'
+                    ? 'bg-blue-50/70 dark:bg-blue-950/20 border-blue-200 dark:border-blue-500/35'
+                    : 'bg-rose-50/70 dark:bg-rose-950/15 border-rose-200 dark:border-rose-500/30'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-[11px] font-bold text-white">{perm.action}</span>
+                  <span className="text-[11px] font-bold text-slate-900 dark:text-white">{perm.action}</span>
                   {perm.allowed ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-400 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
                       <CheckCircle2 className="w-3 h-3" /> Available
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-400 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0">
                       <Lock className="w-3 h-3" /> Restricted
                     </span>
                   )}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-1">{perm.note}</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">{perm.note}</div>
               </div>
             ))}
           </div>
@@ -265,11 +265,11 @@ export const Step09InsightsDemo: React.FC = () => {
   ];
 
   return (
-    <div className="rounded-2xl bg-[#121826] border border-slate-800 p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+    <div className="rounded-2xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-sky-400" />
-          <span className="text-xs font-bold text-white">
+          <BarChart3 className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+          <span className="text-xs font-bold text-slate-900 dark:text-white">
             How Store Activity Becomes Business Insights (Sample Visualization)
           </span>
         </div>
@@ -278,19 +278,19 @@ export const Step09InsightsDemo: React.FC = () => {
 
       {/* Pipeline: Bills + Payments + Inventory + Customers -> BUSINESS DATA -> INSIGHTS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-        <div className="lg:col-span-5 p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-2.5">
+        <div className="lg:col-span-5 p-4 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800 space-y-2.5">
           <div className="grid grid-cols-2 gap-2 text-xs">
             {['Bills', 'Payments', 'Inventory', 'Customers'].map((src) => (
               <div
                 key={src}
-                className="p-2 rounded-lg bg-[#121826] border border-slate-800 text-center font-bold text-slate-200"
+                className="p-2 rounded-lg bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 text-center font-bold text-slate-800 dark:text-slate-200"
               >
                 {src}
               </div>
             ))}
           </div>
-          <div className="text-center text-sky-400 text-xs font-mono">↓</div>
-          <div className="p-2.5 rounded-lg bg-blue-500/15 border border-blue-500/40 text-center text-xs font-extrabold text-sky-300">
+          <div className="text-center text-blue-600 dark:text-sky-400 text-xs font-mono">↓</div>
+          <div className="p-2.5 rounded-lg bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/40 text-center text-xs font-extrabold text-blue-700 dark:text-sky-300">
             BUSINESS DATA → INSIGHTS
           </div>
           <button
@@ -304,42 +304,42 @@ export const Step09InsightsDemo: React.FC = () => {
         </div>
 
         {/* Sample Visualizations */}
-        <div className="lg:col-span-7 p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-3">
+        <div className="lg:col-span-7 p-4 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-white">Sample Sales Trend & Indicators</span>
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="font-bold text-slate-900 dark:text-white">Sample Sales Trend & Indicators</span>
+            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
               Demonstration Data Only
             </span>
           </div>
 
-          <div className="grid grid-cols-6 gap-2 items-end h-24 pt-2 px-2 bg-[#121826] rounded-lg border border-slate-800">
+          <div className="grid grid-cols-6 gap-2 items-end h-24 pt-2 px-2 bg-white dark:bg-[#121826] rounded-lg border border-slate-200 dark:border-slate-800">
             {sampleBars.map((bar) => (
               <div key={bar.day} className="flex flex-col items-center gap-1 h-full justify-end">
-                <div className="w-full h-16 bg-slate-900 rounded-t flex items-end overflow-hidden">
+                <div className="w-full h-16 bg-slate-100 dark:bg-slate-900 rounded-t flex items-end overflow-hidden">
                   <motion.div
                     initial={{ height: 0 }}
                     animate={{ height: `${bar.pct}%` }}
                     transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                    className="w-full bg-gradient-to-t from-blue-600 to-sky-300 rounded-t"
+                    className="w-full bg-gradient-to-t from-blue-600 to-sky-400 dark:from-blue-600 dark:to-sky-300 rounded-t"
                   />
                 </div>
-                <span className="text-[10px] font-mono text-slate-400">{bar.day}</span>
+                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{bar.day}</span>
               </div>
             ))}
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-[11px]">
-            <div className="p-2 rounded-lg bg-[#121826] border border-slate-800">
-              <div className="text-slate-400">Top Product (Demo)</div>
-              <div className="font-bold text-white truncate">Example Product</div>
+            <div className="p-2 rounded-lg bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800">
+              <div className="text-slate-500 dark:text-slate-400">Top Product (Demo)</div>
+              <div className="font-bold text-slate-900 dark:text-white truncate">Example Product</div>
             </div>
-            <div className="p-2 rounded-lg bg-[#121826] border border-slate-800">
-              <div className="text-slate-400">Sample Transactions</div>
-              <div className="font-bold text-sky-400">{18 + activityCount} recorded</div>
+            <div className="p-2 rounded-lg bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800">
+              <div className="text-slate-500 dark:text-slate-400">Sample Transactions</div>
+              <div className="font-bold text-blue-600 dark:text-sky-400">{18 + activityCount} recorded</div>
             </div>
-            <div className="p-2 rounded-lg bg-[#121826] border border-slate-800">
-              <div className="text-slate-400">Inventory Status</div>
-              <div className="font-bold text-white">Connected</div>
+            <div className="p-2 rounded-lg bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800">
+              <div className="text-slate-500 dark:text-slate-400">Inventory Status</div>
+              <div className="font-bold text-slate-900 dark:text-white">Connected</div>
             </div>
           </div>
         </div>
@@ -376,11 +376,11 @@ export const Step10ConnectedWorkflowDemo: React.FC = () => {
   const currentConsequence = transactionConsequences[activeIndex];
 
   return (
-    <div className="rounded-2xl bg-[#121826] border border-blue-500/30 p-4 sm:p-5 space-y-4 shadow-[0_0_30px_rgba(37,99,235,0.1)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+    <div className="rounded-2xl bg-white dark:bg-[#121826] border border-blue-200 dark:border-blue-500/30 p-4 sm:p-5 space-y-4 shadow-sm dark:shadow-[0_0_30px_rgba(37,99,235,0.1)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-sky-400" />
-          <span className="text-xs font-bold text-white">
+          <Sparkles className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+          <span className="text-xs font-bold text-slate-900 dark:text-white">
             One Customer Purchase Moving Through All 07 Connected Stages
           </span>
         </div>
@@ -399,30 +399,30 @@ export const Step10ConnectedWorkflowDemo: React.FC = () => {
               onClick={() => setActiveIndex(idx)}
               className={`relative p-2.5 rounded-xl border text-left transition-all cursor-pointer overflow-hidden ${
                 isCurrent
-                  ? 'bg-blue-500/20 border-sky-400 text-white shadow-[0_0_18px_rgba(37,99,235,0.3)]'
+                  ? 'bg-blue-50 dark:bg-blue-500/20 border-blue-500 dark:border-sky-400 text-blue-950 dark:text-white shadow-sm dark:shadow-[0_0_18px_rgba(37,99,235,0.3)]'
                   : isPassed
-                  ? 'bg-[#0A0E1A] border-blue-500/35 text-slate-200'
-                  : 'bg-[#0A0E1A]/70 border-slate-800 text-slate-400'
+                  ? 'bg-slate-50 dark:bg-[#0A0E1A] border-blue-200 dark:border-blue-500/35 text-slate-800 dark:text-slate-200'
+                  : 'bg-slate-50/70 dark:bg-[#0A0E1A]/70 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
               }`}
             >
               <div className="flex items-center justify-between text-[10px] font-mono font-bold">
-                <span className="text-sky-400">{node.code}</span>
-                {isCurrent && <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />}
+                <span className="text-blue-600 dark:text-sky-400">{node.code}</span>
+                {isCurrent && <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-sky-400" />}
               </div>
-              <div className="text-xs font-extrabold text-white mt-1">{node.label}</div>
-              <div className="text-[10px] text-slate-400 truncate">{node.sub}</div>
+              <div className="text-xs font-extrabold text-slate-900 dark:text-white mt-1">{node.label}</div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{node.sub}</div>
             </button>
           );
         })}
       </div>
 
       {/* Live Consequence Readout */}
-      <div className="p-4 rounded-xl bg-[#0A0E1A] border border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-blue-200 dark:border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-mono font-bold text-sky-400 uppercase">
+          <div className="text-[10px] font-mono font-bold text-blue-600 dark:text-sky-400 uppercase">
             {currentConsequence.step} → {currentConsequence.action}
           </div>
-          <div className="text-sm font-bold text-white mt-0.5">{currentConsequence.detail}</div>
+          <div className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">{currentConsequence.detail}</div>
         </div>
         <button
           type="button"
@@ -459,11 +459,11 @@ export const Step11SecurityPrivacyDemo: React.FC<GuideLegalLinkProps> = ({ onOpe
   ];
 
   return (
-    <div className="rounded-2xl bg-[#121826] border border-slate-800 p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+    <div className="rounded-2xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-sky-400" />
-          <span className="text-xs font-bold text-white">
+          <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+          <span className="text-xs font-bold text-slate-900 dark:text-white">
             Ellic is designed with role-based access and security controls
           </span>
         </div>
@@ -471,19 +471,19 @@ export const Step11SecurityPrivacyDemo: React.FC<GuideLegalLinkProps> = ({ onOpe
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         {pillars.map((p) => (
-          <div key={p.title} className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800">
-            <div className="text-xs font-bold text-white flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+          <div key={p.title} className="p-3 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800">
+            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
               <span>{p.title}</span>
             </div>
-            <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{p.desc}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{p.desc}</p>
           </div>
         ))}
       </div>
 
       {/* Official Policy Links */}
-      <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] text-slate-400">
+      <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">
           Review official platform policies & documentation:
         </span>
         <div className="flex flex-wrap gap-2">
@@ -492,7 +492,7 @@ export const Step11SecurityPrivacyDemo: React.FC<GuideLegalLinkProps> = ({ onOpe
               key={link.slug}
               type="button"
               onClick={() => onOpenLegalPage?.(link.slug)}
-              className="px-2.5 py-1 rounded-lg bg-[#0A0E1A] hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-blue-600 dark:text-sky-400 hover:text-blue-700 dark:hover:text-sky-300 flex items-center gap-1 cursor-pointer transition-colors"
             >
               <span>{link.label}</span>
               <ExternalLink className="w-3 h-3" />
@@ -546,12 +546,12 @@ export const Step12SubscriptionLifecycleDemo: React.FC<GuideLegalLinkProps> = ({
   const [selectedStage, setSelectedStage] = useState<number>(2);
 
   return (
-    <div className="rounded-2xl bg-[#121826] border border-slate-800 p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
-        <span className="text-xs font-bold text-white">
+    <div className="rounded-2xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <span className="text-xs font-bold text-slate-900 dark:text-white">
           Subscription & Account Lifecycle Overview
         </span>
-        <span className="text-[11px] text-slate-400">
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">
           Click any stage to view account status details
         </span>
       </div>
@@ -568,36 +568,36 @@ export const Step12SubscriptionLifecycleDemo: React.FC<GuideLegalLinkProps> = ({
               className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                 isSelected
                   ? isWarn
-                    ? 'bg-amber-500/15 border-amber-500 text-white'
-                    : 'bg-blue-500/15 border-blue-500 text-white'
-                  : 'bg-[#0A0E1A] border-slate-800 text-slate-300 hover:border-slate-700'
+                    ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-500 text-amber-950 dark:text-white'
+                    : 'bg-blue-50 dark:bg-blue-500/15 border-blue-500 text-blue-950 dark:text-white'
+                  : 'bg-slate-50 dark:bg-[#0A0E1A] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
-              <div className="text-[10px] font-mono text-sky-400">{st.status}</div>
-              <div className="text-xs font-bold text-white mt-0.5">{st.title}</div>
+              <div className="text-[10px] font-mono text-blue-600 dark:text-sky-400">{st.status}</div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white mt-0.5">{st.title}</div>
             </button>
           );
         })}
       </div>
 
-      <div className="p-3.5 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-2">
-        <div className="text-xs font-bold text-white">
+      <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800 space-y-2">
+        <div className="text-xs font-bold text-slate-900 dark:text-white">
           {lifecycleStages[selectedStage].title}:{' '}
-          <span className="text-sky-400">{lifecycleStages[selectedStage].status}</span>
+          <span className="text-blue-600 dark:text-sky-400">{lifecycleStages[selectedStage].status}</span>
         </div>
-        <p className="text-xs text-slate-300">{lifecycleStages[selectedStage].detail}</p>
-        <p className="text-[11px] text-slate-400">
+        <p className="text-xs text-slate-600 dark:text-slate-300">{lifecycleStages[selectedStage].detail}</p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
           Clients can manage their subscription. Cancellation and data deletion follow the applicable account and data policies.
         </p>
       </div>
 
-      <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] text-slate-400">Applicable Policies:</span>
+      <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">Applicable Policies:</span>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => onOpenLegalPage?.('terms-of-service')}
-            className="px-2.5 py-1 rounded-lg bg-[#0A0E1A] hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-sky-400 flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-blue-600 dark:text-sky-400 flex items-center gap-1 cursor-pointer"
           >
             <span>Terms of Service</span>
             <ExternalLink className="w-3 h-3" />
@@ -605,7 +605,7 @@ export const Step12SubscriptionLifecycleDemo: React.FC<GuideLegalLinkProps> = ({
           <button
             type="button"
             onClick={() => onOpenLegalPage?.('cancellation-refund-policy')}
-            className="px-2.5 py-1 rounded-lg bg-[#0A0E1A] hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-sky-400 flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-blue-600 dark:text-sky-400 flex items-center gap-1 cursor-pointer"
           >
             <span>Cancellation & Refund Policy</span>
             <ExternalLink className="w-3 h-3" />
@@ -613,7 +613,7 @@ export const Step12SubscriptionLifecycleDemo: React.FC<GuideLegalLinkProps> = ({
           <button
             type="button"
             onClick={() => onOpenLegalPage?.('privacy-policy')}
-            className="px-2.5 py-1 rounded-lg bg-[#0A0E1A] hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-sky-400 flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-blue-600 dark:text-sky-400 flex items-center gap-1 cursor-pointer"
           >
             <span>Privacy Policy</span>
             <ExternalLink className="w-3 h-3" />

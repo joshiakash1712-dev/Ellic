@@ -191,15 +191,15 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
         );
       case 12:
         return (
-          <div className="rounded-2xl bg-[#121826] border border-sky-500/35 p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div className="rounded-2xl bg-white dark:bg-[#121826] border border-blue-200 dark:border-sky-500/35 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-sky-400" />
-                <span className="text-xs font-bold text-white">
+                <Sparkles className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+                <span className="text-xs font-bold text-slate-900 dark:text-white">
                   Choose Your Next Step with Ellic
                 </span>
               </div>
-              <span className="text-[11px] font-mono text-sky-300 bg-sky-500/10 px-2.5 py-0.5 rounded-md border border-sky-500/25">
+              <span className="text-[11px] font-mono text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-sky-500/10 px-2.5 py-0.5 rounded-md border border-blue-200 dark:border-sky-500/25">
                 STEP 12 OF 12 · ACTION HUB
               </span>
             </div>
@@ -229,16 +229,16 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
               <button
                 type="button"
                 onClick={() => handleExploreWebsiteSection('#product')}
-                className="p-3.5 rounded-xl bg-[#0A0E1A] hover:bg-slate-800/90 border border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
               >
-                <div className="text-[10px] font-mono uppercase tracking-wider text-sky-400 font-bold">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-blue-600 dark:text-sky-400 font-bold">
                   Interactive Demo
                 </div>
-                <div className="text-sm font-bold text-white flex items-center justify-between">
+                <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
                   <span>Explore Product Preview</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-sky-400" />
+                  <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Test live Dashboard, POS Billing, Inventory, Customers, and Reports previews.
                 </p>
               </button>
@@ -246,16 +246,16 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
               <button
                 type="button"
                 onClick={() => handleExploreWebsiteSection('#features')}
-                className="p-3.5 rounded-xl bg-[#0A0E1A] hover:bg-slate-800/90 border border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
               >
-                <div className="text-[10px] font-mono uppercase tracking-wider text-sky-400 font-bold">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-blue-600 dark:text-sky-400 font-bold">
                   Capabilities
                 </div>
-                <div className="text-sm font-bold text-white flex items-center justify-between">
+                <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
                   <span>View Features</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-sky-400" />
+                  <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Inspect all core modules across billing, stock, Khata, and business insights.
                 </p>
               </button>
@@ -266,16 +266,16 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                   onClose();
                   onOpenContact?.();
                 }}
-                className="p-3.5 rounded-xl bg-[#0A0E1A] hover:bg-slate-800/90 border border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
               >
-                <div className="text-[10px] font-mono uppercase tracking-wider text-sky-400 font-bold">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-blue-600 dark:text-sky-400 font-bold">
                   Questions & Onboarding
                 </div>
-                <div className="text-sm font-bold text-white flex items-center justify-between">
+                <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
                   <span>Contact Ellic</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-sky-400" />
+                  <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Reach out to our team for store onboarding assistance or questions.
                 </p>
               </button>
@@ -290,16 +290,16 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                     onLaunchDemo();
                   }
                 }}
-                className="p-3.5 rounded-xl bg-[#0A0E1A] hover:bg-slate-800/90 border border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
               >
-                <div className="text-[10px] font-mono uppercase tracking-wider text-sky-400 font-bold">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-blue-600 dark:text-sky-400 font-bold">
                   Existing Account
                 </div>
-                <div className="text-sm font-bold text-white flex items-center justify-between">
+                <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
                   <span>Sign In</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-sky-400" />
+                  <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Already have an Ellic account? Sign in to your business console.
                 </p>
               </button>
@@ -307,16 +307,16 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
               <button
                 type="button"
                 onClick={handleRestartGuide}
-                className="p-3.5 rounded-xl bg-[#0A0E1A] hover:bg-slate-800/90 border border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 text-left transition-all cursor-pointer flex flex-col justify-between gap-2"
               >
-                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
                   Review Again
                 </div>
-                <div className="text-sm font-bold text-white flex items-center justify-between">
+                <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
                   <span>Restart Guide</span>
-                  <RotateCcw className="w-3.5 h-3.5 text-sky-400" />
+                  <RotateCcw className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Start the 12-step interactive walkthrough again from Step 01.
                 </p>
               </button>
@@ -354,7 +354,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-1.5 sm:p-4 md:p-6 bg-[#0A0E1A]/85 backdrop-blur-md overflow-y-auto"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-1.5 sm:p-4 md:p-6 bg-slate-900/50 dark:bg-[#0A0E1A]/85 backdrop-blur-md overflow-y-auto"
           onClick={onClose}
         >
           <motion.div
@@ -363,26 +363,26 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-5xl rounded-2xl bg-[#0A0E1A] border border-slate-800 shadow-[0_24px_60px_rgba(0,0,0,0.65)] text-white flex flex-col max-h-[95dvh] sm:max-h-[92vh] overflow-hidden"
+            className="relative w-full max-w-5xl rounded-2xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800 shadow-2xl dark:shadow-[0_24px_60px_rgba(0,0,0,0.65)] text-slate-900 dark:text-white flex flex-col max-h-[95dvh] sm:max-h-[92vh] overflow-hidden"
           >
             {/* ============================================================== */}
             {/* TOP GUIDE HEADER & PROGRESS BAR (SECTION 22, 23, 26)           */}
             {/* ============================================================== */}
-            <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 bg-[#121826] border-b border-slate-800 flex flex-col gap-2 shrink-0">
+            <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 bg-white dark:bg-[#121826] border-b border-slate-200 dark:border-slate-800 flex flex-col gap-2 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 {/* Brand & Step Counter */}
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0">
-                  <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider shrink-0">
-                    <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-sky-400" />
+                  <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-blue-50 dark:bg-sky-500/15 border border-blue-200 dark:border-sky-500/35 text-blue-700 dark:text-sky-300 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider shrink-0">
+                    <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600 dark:text-sky-400" />
                     <span className="hidden xs:inline">ELLIC </span>
                     <span>GUIDE</span>
                   </span>
 
-                  <span className="text-xs sm:text-sm font-extrabold text-white tabular-nums truncate">
+                  <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tabular-nums truncate">
                     {currentStep === 0
                       ? 'Intro & Overview'
                       : currentStep === 13
-                      ? '12 / 12 · ✓ COMPLETED'
+                      ? '12 / 12 · COMPLETED'
                       : `Step ${String(currentStep).padStart(2, '0')} of 12`}
                   </span>
                 </div>
@@ -395,11 +395,11 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                     aria-expanded={isGuideMapOpen}
                     className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer ${
                       isGuideMapOpen
-                        ? 'bg-blue-600 border-sky-500 text-white'
-                        : 'bg-[#161D2C] hover:bg-slate-800 border-slate-700 text-slate-200'
+                        ? 'bg-blue-600 border-blue-600 dark:border-sky-500 text-white'
+                        : 'bg-slate-100 dark:bg-[#161D2C] hover:bg-slate-200 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    <List className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <List className={`w-3.5 h-3.5 shrink-0 ${isGuideMapOpen ? 'text-white' : 'text-blue-600 dark:text-sky-400'}`} />
                     <span className="hidden xs:inline">{isGuideMapOpen ? 'Hide Map' : 'All Steps'}</span>
                     <span className="xs:hidden">Steps</span>
                   </button>
@@ -408,23 +408,23 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                     type="button"
                     onClick={onClose}
                     aria-label="Close guide"
-                    className="p-1.5 rounded-lg bg-[#161D2C] hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#161D2C] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Connected 12-Dot Progress Track + Linear Fill Bar: ●━━●━━●━━○━━○... */}
+              {/* Connected 12-Dot Progress Track + Linear Fill Bar */}
               <div className="space-y-1.5 pt-0.5">
-                <div className="h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+                <div className="h-1 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                   <motion.div
                     initial={false}
                     animate={{
                       width: `${Math.min(100, Math.max(0, (Math.min(12, currentStep) / 12) * 100))}%`,
                     }}
                     transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                    className="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-sky-200 rounded-full"
+                    className="h-full bg-gradient-to-r from-blue-600 via-blue-500 to-sky-400 dark:from-blue-500 dark:via-sky-400 dark:to-sky-200 rounded-full"
                   />
                 </div>
 
@@ -446,17 +446,17 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                           title={`Step ${ch.code}: ${ch.shortTitle}`}
                           className={`group flex items-center gap-1.5 px-1.5 py-0.5 rounded-md transition-all cursor-pointer shrink-0 ${
                             isCurrent
-                              ? 'bg-sky-500/20 text-sky-300'
-                              : 'hover:bg-slate-800/80 text-slate-400'
+                              ? 'bg-blue-50 dark:bg-sky-500/20 text-blue-700 dark:text-sky-300'
+                              : 'hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           <span
                             className={`w-2.5 h-2.5 rounded-full transition-all ${
                               isCurrent
-                                ? 'bg-sky-400 ring-4 ring-blue-500/25 scale-110'
+                                ? 'bg-blue-600 dark:bg-sky-400 ring-4 ring-blue-500/25 scale-110'
                                 : isCompleted
-                                ? 'bg-sky-500'
-                                : 'bg-slate-700 group-hover:bg-slate-500'
+                                ? 'bg-blue-500 dark:bg-sky-500'
+                                : 'bg-slate-300 dark:bg-slate-700 group-hover:bg-slate-400 dark:group-hover:bg-slate-500'
                             }`}
                           />
                           <span className="text-[10px] font-mono font-bold hidden lg:inline">
@@ -466,7 +466,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                         {ch.stepNumber < 12 && (
                           <div
                             className={`h-0.5 flex-1 min-w-[8px] rounded-full transition-colors ${
-                              currentStep > ch.stepNumber ? 'bg-sky-500/70' : 'bg-slate-800'
+                              currentStep > ch.stepNumber ? 'bg-blue-500/70 dark:bg-sky-500/70' : 'bg-slate-200 dark:bg-slate-800'
                             }`}
                           />
                         )}
@@ -479,55 +479,55 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
               {/* "YOU ARE HERE" Breadcrumb Context (Section 26) */}
               <div
                 aria-label="You Are Here Guide Breadcrumb"
-                className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[11px]"
+                className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/80 dark:border-slate-800/80 text-[11px]"
               >
-                <div className="flex flex-wrap items-center gap-1.5 text-slate-400 font-medium">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] font-mono font-extrabold text-sky-300 uppercase tracking-wider">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                <div className="flex flex-wrap items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 dark:bg-sky-500/15 border border-blue-200 dark:border-sky-500/30 text-[10px] font-mono font-extrabold text-blue-700 dark:text-sky-300 uppercase tracking-wider">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-sky-400" />
                     <span>YOU ARE HERE</span>
                   </span>
 
                   <button
                     type="button"
                     onClick={() => updateStep(0)}
-                    className="text-slate-300 hover:text-sky-300 font-semibold transition-colors cursor-pointer"
+                    className="text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-300 font-semibold transition-colors cursor-pointer"
                   >
                     Guide
                   </button>
 
                   {activeChapter ? (
                     <>
-                      <ChevronRight className="w-3 h-3 text-slate-600" />
+                      <ChevronRight className="w-3 h-3 text-slate-400 dark:text-slate-600" />
                       <button
                         type="button"
                         onClick={() => setIsGuideMapOpen(true)}
-                        className="text-slate-200 hover:text-sky-300 font-semibold transition-colors cursor-pointer"
+                        className="text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-300 font-semibold transition-colors cursor-pointer"
                       >
                         {activeChapter.breadcrumbCategory}
                       </button>
-                      <ChevronRight className="w-3 h-3 text-slate-600" />
-                      <span className="text-sky-300 font-bold">
+                      <ChevronRight className="w-3 h-3 text-slate-400 dark:text-slate-600" />
+                      <span className="text-blue-700 dark:text-sky-300 font-bold">
                         {activeChapter.breadcrumbTopic}
                       </span>
                     </>
                   ) : currentStep === 0 ? (
                     <>
-                      <ChevronRight className="w-3 h-3 text-slate-600" />
-                      <span className="text-sky-300 font-bold">
+                      <ChevronRight className="w-3 h-3 text-slate-400 dark:text-slate-600" />
+                      <span className="text-blue-700 dark:text-sky-300 font-bold">
                         Welcome &amp; Connected Journey Overview
                       </span>
                     </>
                   ) : (
                     <>
-                      <ChevronRight className="w-3 h-3 text-slate-600" />
-                      <span className="text-sky-300 font-bold">
+                      <ChevronRight className="w-3 h-3 text-slate-400 dark:text-slate-600" />
+                      <span className="text-blue-700 dark:text-sky-300 font-bold">
                         Guide Completed (12 / 12)
                       </span>
                     </>
                   )}
                 </div>
 
-                <span className="hidden sm:inline text-[10px] font-mono text-slate-400">
+                <span className="hidden sm:inline text-[10px] font-mono text-slate-500 dark:text-slate-400">
                   Use ← / → keys or buttons below to navigate
                 </span>
               </div>
@@ -543,17 +543,17 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                  className="bg-[#161D2C] border-b border-slate-800 px-4 sm:px-6 py-4 overflow-y-auto max-h-72 shrink-0"
+                  className="bg-slate-100 dark:bg-[#161D2C] border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-4 overflow-y-auto max-h-72 shrink-0"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <div className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                      <Compass className="w-4 h-4 text-sky-400" />
+                    <div className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                      <Compass className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                       <span>Guide Map: Jump to Any Chapter (12 Steps)</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => updateStep(0)}
-                      className="text-xs font-semibold text-sky-400 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
                     >
                       00 · View Introduction & Journey Map
                     </button>
@@ -569,20 +569,20 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                           onClick={() => updateStep(ch.stepNumber)}
                           className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                             isCurrent
-                              ? 'bg-sky-500/20 border-sky-500 text-white'
+                              ? 'bg-blue-50 dark:bg-sky-500/20 border-blue-500 dark:border-sky-500 text-blue-950 dark:text-white'
                               : isDone
-                              ? 'bg-[#121826] border-sky-500/30 text-slate-200 hover:border-blue-500/60'
-                              : 'bg-[#121826] border-slate-800 text-slate-300 hover:border-slate-700'
+                              ? 'bg-white dark:bg-[#121826] border-blue-300 dark:border-sky-500/30 text-slate-800 dark:text-slate-200 hover:border-blue-500/60'
+                              : 'bg-white dark:bg-[#121826] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="text-[10px] font-mono text-sky-400 font-bold">
+                            <div className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold">
                               STEP {ch.code}
                             </div>
                             <div className="text-xs font-bold truncate">{ch.shortTitle}</div>
                           </div>
                           {isDone && (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
                           )}
                         </button>
                       );
@@ -610,22 +610,22 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                     className="space-y-6"
                   >
                     {/* Hero Welcome Card */}
-                    <div className="p-5 sm:p-6 rounded-2xl bg-[#121826] border border-slate-800 space-y-4">
-                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold">
-                        <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                    <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 space-y-4">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-sky-500/15 border border-blue-200 dark:border-sky-500/30 text-blue-700 dark:text-sky-300 text-xs font-bold">
+                        <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                         <span>Interactive Product Walkthrough · 12 Short Chapters</span>
                       </div>
 
                       <div>
-                        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
                           Welcome to Ellic.
                         </h2>
-                        <p className="text-sm sm:text-base text-sky-400 font-semibold mt-1">
+                        <p className="text-sm sm:text-base text-blue-600 dark:text-sky-400 font-semibold mt-1">
                           One connected platform for running your business.
                         </p>
                       </div>
 
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
                         Even if you have never used POS or business-management software before, this guided tour shows how Ellic brings together your everyday operations into one connected workflow:
                       </p>
 
@@ -642,17 +642,17 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                         ].map((pillar) => (
                           <span
                             key={pillar}
-                            className="px-3 py-1.5 rounded-xl bg-[#0A0E1A] border border-sky-500/30 text-xs font-bold text-white flex items-center gap-1.5"
+                            className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-blue-200 dark:border-sky-500/30 text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5"
                           >
-                            <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-sky-400" />
                             {pillar}
                           </span>
                         ))}
                       </div>
 
                       {/* Central Concept Visual Chain */}
-                      <div className="p-4 rounded-xl bg-[#0A0E1A] border border-slate-800">
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2.5">
+                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800">
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
                           The Core Concept
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center">
@@ -664,17 +664,17 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                           ].map((item, idx) => (
                             <div
                               key={item.step}
-                              className="p-3 rounded-xl bg-[#121826] border border-sky-500/25 relative"
+                              className="p-3 rounded-xl bg-white dark:bg-[#121826] border border-blue-200 dark:border-sky-500/25 relative"
                             >
-                              <div className="text-[10px] font-mono font-bold text-sky-400">
+                              <div className="text-[10px] font-mono font-bold text-blue-600 dark:text-sky-400">
                                 {item.step}
                               </div>
-                              <div className="text-xs font-extrabold text-white mt-0.5">
+                              <div className="text-xs font-extrabold text-slate-900 dark:text-white mt-0.5">
                                 {item.title}
                               </div>
-                              <div className="text-[11px] text-slate-400 mt-0.5">{item.sub}</div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{item.sub}</div>
                               {idx < 3 && (
-                                <ArrowRight className="hidden sm:block w-3.5 h-3.5 text-sky-400 absolute -right-2 top-1/2 -translate-y-1/2 z-10" />
+                                <ArrowRight className="hidden sm:block w-3.5 h-3.5 text-blue-600 dark:text-sky-400 absolute -right-2 top-1/2 -translate-y-1/2 z-10" />
                               )}
                             </div>
                           ))}
@@ -683,17 +683,17 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                     </div>
 
                     {/* Section 5: Show the Complete Journey First (01 Product -> 07 Insights) */}
-                    <div className="p-5 rounded-2xl bg-[#121826] border border-slate-800 space-y-4">
+                    <div className="p-5 rounded-2xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                          <div className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400">
                             The Complete Connected Journey
                           </div>
-                          <p className="text-xs text-slate-300 mt-0.5">
+                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                             These aren&apos;t separate tools. They are connected parts of the same business workflow.
                           </p>
                         </div>
-                        <span className="text-[11px] font-mono text-sky-300 bg-sky-500/10 px-2.5 py-1 rounded-lg border border-sky-500/25">
+                        <span className="text-[11px] font-mono text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-sky-500/10 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-sky-500/25">
                           Live Sapphire Data Ripple
                         </span>
                       </div>
@@ -707,20 +707,20 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                               onClick={() => setIntroRippleNode(idx)}
                               className={`p-3 rounded-xl border transition-all cursor-pointer ${
                                 isActive
-                                  ? 'bg-sky-500/20 border-sky-400 shadow-[0_0_18px_rgba(37, 99, 235,0.28)]'
-                                  : 'bg-[#0A0E1A] border-slate-800 hover:border-slate-700'
+                                  ? 'bg-blue-50 dark:bg-sky-500/20 border-blue-500 dark:border-sky-400 shadow-sm dark:shadow-[0_0_18px_rgba(37,99,235,0.28)]'
+                                  : 'bg-slate-50 dark:bg-[#0A0E1A] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                               }`}
                             >
-                              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-sky-400">
+                              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-blue-600 dark:text-sky-400">
                                 <span>{node.code}</span>
                                 {isActive && (
-                                  <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
+                                  <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-sky-400" />
                                 )}
                               </div>
-                              <div className="text-xs font-extrabold text-white mt-1">
+                              <div className="text-xs font-extrabold text-slate-900 dark:text-white mt-1">
                                 {node.label}
                               </div>
-                              <div className="text-[10px] text-slate-400 mt-0.5">{node.sub}</div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{node.sub}</div>
                             </div>
                           );
                         })}
@@ -730,7 +730,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                         <button
                           type="button"
                           onClick={handleSkipGuide}
-                          className="px-4 py-2.5 rounded-xl bg-[#0A0E1A] hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition-colors"
+                          className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#0A0E1A] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer transition-colors"
                         >
                           Skip Guide
                         </button>
@@ -760,14 +760,14 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                     className="space-y-4"
                   >
                     {/* Chapter Header + Website Map Link (Section 27) */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
                       <div>
-                        <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-sky-400 uppercase">
+                        <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-blue-600 dark:text-sky-400 uppercase">
                           <span>STEP {activeChapter.code} OF 12</span>
                           <span>·</span>
                           <span>{activeChapter.breadcrumbCategory}</span>
                         </div>
-                        <h2 className="text-xl sm:text-2xl font-extrabold text-white mt-0.5">
+                        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white mt-0.5">
                           {activeChapter.title}
                         </h2>
                       </div>
@@ -777,7 +777,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                         onClick={() =>
                           handleExploreWebsiteSection(activeChapter.exploreSectionHref)
                         }
-                        className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-sky-500/10 hover:bg-blue-500/20 border border-sky-500/30 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                        className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-sky-500/10 hover:bg-blue-100 dark:hover:bg-blue-500/20 border border-blue-200 dark:border-sky-500/30 text-blue-700 dark:text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
                       >
                         <span>{activeChapter.exploreSectionLabel}</span>
                       </button>
@@ -785,43 +785,43 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
 
                     {/* Section 33: 4 Structured Questions (No Wall of Text) */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-[#121826] border border-slate-800">
-                        <div className="text-[10px] font-mono font-bold uppercase text-sky-400">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800">
+                        <div className="text-[10px] font-mono font-bold uppercase text-blue-600 dark:text-sky-400">
                           1. What is this?
                         </div>
-                        <p className="text-[11px] sm:text-xs text-slate-200 mt-1 leading-relaxed">
+                        <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
                           {activeChapter.whatIsIt}
                         </p>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-[#121826] border border-slate-800">
-                        <div className="text-[10px] font-mono font-bold uppercase text-sky-400">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800">
+                        <div className="text-[10px] font-mono font-bold uppercase text-blue-600 dark:text-sky-400">
                           2. Why does it matter?
                         </div>
-                        <p className="text-[11px] sm:text-xs text-slate-200 mt-1 leading-relaxed">
+                        <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
                           {activeChapter.whyItMatters}
                         </p>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-[#121826] border border-slate-800">
-                        <div className="text-[10px] font-mono font-bold uppercase text-sky-400">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800">
+                        <div className="text-[10px] font-mono font-bold uppercase text-blue-600 dark:text-sky-400">
                           3. How does it work?
                         </div>
-                        <p className="text-[11px] sm:text-xs text-slate-200 mt-1 leading-relaxed">
+                        <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
                           {activeChapter.howItWorks}
                         </p>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-[#121826] border border-slate-800">
-                        <div className="text-[10px] font-mono font-bold uppercase text-sky-400">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800">
+                        <div className="text-[10px] font-mono font-bold uppercase text-blue-600 dark:text-sky-400">
                           4. What happens next?
                         </div>
-                        <p className="text-[11px] sm:text-xs text-slate-200 mt-1 leading-relaxed">
+                        <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
                           {activeChapter.whatHappensNext}
                         </p>
                       </div>
                     </div>
 
                     {/* Section 25: Contextual "Try this ->" Tooltip Cue */}
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/25 text-xs text-sky-300 font-medium">
-                      <span className="px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-extrabold text-[10px] uppercase shrink-0">
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-sky-500/10 border border-blue-200 dark:border-sky-500/25 text-xs text-blue-800 dark:text-sky-300 font-medium">
+                      <span className="px-2 py-0.5 rounded bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-[10px] uppercase shrink-0">
                         Try this →
                       </span>
                       <span>{activeChapter.interactivePrompt}</span>
@@ -831,12 +831,12 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                     {renderStepInteractiveDemo(activeChapter.stepNumber)}
 
                     {/* Section 34: KEY TAKEAWAY Card */}
-                    <div className="p-4 rounded-xl bg-gradient-to-r from-blue-950/50 via-[#121826] to-[#121826] border border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="p-4 rounded-xl bg-gradient-to-r from-blue-50 via-white to-white dark:from-blue-950/50 dark:via-[#121826] dark:to-[#121826] border border-blue-200 dark:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-0.5">
-                        <div className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-sky-400">
+                        <div className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-blue-600 dark:text-sky-400">
                           KEY TAKEAWAY · STEP {activeChapter.code}
                         </div>
-                        <div className="text-xs sm:text-sm font-bold text-white">
+                        <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                           “{activeChapter.keyTakeaway}”
                         </div>
                       </div>
@@ -845,7 +845,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                         onClick={() =>
                           handleExploreWebsiteSection(activeChapter.exploreSectionHref)
                         }
-                        className="text-xs font-bold text-sky-400 hover:text-sky-300 hover:underline shrink-0 cursor-pointer"
+                        className="text-xs font-bold text-blue-600 dark:text-sky-400 hover:text-blue-700 dark:hover:text-sky-300 hover:underline shrink-0 cursor-pointer"
                       >
                         {activeChapter.exploreSectionLabel}
                       </button>
@@ -863,23 +863,23 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                     animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                     exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                     transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                    className="p-5 sm:p-7 rounded-2xl bg-[#121826] border border-sky-500/40 space-y-6 shadow-[0_0_36px_rgba(37, 99, 235,0.14)]"
+                    className="p-5 sm:p-7 rounded-2xl bg-white dark:bg-[#121826] border border-blue-200 dark:border-sky-500/40 space-y-6 shadow-sm dark:shadow-[0_0_36px_rgba(37,99,235,0.14)]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold">
-                        <CheckCircle2 className="w-4 h-4 text-sky-400" />
-                        <span>12 / 12 · ✓ GUIDE COMPLETED</span>
+                      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-sky-500/20 border border-blue-200 dark:border-sky-500/40 text-blue-700 dark:text-sky-300 text-xs font-mono font-bold">
+                        <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+                        <span>12 / 12 · GUIDE COMPLETED</span>
                       </span>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
                         Ellic Onboarding Tour
                       </span>
                     </div>
 
                     <div>
-                      <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                      <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
                         You&apos;re Ready to Explore Ellic.
                       </h2>
-                      <p className="text-sm text-sky-400 font-semibold mt-1">
+                      <p className="text-sm text-blue-600 dark:text-sky-400 font-semibold mt-1">
                         You now understand how Ellic connects everyday business operations.
                       </p>
                     </div>
@@ -889,31 +889,31 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                       {WORKFLOW_SEVEN_NODES.map((node) => (
                         <div
                           key={node.code}
-                          className="p-2.5 rounded-xl bg-[#0A0E1A] border border-sky-500/35 flex items-center justify-between"
+                          className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-blue-200 dark:border-sky-500/35 flex items-center justify-between"
                         >
                           <div>
-                            <div className="text-[10px] font-mono text-sky-400 font-bold">
+                            <div className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold">
                               {node.code}
                             </div>
-                            <div className="text-xs font-bold text-white">{node.label}</div>
+                            <div className="text-xs font-bold text-slate-900 dark:text-white">{node.label}</div>
                           </div>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
                         </div>
                       ))}
                     </div>
 
                     {/* 12 Completed Topics Summary */}
-                    <div className="p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-3">
-                      <div className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0E1A] border border-slate-200 dark:border-slate-800 space-y-3">
+                      <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         You now understand:
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                         {completionTopics.map((topic) => (
                           <div
                             key={topic}
-                            className="flex items-center gap-2 text-xs font-semibold text-white bg-[#121826] px-3 py-2 rounded-lg border border-slate-800"
+                            className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white bg-white dark:bg-[#121826] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
                             <span>{topic}</span>
                           </div>
                         ))}
@@ -926,14 +926,14 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                         <button
                           type="button"
                           onClick={onClose}
-                          className="px-5 py-2.5 rounded-xl bg-[#0A0E1A] hover:bg-slate-800 border border-slate-700 text-xs sm:text-sm font-bold text-white cursor-pointer transition-colors"
+                          className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#0A0E1A] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white cursor-pointer transition-colors"
                         >
                           Explore Ellic
                         </button>
                         <button
                           type="button"
                           onClick={handleRestartGuide}
-                          className="px-4 py-2.5 rounded-xl bg-[#0A0E1A] hover:bg-slate-800 border border-slate-800 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                          className="px-4 py-2.5 rounded-xl bg-white dark:bg-[#0A0E1A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>Restart Guide</span>
@@ -960,13 +960,13 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
             {/* ============================================================== */}
             {/* BOTTOM NAVIGATION CONTROLS (SECTION 22)                        */}
             {/* ============================================================== */}
-            <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 bg-[#121826] border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 bg-white dark:bg-[#121826] border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={handlePrev}
                   disabled={currentStep === 0}
-                  className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#161D2C] hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center gap-1.5 disabled:opacity-40 cursor-pointer transition-colors"
+                  className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#161D2C] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5 disabled:opacity-40 cursor-pointer transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                   <span>Prev</span>
@@ -977,7 +977,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="hidden xs:inline-flex px-2.5 sm:px-3 py-2 rounded-xl bg-transparent hover:bg-slate-800/70 text-xs font-semibold text-slate-400 hover:text-slate-200 cursor-pointer transition-colors"
+                    className="hidden xs:inline-flex px-2.5 sm:px-3 py-2 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/70 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer transition-colors"
                   >
                     Skip Step
                   </button>
@@ -988,7 +988,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                 <button
                   type="button"
                   onClick={handleSkipGuide}
-                  className="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer transition-colors"
+                  className="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer transition-colors"
                 >
                   Skip Guide
                 </button>
@@ -996,9 +996,9 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                 <button
                   type="button"
                   onClick={() => setIsGuideMapOpen((v) => !v)}
-                  className="px-3 py-2 rounded-xl bg-[#161D2C] hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer transition-colors hidden sm:inline-flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#161D2C] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors hidden sm:inline-flex items-center gap-1.5"
                 >
-                  <List className="w-3.5 h-3.5 text-sky-400" />
+                  <List className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                   <span>View All Steps</span>
                 </button>
 

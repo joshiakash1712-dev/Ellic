@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Disc } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useSpiralScroll } from '../../hooks/useSpiralScroll';
+import { useSafeTheme } from '../../context/ThemeContext';
 import { SpiralAtmosphereBackdrop } from './SpiralAtmosphereBackdrop';
 import { SpiralCentralPole } from './SpiralCentralPole';
 import { SpiralDialPanel, SpiralDialItemDef } from './SpiralDialPanel';
@@ -207,7 +208,7 @@ export function computeThreeTickPose(
 export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
   sectionId,
   anchorAliasId,
-  eyebrow,
+  eyebrow: _eyebrow,
   heading,
   description,
   items,
@@ -220,10 +221,14 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
   hideBottomDock: _hideBottomDock = false,
   renderSimulator,
 }: UnifiedSpiralShowcaseProps<T>) {
+  const theme = useSafeTheme();
+  const isDark = theme === 'dark';
   const prefersReducedMotion = useReducedMotion();
   const [viewportWidth, setViewportWidth] = useState<number>(
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
+  const [lockedStageHeight, setLockedStageHeight] = useState<number | null>(null);
+  const settledAssemblyRef = React.useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const updateWidth = () => setViewportWidth(window.innerWidth);
@@ -250,6 +255,25 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
     sectionId,
   });
 
+  useEffect(() => {
+    if (!isWideViewport || !isSettled) return;
+    const el = settledAssemblyRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const measured = Math.ceil(el.getBoundingClientRect().height);
+      if (measured > 0) {
+        setLockedStageHeight((prev) => (prev === measured ? prev : measured));
+      }
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isWideViewport, isSettled, activeIndex]);
+
   const activeItem = items[activeIndex] || items[0];
   const total = items.length;
 
@@ -272,36 +296,41 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
       ref={sectionRef}
       id={sectionId}
       data-work-wheel="true"
-      className="ellic-spiral-section relative py-8 sm:py-10 lg:py-12 scroll-mt-20 border-b border-slate-800/80 overflow-x-clip select-none"
-      style={{ backgroundColor: '#070B14', color: '#F8FAFC' }}
+      className={`ellic-spiral-section relative py-12 sm:py-14 lg:py-16 scroll-mt-20 border-b overflow-x-clip select-none ${
+        isDark ? 'border-slate-800/80' : 'border-slate-200/90'
+      }`}
+      style={{
+        backgroundColor: isDark ? '#070B14' : '#F8FAFC',
+        color: isDark ? '#F8FAFC' : '#0F172A',
+      }}
     >
       {/* Optional alias scroll anchor (non-div element so GSAP :scope > div targets main wrapper) */}
       {anchorAliasId && (
         <span
           id={anchorAliasId}
           aria-hidden="true"
-          className="absolute top-0 left-0 -mt-20 pointer-events-none"
+          className="absolute top-0 left-0 scroll-mt-20 pointer-events-none"
         />
       )}
 
       {/* Primary Content Wrapper — first direct div for GSAP reveal choreography */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Stationary Section Heading & Brief Subtitle (outside the orbiting 3D stage) */}
-        <div className="max-w-3xl mx-auto text-center mb-4 sm:mb-6">
-          {eyebrow && (
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md border border-[#38BDF8]/30 bg-[#0E1726] text-[#7DD3FC] text-[11px] font-mono font-bold uppercase tracking-widest mb-2.5">
-              <span className="w-3 h-[1.5px] bg-[#38BDF8]" />
-              <span>{eyebrow}</span>
-            </div>
-          )}
+        <div className="max-w-3xl mx-auto text-center mb-6 sm:mb-8">
           <h2
-            className="text-xl sm:text-2xl md:text-3xl font-extrabold text-white tracking-tight break-words"
+            className={`text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight break-words ${
+              isDark ? 'text-white' : 'text-slate-950'
+            }`}
             style={{ textWrap: 'balance' }}
           >
             {heading}
           </h2>
           {description && (
-            <p className="mt-2 text-xs sm:text-sm text-[#CBD5E1] max-w-2xl mx-auto leading-relaxed">
+            <p
+              className={`mt-2 text-xs sm:text-sm max-w-2xl mx-auto leading-relaxed ${
+                isDark ? 'text-[#CBD5E1]' : 'text-slate-600'
+              }`}
+            >
               {description}
             </p>
           )}
@@ -311,18 +340,24 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
         <div
           ref={cardRef}
           {...scrollProps}
-          className="outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] rounded-3xl"
+          className={`outline-none focus-visible:ring-2 rounded-3xl ${
+            isDark ? 'focus-visible:ring-[#38BDF8]' : 'focus-visible:ring-blue-600'
+          }`}
         >
           {/* DESKTOP & WIDE TABLET (>= 900px, covers 80%-150% zoom): Unified Two-Panel Synchronized 3-Tick Helix */}
           {isWideViewport ? (
             <div
-              className="relative w-full h-[465px] xl:h-[490px] flex items-center justify-center"
+              className="relative w-full min-h-[465px] xl:min-h-[485px] py-3 sm:py-4 flex items-center justify-center"
               style={{
+                minHeight:
+                  !isSettled && lockedStageHeight
+                    ? `${lockedStageHeight + (viewportWidth >= 640 ? 32 : 24)}px`
+                    : undefined,
                 perspective: isSettled || prefersReducedMotion ? 'none' : '1850px',
                 transformStyle: isSettled || prefersReducedMotion ? 'flat' : 'preserve-3d',
               }}
             >
-              {/* Stationary Central Architectural Cylindrical Pole (fixed behind zIndex-50 active assembly) */}
+              {/* Stationary Central Spine Line (fixed dead-center at 50% aligned with coupler and vertical laser) */}
               <SpiralCentralPole progress={progress} />
 
               {/* Synchronized Paired Two-Panel Assemblies Revolving Around Central Pole */}
@@ -359,6 +394,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                 return (
                   <div
                     key={item.id}
+                    ref={isSettledActive ? settledAssemblyRef : undefined}
                     data-spiral-assembly={idx}
                     data-in-front={pose.inFrontOfPole ? 'true' : 'false'}
                     data-active={idx === activeIndex ? 'true' : 'false'}
@@ -372,8 +408,10 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                     style={
                       isSettledActive
                         ? {
-                            position: 'absolute',
-                            width: 'min(96%, 1060px)',
+                            position: 'relative',
+                            marginLeft: 'auto',
+                            marginRight: 'auto',
+                            width: 'min(96%, 1120px)',
                             transform: 'none',
                             opacity: 1,
                             visibility: 'visible',
@@ -385,7 +423,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                           }
                         : {
                             position: 'absolute',
-                            width: 'min(96%, 1060px)',
+                            width: 'min(96%, 1120px)',
                             transform: `translate3d(${pose.tx.toFixed(1)}px, ${pose.ty.toFixed(1)}px, ${pose.tz.toFixed(1)}px) rotateY(${pose.rotY.toFixed(2)}deg) rotateZ(${pose.rotZ.toFixed(2)}deg) scale(${pose.scale.toFixed(3)})`,
                             opacity: Number(pose.opacity.toFixed(3)),
                             visibility: pose.hidden ? 'hidden' : 'visible',
@@ -397,25 +435,13 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                             pointerEvents: pose.hidden ? 'none' : 'auto',
                           }
                     }
-                    className={`h-[435px] xl:h-[455px] grid grid-cols-12 items-stretch gap-2.5 lg:gap-3.5 rounded-2xl antialiased ${
+                    className={`min-h-[435px] xl:min-h-[455px] grid grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] items-stretch gap-2 lg:gap-3 rounded-2xl antialiased ${
                       !pose.isCenterFocus && !pose.hidden ? 'cursor-pointer' : ''
                     }`}
                   >
-                    {/* Solid Opaque Backing Chassis when dominant in foreground so rear wings never bleed text */}
-                    {pose.opacity > 0.92 && (
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-2xl pointer-events-none"
-                        style={{
-                          backgroundColor: '#070B14',
-                          zIndex: 0,
-                        }}
-                      />
-                    )}
-
                     {/* LEFT WING: Circular Workflow Dial Panel */}
                     <div
-                      className={`relative z-10 col-span-5 h-full ${
+                      className={`relative z-10 h-full min-w-0 ${
                         !isInteractive ? 'pointer-events-none' : ''
                       }`}
                     >
@@ -430,41 +456,62 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                       />
                     </div>
 
-                    {/* CENTRAL HELICAL COUPLER BRIDGE connecting Dial & Simulator around Z=0 Pole */}
+                    {/* CENTRAL HELICAL COUPLER BRIDGE centered at exact 50% axis */}
                     <div
                       aria-hidden="true"
-                      className="relative z-10 col-span-1 flex flex-col items-center justify-center pointer-events-none"
+                      className="relative z-10 flex flex-col items-center justify-center pointer-events-none"
                     >
                       <div
                         className="w-full h-[14px] relative rounded-full flex items-center justify-center border"
-                        style={{
-                          background: pose.isCenterFocus
-                            ? 'linear-gradient(90deg, #0E1726 0%, #1D4ED8 50%, #0E1726 100%)'
-                            : 'linear-gradient(90deg, #09111E 0%, #1E293B 50%, #09111E 100%)',
-                          borderColor: pose.isCenterFocus
-                            ? 'rgba(56, 189, 248, 0.55)'
-                            : 'rgba(148, 163, 184, 0.25)',
-                          boxShadow: pose.isCenterFocus ? '0 0 18px rgba(37, 99, 235, 0.4)' : 'none',
-                        }}
+                        style={
+                          isDark
+                            ? {
+                                background: pose.isCenterFocus
+                                  ? 'linear-gradient(90deg, #0E1726 0%, #1D4ED8 50%, #0E1726 100%)'
+                                  : 'linear-gradient(90deg, #09111E 0%, #1E293B 50%, #09111E 100%)',
+                                borderColor: pose.isCenterFocus
+                                  ? 'rgba(56, 189, 248, 0.55)'
+                                  : 'rgba(148, 163, 184, 0.25)',
+                                boxShadow: pose.isCenterFocus ? '0 0 18px rgba(37, 99, 235, 0.4)' : 'none',
+                              }
+                            : {
+                                background: pose.isCenterFocus
+                                  ? 'linear-gradient(90deg, #FFFFFF 0%, #DBEAFE 50%, #FFFFFF 100%)'
+                                  : 'linear-gradient(90deg, #F8FAFC 0%, #E2E8F0 50%, #F8FAFC 100%)',
+                                borderColor: pose.isCenterFocus ? '#60A5FA' : '#CBD5E1',
+                                boxShadow: pose.isCenterFocus ? '0 4px 14px rgba(37, 99, 235, 0.18)' : 'none',
+                              }
+                        }
                       >
                         <div
                           className="w-full h-[2px] mx-1 rounded-full"
                           style={{
                             background: pose.isCenterFocus
-                              ? 'linear-gradient(90deg, #2563EB, #7DD3FC, #2563EB)'
-                              : 'rgba(148, 163, 184, 0.3)',
+                              ? isDark
+                                ? 'linear-gradient(90deg, #2563EB, #7DD3FC, #2563EB)'
+                                : 'linear-gradient(90deg, #2563EB, #0EA5E9, #2563EB)'
+                              : isDark
+                              ? 'rgba(148, 163, 184, 0.3)'
+                              : '#CBD5E1',
                           }}
                         />
                         <span
                           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center font-mono text-[10px] font-extrabold"
-                          style={{
-                            backgroundColor: '#070B14',
-                            color: pose.isCenterFocus ? '#7DD3FC' : '#94A3B8',
-                            border: `1.5px solid ${
-                              pose.isCenterFocus ? '#38BDF8' : '#475569'
-                            }`,
-                            boxShadow: pose.isCenterFocus ? '0 0 14px rgba(56, 189, 248, 0.45)' : 'none',
-                          }}
+                          style={
+                            isDark
+                              ? {
+                                  backgroundColor: '#070B14',
+                                  color: pose.isCenterFocus ? '#7DD3FC' : '#94A3B8',
+                                  border: `1.5px solid ${pose.isCenterFocus ? '#38BDF8' : '#475569'}`,
+                                  boxShadow: pose.isCenterFocus ? '0 0 14px rgba(56, 189, 248, 0.45)' : 'none',
+                                }
+                              : {
+                                  backgroundColor: '#FFFFFF',
+                                  color: pose.isCenterFocus ? '#1D4ED8' : '#64748B',
+                                  border: `1.5px solid ${pose.isCenterFocus ? '#2563EB' : '#CBD5E1'}`,
+                                  boxShadow: pose.isCenterFocus ? '0 4px 12px rgba(37, 99, 235, 0.22)' : 'none',
+                                }
+                          }
                         >
                           {item.number}
                         </span>
@@ -473,7 +520,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
 
                     {/* RIGHT WING: Live Workflow Simulator Panel (revolves synchronously with Left Dial) */}
                     <div
-                      className={`relative z-10 col-span-6 h-full ${
+                      className={`relative z-10 h-full min-w-0 ${
                         !isInteractive ? 'pointer-events-none' : ''
                       }`}
                     >
@@ -508,14 +555,22 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                         isCurrent
                           ? {
                               backgroundColor: '#2563EB',
-                              borderColor: '#38BDF8',
+                              borderColor: isDark ? '#38BDF8' : '#1D4ED8',
                               color: '#FFFFFF',
-                              boxShadow: '0 4px 16px rgba(37, 99, 235, 0.4)',
+                              boxShadow: isDark
+                                ? '0 4px 16px rgba(37, 99, 235, 0.4)'
+                                : '0 6px 16px rgba(37, 99, 235, 0.24)',
                             }
-                          : {
+                          : isDark
+                          ? {
                               backgroundColor: '#0E1726',
                               borderColor: 'rgba(148, 163, 184, 0.28)',
                               color: '#CBD5E1',
+                            }
+                          : {
+                              backgroundColor: '#FFFFFF',
+                              borderColor: '#CBD5E1',
+                              color: '#334155',
                             }
                       }
                     >
@@ -554,34 +609,65 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                   {/* Compact Synchronized Dial Strip */}
                   <div
                     className="rounded-2xl border p-3 flex items-center justify-between gap-3"
-                    style={{
-                      backgroundColor: '#0E1726',
-                      borderColor: 'rgba(56, 189, 248, 0.32)',
-                      boxShadow: '0 14px 32px -10px rgba(0, 0, 0, 0.7)',
-                    }}
+                    style={
+                      isDark
+                        ? {
+                            backgroundColor: '#0E1726',
+                            borderColor: 'rgba(56, 189, 248, 0.32)',
+                            boxShadow: '0 14px 32px -10px rgba(0, 0, 0, 0.7)',
+                          }
+                        : {
+                            backgroundColor: '#FFFFFF',
+                            borderColor: '#CBD5E1',
+                            boxShadow: '0 10px 26px -10px rgba(15, 23, 42, 0.1)',
+                          }
+                    }
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
                         style={{
                           background: 'linear-gradient(135deg, #2563EB, #0EA5E9)',
-                          borderColor: 'rgba(186, 230, 253, 0.6)',
+                          borderColor: isDark ? 'rgba(186, 230, 253, 0.6)' : '#60A5FA',
                           color: '#FFFFFF',
                         }}
                       >
                         {React.createElement(activeItem?.icon || Disc, { className: 'w-5 h-5' })}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#38BDF8]">
+                        <div
+                          className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
+                            isDark ? 'text-[#38BDF8]' : 'text-blue-600'
+                          }`}
+                        >
                           STAGE {activeItem?.number} · {dialLabel}
                         </div>
-                        <div className="text-sm font-extrabold text-white truncate">
+                        <div
+                          className={`text-sm font-extrabold truncate ${
+                            isDark ? 'text-white' : 'text-slate-950'
+                          }`}
+                        >
                           {activeItem?.title}
                         </div>
                       </div>
                     </div>
 
-                    <span className="sm:hidden font-mono text-[11px] font-bold text-[#7DD3FC] px-2 py-1 rounded-lg border border-[#38BDF8]/30 bg-[#070B14] shrink-0">
+                    <span
+                      className="sm:hidden font-mono text-[11px] font-bold px-2 py-1 rounded-lg border shrink-0"
+                      style={
+                        isDark
+                          ? {
+                              color: '#7DD3FC',
+                              borderColor: 'rgba(56, 189, 248, 0.3)',
+                              backgroundColor: '#070B14',
+                            }
+                          : {
+                              color: '#1D4ED8',
+                              borderColor: '#BFDBFE',
+                              backgroundColor: '#EFF6FF',
+                            }
+                      }
+                    >
                       {activeIndex + 1}/{total}
                     </span>
 
@@ -598,12 +684,18 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                               ? {
                                   backgroundColor: '#2563EB',
                                   color: '#FFFFFF',
-                                  border: '1px solid #38BDF8',
+                                  border: isDark ? '1px solid #38BDF8' : '1px solid #1D4ED8',
                                 }
-                              : {
+                              : isDark
+                              ? {
                                   backgroundColor: '#070B14',
                                   color: '#94A3B8',
                                   border: '1px solid rgba(148, 163, 184, 0.25)',
+                                }
+                              : {
+                                  backgroundColor: '#F1F5F9',
+                                  color: '#475569',
+                                  border: '1px solid #CBD5E1',
                                 }
                           }
                         >

@@ -29,7 +29,8 @@ import {
   Package,
   Compass,
   FileSpreadsheet,
-  Check
+  Check,
+  Star
 } from 'lucide-react';
 
 interface JourneyMatrixViewProps {
@@ -437,7 +438,10 @@ export const JourneyMatrixView: React.FC<JourneyMatrixViewProps> = ({
 
                           <div className="text-[10px] text-slate-300 font-mono pt-1 border-t border-slate-800/60 flex items-center justify-between">
                             <span className="text-slate-400 truncate">Output: {tp.deliverable}</span>
-                            <span className="text-emerald-400 font-bold shrink-0 ml-1">★ {tp.effectivenessScore}</span>
+                            <span className="text-emerald-400 font-bold shrink-0 ml-1 inline-flex items-center gap-0.5 tabular-nums">
+                              <Star className="w-3 h-3 fill-emerald-400 text-emerald-400" />
+                              <span>{tp.effectivenessScore}</span>
+                            </span>
                           </div>
                         </div>
                       ))}

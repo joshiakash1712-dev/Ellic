@@ -518,7 +518,7 @@ export const InvoiceTemplates: React.FC = () => {
                       </span>
                       {isIntl && (
                         <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1">
-                          <span>{currObj.flag}</span>
+                          <Globe className="w-3 h-3" />
                           <span>{primaryCurr}</span>
                           {secCurr && <span>/ {secCurr}</span>}
                         </span>
@@ -768,7 +768,7 @@ export const InvoiceTemplates: React.FC = () => {
                       >
                         {Object.values(SUPPORTED_CURRENCIES).map(curr => (
                           <option key={curr.code} value={curr.code}>
-                            {curr.flag} {curr.code} - {curr.name} ({curr.symbol})
+                            {curr.code} - {curr.name} ({curr.symbol})
                           </option>
                         ))}
                       </select>
@@ -798,7 +798,7 @@ export const InvoiceTemplates: React.FC = () => {
                       >
                         {Object.values(SUPPORTED_CURRENCIES).map(curr => (
                           <option key={curr.code} value={curr.code}>
-                            {curr.flag} {curr.code} - {curr.name} ({curr.symbol})
+                            {curr.code} - {curr.name} ({curr.symbol})
                           </option>
                         ))}
                       </select>
@@ -979,7 +979,16 @@ export const InvoiceTemplates: React.FC = () => {
                       />
                       {logoUrl && (
                         <div className="w-8 h-8 rounded bg-slate-800 border border-slate-700 overflow-hidden shrink-0">
-                          <img src={logoUrl} alt="Logo preview" className="w-full h-full object-cover" />
+                          <img
+                            src={logoUrl}
+                            alt="Logo preview"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
                       )}
                     </div>
@@ -1187,7 +1196,16 @@ export const InvoiceTemplates: React.FC = () => {
                     <div className="w-64 bg-white text-slate-900 p-4 rounded shadow-xl font-mono text-[10px] leading-snug">
                       <div className="text-center border-b border-dashed border-slate-400 pb-2 mb-2">
                         {logoUrl && (
-                          <img src={logoUrl} alt="logo" className="h-8 mx-auto mb-1 object-contain" />
+                          <img
+                            src={logoUrl}
+                            alt="logo"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            className="h-8 mx-auto mb-1 object-contain"
+                          />
                         )}
                         <div className="font-bold text-xs uppercase" style={{ color: primaryColor }}>
                           {storeDisplayName || activeStore.name}
@@ -1254,7 +1272,16 @@ export const InvoiceTemplates: React.FC = () => {
                       <div className="flex justify-between items-start border-b pb-3 mb-3" style={{ borderColor: primaryColor }}>
                         <div className="flex items-center gap-3">
                           {logoUrl && (
-                            <img src={logoUrl} alt="Logo" className="w-10 h-10 object-cover rounded border border-slate-200" />
+                            <img
+                              src={logoUrl}
+                              alt="Logo"
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.style.display = 'none';
+                              }}
+                              className="w-10 h-10 object-cover rounded border border-slate-200"
+                            />
                           )}
                           <div>
                             <h2 className="text-base font-extrabold" style={{ color: primaryColor }}>
@@ -1356,8 +1383,9 @@ export const InvoiceTemplates: React.FC = () => {
                                   </span>
                                 )}
                                 {intlSettings.showExchangeRateOnBill && rateNotice && (
-                                  <span className="text-[9px] text-slate-500 font-mono block mt-0.5">
-                                    💱 {rateNotice}
+                                  <span className="text-[9px] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
+                                    <RefreshCw className="w-2.5 h-2.5 shrink-0" />
+                                    <span>{rateNotice}</span>
                                   </span>
                                 )}
                               </div>
@@ -1477,7 +1505,7 @@ export const InvoiceTemplates: React.FC = () => {
                   >
                     {['USD', 'EUR', 'AED', 'SAR', 'GBP', 'INR', 'SGD', 'JPY', 'CAD', 'AUD'].map(c => (
                       <option key={c} value={c}>
-                        {SUPPORTED_CURRENCIES[c]?.flag} {c} ({SUPPORTED_CURRENCIES[c]?.symbol})
+                        {c} ({SUPPORTED_CURRENCIES[c]?.symbol})
                       </option>
                     ))}
                   </select>

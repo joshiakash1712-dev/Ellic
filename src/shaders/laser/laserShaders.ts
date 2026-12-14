@@ -65,33 +65,20 @@ vec2 laserProfile(float distanceToLine, float coreWidth, float glowWidth) {
 }
 
 vec3 atmosphericBlade(vec2 p) {
-  float drift = sin(u_time * 0.21) * 0.025;
-  float center = u_pointer.x * 0.16 + drift;
-  float tilt = u_pointer.x * 0.055 + sin(u_time * 0.13) * 0.018;
-  float distanceToBeam = abs(p.x - center - p.y * tilt);
-  float verticalMask = 1.0 - smoothstep(0.68 * u_length, 1.35 * u_length, abs(p.y));
-  vec2 beam = laserProfile(distanceToBeam, 0.0028 * u_size, 0.052 * u_size);
+  float distanceToBeam = abs(p.x);
+  float verticalMask = 1.0 - smoothstep(0.95 * u_length, 1.48 * u_length, abs(p.y)) * 0.35;
+  vec2 beam = laserProfile(distanceToBeam, 0.0022 * u_size, 0.036 * u_size);
 
-  vec2 fogUv = vec2(p.x * 3.4, p.y * 2.15 - u_time * 0.075);
-  fogUv.x += sin(p.y * 3.2 - u_time * 0.17) * 0.18;
-  float fogNoise = fbm(fogUv + u_pointer * 0.35);
-  float fogEnvelope = exp(-pow(distanceToBeam / (0.24 * u_size), 1.35));
-  float fog = smoothstep(0.34, 0.78, fogNoise) * fogEnvelope * u_density * verticalMask;
-
-  float mirageDistance = abs(abs(p.x - center + p.y * tilt * 0.35) - 0.105 * u_length);
-  vec2 mirage = laserProfile(mirageDistance, 0.0011 * u_size, 0.016 * u_size);
-  float mirageMask = (1.0 - smoothstep(0.08, 1.2, abs(p.y))) * (0.35 + 0.65 * fogNoise);
+  vec2 fogUv = vec2(p.x * 3.0, p.y * 2.15 - u_time * 0.075);
+  float fogNoise = fbm(fogUv);
+  float fogEnvelope = exp(-pow(distanceToBeam / (0.14 * u_size), 1.5));
+  float fog = smoothstep(0.36, 0.8, fogNoise) * fogEnvelope * u_density * verticalMask;
 
   vec3 tint = accent(0.43, 0.82);
-  vec3 color = vec3(0.0025, 0.004, 0.006);
-  color += tint * fog * 0.34;
-  color += tint * beam.y * verticalMask * (0.48 + 0.06 * sin(u_time * 1.1));
-  color += mix(tint, vec3(1.0), 0.88) * beam.x * verticalMask * 1.65;
-  color += tint * mirage.y * mirageMask * 0.12 * u_density;
-  color += vec3(0.8, 0.98, 0.9) * mirage.x * mirageMask * 0.35 * u_density;
-
-  float contact = exp(-length(vec2((p.x - center) * 2.5, p.y + 0.77 * u_length)) * 7.0);
-  color += tint * contact * 0.45;
+  vec3 color = vec3(0.0);
+  color += tint * fog * 0.22;
+  color += tint * beam.y * verticalMask * (0.45 + 0.05 * sin(u_time * 1.1));
+  color += mix(tint, vec3(1.0), 0.88) * beam.x * verticalMask * 1.45;
   return color;
 }
 

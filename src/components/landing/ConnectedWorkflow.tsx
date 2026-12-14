@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { UnifiedSpiralShowcase } from './UnifiedSpiralShowcase';
 import type { SpiralDialItemDef } from './SpiralDialPanel';
+import { useSafeTheme } from '../../context/ThemeContext';
+import { getSpiralSimulatorPalette } from './spiralTheme';
 
 interface WorkflowStage extends SpiralDialItemDef {
   id: string;
@@ -147,6 +149,8 @@ export interface ConnectedWorkflowProps {
 }
 
 export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDemo }) => {
+  const theme = useSafeTheme();
+  const isDark = theme === 'dark';
   const [activeStageIndex, setActiveStageIndex] = useState(0);
 
   const stageItems: WorkflowStage[] = useMemo(
@@ -172,166 +176,202 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
       dialSublabel="Module Flow"
       prevLabel="Prev Stage"
       nextLabel="Next Stage"
-      renderSimulator={(stage, { index, total, isActive, isInteractive, onPrev, onNext }) => (
-        <div
-          className="p-4 sm:p-5 rounded-2xl border flex flex-col justify-between h-full transition-colors duration-200"
-          style={{
-            backgroundColor: isActive ? '#0E1726' : '#09111E',
-            borderColor: isActive ? 'rgba(56, 189, 248, 0.34)' : 'rgba(148, 163, 184, 0.2)',
-            boxShadow: isActive
-              ? '0 22px 48px -12px rgba(0, 0, 0, 0.72), 0 0 28px rgba(37, 99, 235, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.14)'
-              : '0 14px 32px -12px rgba(0, 0, 0, 0.6)',
-          }}
-        >
-          {/* Header */}
+      renderSimulator={(stage, { index, total, isActive, isInteractive, onPrev, onNext }) => {
+        const pal = getSpiralSimulatorPalette(isDark, isActive);
+        return (
           <div
-            className="flex items-center justify-between pb-2.5 mb-2.5 border-b gap-2 shrink-0"
-            style={{ borderColor: 'rgba(56, 189, 248, 0.16)' }}
+            className="p-4 sm:p-5 rounded-2xl border flex flex-col justify-between h-full transition-colors duration-200"
+            style={{
+              backgroundColor: pal.cardBg,
+              borderColor: pal.cardBorder,
+              boxShadow: pal.cardShadow,
+            }}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
+            {/* Header */}
+            <div
+              className="flex items-center justify-between pb-2.5 mb-2.5 border-b gap-2 shrink-0"
+              style={{ borderColor: pal.chromeBorder }}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
+                </div>
+                <span
+                  className="ml-1 text-[11px] font-mono uppercase tracking-wider font-bold truncate"
+                  style={{ color: pal.headerTitle }}
+                >
+                  Connected Module Preview
+                </span>
               </div>
-              <span className="ml-1 text-[11px] font-mono uppercase tracking-wider font-bold text-[#CBD5E1] truncate">
-                Connected Module Preview
+              <span
+                className="text-[10px] font-medium shrink-0 italic"
+                style={{ color: pal.mutedText }}
+              >
+                Illustrative sample data
               </span>
             </div>
-            <span className="text-[10px] text-[#94A3B8] font-medium shrink-0 italic">
-              Illustrative sample data
-            </span>
-          </div>
 
-          {/* Stage Telemetry & Mockup Body */}
-          <div className="flex-1 overflow-y-auto pr-0.5 space-y-3 scrollbar-thin">
-            <div>
-              <div className="text-[10px] sm:text-[11px] font-bold text-[#38BDF8] uppercase tracking-wider">
-                STAGE {stage.number} · {stage.tagline}
-              </div>
-              <h3 className="text-base sm:text-lg font-extrabold text-white mt-0.5 flex items-center gap-2">
-                <span>{stage.name}</span>
-              </h3>
-              <p className="mt-1 text-xs text-[#CBD5E1] leading-relaxed">
-                {stage.summary}
-              </p>
-            </div>
-
-            {/* Stage Live Data Mockup */}
-            <div
-              className="p-3 rounded-xl border space-y-2 font-sans"
-              style={{
-                backgroundColor: '#070B14',
-                borderColor: 'rgba(56, 189, 248, 0.22)',
-              }}
-            >
-              <div
-                className="flex items-center justify-between pb-1.5 border-b gap-2"
-                style={{ borderColor: 'rgba(148, 163, 184, 0.16)' }}
-              >
-                <span className="text-xs font-bold text-[#E2E8F0] flex items-center gap-1.5 truncate">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                  <span className="truncate">{stage.mockupSnippet.title}</span>
-                </span>
-                <span
-                  className="text-[10px] font-mono px-2 py-0.5 rounded-md border shrink-0 font-bold"
-                  style={{
-                    backgroundColor: 'rgba(37, 99, 235, 0.22)',
-                    borderColor: 'rgba(56, 189, 248, 0.4)',
-                    color: '#7DD3FC',
-                  }}
+            {/* Stage Telemetry & Mockup Body */}
+            <div className="flex-1 space-y-3">
+              <div>
+                <div
+                  className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: pal.accentStrong }}
                 >
-                  {stage.mockupSnippet.badge}
-                </span>
+                  STAGE {stage.number} · {stage.tagline}
+                </div>
+                <h3
+                  className="text-base sm:text-lg font-extrabold mt-0.5 flex items-center gap-2"
+                  style={{ color: pal.headingText }}
+                >
+                  <span>{stage.name}</span>
+                </h3>
+                <p
+                  className="mt-1 text-xs leading-relaxed"
+                  style={{ color: pal.bodyText }}
+                >
+                  {stage.summary}
+                </p>
               </div>
 
-              <div className="space-y-1.5 text-xs">
-                {stage.mockupSnippet.lines.map((l, i) => (
-                  <div
-                    key={i}
-                    className="p-1.5 sm:p-2 rounded-lg border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2"
+              {/* Stage Live Data Mockup */}
+              <div
+                className="p-3 rounded-xl border space-y-2 font-sans"
+                style={{
+                  backgroundColor: pal.insetBg,
+                  borderColor: pal.insetBorder,
+                }}
+              >
+                <div
+                  className="flex items-center justify-between pb-1.5 border-b gap-2"
+                  style={{ borderColor: pal.rowBorder }}
+                >
+                  <span
+                    className="text-xs font-bold flex items-center gap-1.5 truncate"
+                    style={{ color: pal.listText }}
+                  >
+                    <CheckCircle2
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{ color: pal.accentStrong }}
+                    />
+                    <span className="truncate">{stage.mockupSnippet.title}</span>
+                  </span>
+                  <span
+                    className="text-[10px] font-mono px-2 py-0.5 rounded-md border shrink-0 font-bold"
                     style={{
-                      backgroundColor: '#0E1726',
-                      borderColor: 'rgba(148, 163, 184, 0.16)',
+                      backgroundColor: pal.badgeBg,
+                      borderColor: pal.badgeBorder,
+                      color: pal.badgeText,
                     }}
                   >
-                    <span className="text-[#94A3B8] text-[11px]">{l.label}</span>
-                    <span className="font-mono font-semibold text-white text-[11px]">
-                      {l.value}
-                    </span>
+                    {stage.mockupSnippet.badge}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5 text-xs">
+                  {stage.mockupSnippet.lines.map((l, i) => (
+                    <div
+                      key={i}
+                      className="p-1.5 sm:p-2 rounded-lg border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2"
+                      style={{
+                        backgroundColor: pal.rowBg,
+                        borderColor: pal.rowBorder,
+                      }}
+                    >
+                      <span className="text-[11px]" style={{ color: pal.mutedText }}>
+                        {l.label}
+                      </span>
+                      <span
+                        className="font-mono font-semibold text-[11px]"
+                        style={{ color: pal.headingText }}
+                      >
+                        {l.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Next Automated Action */}
+              <div
+                className="p-2.5 sm:p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                style={{
+                  backgroundColor: pal.calloutBg,
+                  borderColor: pal.calloutBorder,
+                }}
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-1.5 font-bold" style={{ color: pal.accentText }}>
+                    <Zap className="w-3.5 h-3.5 shrink-0" style={{ color: pal.accentStrong }} />
+                    <span className="text-[11px]">How Real Modules Update:</span>
                   </div>
-                ))}
+                  <div className="text-xs leading-relaxed" style={{ color: pal.bodyText }}>
+                    {stage.rippleEffect}
+                  </div>
+                </div>
+                {onLaunchDemo && (
+                  <button
+                    id={`btn-workflow-launch-demo-${stage.id}`}
+                    type="button"
+                    tabIndex={isInteractive ? 0 : -1}
+                    onClick={onLaunchDemo}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                      isDark
+                        ? 'bg-[#070B14] hover:bg-[#0E1726] text-[#7DD3FC] hover:text-white border-[#38BDF8]/40'
+                        : 'bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border-blue-300'
+                    }`}
+                  >
+                    <span>Launch Live Demo</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Next Automated Action */}
+            {/* Synchronized Panel Controls */}
             <div
-              className="p-2.5 sm:p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-              style={{
-                backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                borderColor: 'rgba(56, 189, 248, 0.28)',
-              }}
+              className="pt-2.5 mt-2.5 border-t flex items-center justify-between gap-2 text-xs shrink-0"
+              style={{ borderColor: pal.chromeBorder }}
             >
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-1.5 text-[#7DD3FC] font-bold">
-                  <Zap className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                  <span className="text-[11px]">How Real Modules Update:</span>
-                </div>
-                <div className="text-[#CBD5E1] text-xs leading-relaxed">
-                  {stage.rippleEffect}
-                </div>
+              <button
+                type="button"
+                tabIndex={isInteractive ? 0 : -1}
+                disabled={index === 0}
+                onClick={onPrev}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
+                  isDark ? 'hover:bg-slate-800/80' : 'hover:bg-slate-100'
+                }`}
+                style={{
+                  backgroundColor: pal.secondaryBtnBg,
+                  borderColor: pal.secondaryBtnBorder,
+                  color: pal.secondaryBtnText,
+                }}
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Prev Stage</span>
+              </button>
+
+              <div className="text-[11px] font-mono font-medium" style={{ color: pal.mutedText }}>
+                {index + 1} / {total}
               </div>
-              {onLaunchDemo && (
-                <button
-                  id={`btn-workflow-launch-demo-${stage.id}`}
-                  type="button"
-                  tabIndex={isInteractive ? 0 : -1}
-                  onClick={onLaunchDemo}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#070B14] hover:bg-[#0E1726] text-[#7DD3FC] hover:text-white text-[11px] font-bold border border-[#38BDF8]/40 flex items-center justify-center gap-1 shrink-0 cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  <span>Launch Live Demo</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              )}
+
+              <button
+                type="button"
+                tabIndex={isInteractive ? 0 : -1}
+                onClick={onNext}
+                className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors border ${
+                  isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
+                }`}
+              >
+                <span>{index === total - 1 ? 'Next Section' : 'Next Stage'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
-
-          {/* Synchronized Panel Controls */}
-          <div
-            className="pt-2.5 mt-2.5 border-t flex items-center justify-between gap-2 text-xs shrink-0"
-            style={{ borderColor: 'rgba(56, 189, 248, 0.16)' }}
-          >
-            <button
-              type="button"
-              tabIndex={isInteractive ? 0 : -1}
-              disabled={index === 0}
-              onClick={onPrev}
-              className="px-3 py-1.5 rounded-lg border text-xs font-semibold text-[#E2E8F0] hover:bg-slate-800/80 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors"
-              style={{
-                backgroundColor: '#070B14',
-                borderColor: 'rgba(148, 163, 184, 0.3)',
-              }}
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Prev Stage</span>
-            </button>
-
-            <div className="text-[11px] font-mono font-medium text-[#94A3B8]">
-              {index + 1} / {total}
-            </div>
-
-            <button
-              type="button"
-              tabIndex={isInteractive ? 0 : -1}
-              onClick={onNext}
-              className="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors border border-[#38BDF8]/50"
-            >
-              <span>{index === total - 1 ? 'Next Section' : 'Next Stage'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
+        );
+      }}
     />
   );
 };

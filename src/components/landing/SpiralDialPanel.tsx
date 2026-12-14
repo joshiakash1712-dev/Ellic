@@ -1,6 +1,7 @@
 import React, { useId, useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Disc } from 'lucide-react';
+import { useSafeTheme } from '../../context/ThemeContext';
 
 export interface SpiralDialItemDef {
   id: string;
@@ -43,6 +44,8 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
   isInteractive = true,
   compact = false,
 }) => {
+  const theme = useSafeTheme();
+  const isDark = theme === 'dark';
   const uid = useId().replace(/:/g, '');
   const arcGradId = `arcGrad-${uid}`;
   const laserGradId = `laserGrad-${uid}`;
@@ -98,35 +101,63 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
   return (
     <div
       className="relative flex flex-col justify-between rounded-2xl border select-none overflow-hidden h-full antialiased"
-      style={{
-        backgroundColor: isCurrentActive ? '#0E1726' : '#09111E',
-        borderColor: isCurrentActive ? 'rgba(56, 189, 248, 0.34)' : 'rgba(148, 163, 184, 0.2)',
-        boxShadow: isCurrentActive
-          ? '0 22px 48px -12px rgba(0, 0, 0, 0.72), 0 0 28px rgba(37, 99, 235, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.14)'
-          : '0 14px 32px -12px rgba(0, 0, 0, 0.6)',
-      }}
+      style={
+        isDark
+          ? {
+              backgroundColor: isCurrentActive ? '#0E1726' : '#09111E',
+              borderColor: isCurrentActive ? 'rgba(56, 189, 248, 0.34)' : 'rgba(148, 163, 184, 0.2)',
+              boxShadow: isCurrentActive
+                ? '0 22px 48px -12px rgba(0, 0, 0, 0.72), 0 0 28px rgba(37, 99, 235, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.14)'
+                : '0 14px 32px -12px rgba(0, 0, 0, 0.6)',
+            }
+          : {
+              backgroundColor: isCurrentActive ? '#FFFFFF' : '#F8FAFC',
+              borderColor: isCurrentActive ? 'rgba(37, 99, 235, 0.34)' : '#CBD5E1',
+              boxShadow: isCurrentActive
+                ? '0 20px 44px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(37, 99, 235, 0.08)'
+                : '0 10px 24px -10px rgba(15, 23, 42, 0.08)',
+            }
+      }
     >
       {/* Top Dial Header Strip */}
       <div
         className="px-4 py-2.5 border-b flex items-center justify-between gap-2 shrink-0"
         style={{
-          borderColor: 'rgba(56, 189, 248, 0.16)',
-          backgroundColor: 'rgba(7, 11, 20, 0.55)',
+          borderColor: isDark ? 'rgba(56, 189, 248, 0.16)' : '#E2E8F0',
+          backgroundColor: isDark ? 'rgba(7, 11, 20, 0.55)' : '#F1F5F9',
         }}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span
             className="w-2 h-2 rounded-full shrink-0"
             style={{
-              backgroundColor: isCurrentActive ? '#38BDF8' : '#64748B',
-              boxShadow: isCurrentActive ? '0 0 10px rgba(56, 189, 248, 0.85)' : 'none',
+              backgroundColor: isCurrentActive
+                ? isDark
+                  ? '#38BDF8'
+                  : '#2563EB'
+                : isDark
+                ? '#64748B'
+                : '#94A3B8',
+              boxShadow: isCurrentActive
+                ? isDark
+                  ? '0 0 10px rgba(56, 189, 248, 0.85)'
+                  : '0 0 8px rgba(37, 99, 235, 0.45)'
+                : 'none',
             }}
           />
-          <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#7DD3FC] truncate">
+          <span
+            className={`text-[11px] font-mono font-bold uppercase tracking-widest truncate ${
+              isDark ? 'text-[#7DD3FC]' : 'text-blue-700'
+            }`}
+          >
             {label}
           </span>
         </div>
-        <span className="text-[10px] font-mono font-semibold text-[#94A3B8] shrink-0">
+        <span
+          className={`text-[10px] font-mono font-semibold shrink-0 ${
+            isDark ? 'text-[#94A3B8]' : 'text-slate-500'
+          }`}
+        >
           {sublabel}
         </span>
       </div>
@@ -143,13 +174,13 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
             className={`rounded-full border border-dashed ${
               compact ? 'w-[225px] h-[225px]' : 'w-[250px] h-[250px] xl:w-[300px] xl:h-[300px]'
             }`}
-            style={{ borderColor: 'rgba(56, 189, 248, 0.16)' }}
+            style={{ borderColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(37, 99, 235, 0.2)' }}
           />
           <div
             className={`absolute rounded-full border ${
               compact ? 'w-[175px] h-[175px]' : 'w-[195px] h-[195px] xl:w-[235px] xl:h-[235px]'
             }`}
-            style={{ borderColor: 'rgba(56, 189, 248, 0.12)' }}
+            style={{ borderColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(37, 99, 235, 0.15)' }}
           />
         </div>
 
@@ -190,7 +221,7 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
               </defs>
 
               {/* 36 Precision Chronograph Ticks */}
-              <g style={{ color: 'rgba(148, 163, 184, 0.32)' }}>
+              <g style={{ color: isDark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(100, 116, 139, 0.48)' }}>
                 {dialTicks.map((tick) => (
                   <line
                     key={tick.id}
@@ -211,7 +242,7 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
                 cy="170"
                 r="126"
                 fill="none"
-                stroke="rgba(56, 189, 248, 0.2)"
+                stroke={isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(37, 99, 235, 0.24)'}
                 strokeWidth="1.75"
                 strokeDasharray="4 6"
               />
@@ -299,7 +330,9 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
                       onMouseLeave={() => setHoveredNodeIdx(null)}
                       aria-label={`Select stage ${item.number}: ${item.title}`}
                       aria-pressed={isNodeSelected}
-                      className={`relative z-10 flex items-center justify-center rounded-xl transition-transform duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+                      className={`relative z-10 flex items-center justify-center rounded-xl transition-transform duration-200 focus:outline-none focus-visible:ring-2 ${
+                        isDark ? 'focus-visible:ring-[#38BDF8]' : 'focus-visible:ring-blue-600'
+                      } ${
                         isInteractive ? 'cursor-pointer hover:scale-110 active:scale-95' : 'cursor-default'
                       } ${
                         isNodeSelected
@@ -315,14 +348,25 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
                           ? {
                               background: 'linear-gradient(135deg, #2563EB 0%, #0EA5E9 55%, #38BDF8 100%)',
                               color: '#FFFFFF',
-                              border: '1.5px solid rgba(186, 230, 253, 0.85)',
-                              boxShadow: '0 8px 22px rgba(37, 99, 235, 0.45)',
+                              border: isDark
+                                ? '1.5px solid rgba(186, 230, 253, 0.85)'
+                                : '1.5px solid #1D4ED8',
+                              boxShadow: isDark
+                                ? '0 8px 22px rgba(37, 99, 235, 0.45)'
+                                : '0 8px 18px rgba(37, 99, 235, 0.28)',
                             }
-                          : {
+                          : isDark
+                          ? {
                               backgroundColor: '#0A1324',
                               color: '#CBD5E1',
                               border: '1px solid rgba(148, 163, 184, 0.28)',
                               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.45)',
+                            }
+                          : {
+                              backgroundColor: '#FFFFFF',
+                              color: '#334155',
+                              border: '1px solid #CBD5E1',
+                              boxShadow: '0 4px 10px rgba(15, 23, 42, 0.08)',
                             }
                       }
                     >
@@ -332,15 +376,27 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
                         className="absolute -bottom-1 -right-1 font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none"
                         style={
                           isNodeSelected
+                            ? isDark
+                              ? {
+                                  backgroundColor: '#070B14',
+                                  color: '#7DD3FC',
+                                  border: '1px solid rgba(56, 189, 248, 0.65)',
+                                }
+                              : {
+                                  backgroundColor: '#FFFFFF',
+                                  color: '#1D4ED8',
+                                  border: '1px solid #93C5FD',
+                                }
+                            : isDark
                             ? {
-                                backgroundColor: '#070B14',
-                                color: '#7DD3FC',
-                                border: '1px solid rgba(56, 189, 248, 0.65)',
-                              }
-                            : {
                                 backgroundColor: '#132038',
                                 color: '#94A3B8',
                                 border: '1px solid rgba(148, 163, 184, 0.3)',
+                              }
+                            : {
+                                backgroundColor: '#F1F5F9',
+                                color: '#475569',
+                                border: '1px solid #CBD5E1',
                               }
                         }
                       >
@@ -356,11 +412,20 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.95 }}
                           transition={{ duration: 0.14 }}
-                          className="absolute bottom-full mb-2 px-2.5 py-1 rounded-lg text-white text-[11px] font-semibold whitespace-nowrap shadow-xl pointer-events-none z-30"
-                          style={{
-                            backgroundColor: '#070B14',
-                            border: '1px solid rgba(56, 189, 248, 0.35)',
-                          }}
+                          className={`absolute bottom-full mb-2 px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shadow-xl pointer-events-none z-30 ${
+                            isDark ? 'text-white' : 'text-slate-900'
+                          }`}
+                          style={
+                            isDark
+                              ? {
+                                  backgroundColor: '#070B14',
+                                  border: '1px solid rgba(56, 189, 248, 0.35)',
+                                }
+                              : {
+                                  backgroundColor: '#FFFFFF',
+                                  border: '1px solid #CBD5E1',
+                                }
+                          }
                         >
                           {item.title}
                         </motion.div>
@@ -377,24 +442,44 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
             className={`relative z-10 rounded-full flex flex-col items-center justify-center p-2.5 text-center pointer-events-none ${
               compact ? 'w-24 h-24' : 'w-24 h-24 xl:w-28 xl:h-28'
             }`}
-            style={{
-              backgroundColor: '#070B14',
-              border: '1.5px solid rgba(56, 189, 248, 0.45)',
-              boxShadow: '0 0 32px rgba(37, 99, 235, 0.28), inset 0 0 18px rgba(56, 189, 248, 0.1)',
-            }}
+            style={
+              isDark
+                ? {
+                    backgroundColor: '#070B14',
+                    border: '1.5px solid rgba(56, 189, 248, 0.45)',
+                    boxShadow: '0 0 32px rgba(37, 99, 235, 0.28), inset 0 0 18px rgba(56, 189, 248, 0.1)',
+                  }
+                : {
+                    backgroundColor: '#FFFFFF',
+                    border: '1.5px solid rgba(37, 99, 235, 0.4)',
+                    boxShadow: '0 8px 26px rgba(37, 99, 235, 0.14), inset 0 0 14px rgba(37, 99, 235, 0.06)',
+                  }
+            }
           >
             <div className="flex items-center justify-center gap-1 mb-0.5">
-              <HubIcon className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-              <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#7DD3FC]">
+              <HubIcon className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#38BDF8]' : 'text-blue-600'}`} />
+              <span
+                className={`text-[10px] font-mono font-extrabold uppercase tracking-wider ${
+                  isDark ? 'text-[#7DD3FC]' : 'text-blue-700'
+                }`}
+              >
                 STAGE {currentItem?.number || '01'}
               </span>
             </div>
 
-            <div className="text-xs font-extrabold text-white truncate max-w-[84px] xl:max-w-[98px] leading-tight tracking-tight">
+            <div
+              className={`text-xs font-extrabold truncate max-w-[84px] xl:max-w-[98px] leading-tight tracking-tight ${
+                isDark ? 'text-white' : 'text-slate-950'
+              }`}
+            >
               {currentItem?.title}
             </div>
 
-            <div className="text-[9px] font-medium text-[#94A3B8] mt-0.5 truncate max-w-[78px] xl:max-w-[92px]">
+            <div
+              className={`text-[9px] font-medium mt-0.5 truncate max-w-[78px] xl:max-w-[92px] ${
+                isDark ? 'text-[#94A3B8]' : 'text-slate-500'
+              }`}
+            >
               {currentItem?.tagline || sublabel}
             </div>
           </div>
@@ -405,14 +490,14 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
       <div
         className="px-4 py-2.5 border-t flex items-center justify-between gap-2 text-[11px] font-mono shrink-0"
         style={{
-          borderColor: 'rgba(56, 189, 248, 0.16)',
-          backgroundColor: 'rgba(7, 11, 20, 0.72)',
+          borderColor: isDark ? 'rgba(56, 189, 248, 0.16)' : '#E2E8F0',
+          backgroundColor: isDark ? 'rgba(7, 11, 20, 0.72)' : '#F1F5F9',
         }}
       >
-        <span className="text-[#94A3B8] truncate">
+        <span className={`truncate ${isDark ? 'text-[#94A3B8]' : 'text-slate-600'}`}>
           {currentItem?.tagline || label}
         </span>
-        <span className="text-[#7DD3FC] font-bold shrink-0">
+        <span className={`font-bold shrink-0 ${isDark ? 'text-[#7DD3FC]' : 'text-blue-700'}`}>
           {currentItem?.number} / {String(count).padStart(2, '0')}
         </span>
       </div>

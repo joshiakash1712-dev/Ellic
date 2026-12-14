@@ -126,7 +126,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   const pdfInvoiceUrl = `https://ellic.com/invoices/pdf/${invoiceNumber}.pdf`;
 
   const cashierName = invoice.cashierName || (invoice as any).crewName || invoice.createdBy || 'Staff Cashier';
-  const whatsappMessageText = `*OFFICIAL TAX & COMMERCIAL INVOICE* 🧾
+  const whatsappMessageText = `*OFFICIAL TAX & COMMERCIAL INVOICE*
 *Store:* ${storeDisplayName}
 *Cashier / Billed by:* ${cashierName}
 --------------------------------
@@ -140,7 +140,7 @@ ${(invoice.items || []).map(it => `• ${it.productName || it.name} (${it.quanti
 
 --------------------------------
 *Subtotal:* ${formatCurrency(convertedSubtotal, displayCurrency, true)}
-${(convertedCGST + convertedSGST) > 0 ? `*Tax / GST:* ${formatCurrency((convertedCGST + convertedSGST), displayCurrency, true)}\n` : ''}★ *Grand Total:* ${formatCurrency(convertedGrandTotal, displayCurrency, true)} (${(invoice.paymentMethod || 'CASH').toUpperCase()})
+${(convertedCGST + convertedSGST) > 0 ? `*Tax / GST:* ${formatCurrency((convertedCGST + convertedSGST), displayCurrency, true)}\n` : ''}*Grand Total:* ${formatCurrency(convertedGrandTotal, displayCurrency, true)} (${(invoice.paymentMethod || 'CASH').toUpperCase()})
 ${dualCurrencyText ? `*Dual-FX Equiv:* ${dualCurrencyText}\n` : ''}
 *Download Official PDF Document:*
 ${pdfInvoiceUrl}
@@ -205,7 +205,7 @@ Thank you for trading with ${storeDisplayName}!`;
               >
                 {Object.values(SUPPORTED_CURRENCIES).map(curr => (
                   <option key={curr.code} value={curr.code}>
-                    {curr.flag} {curr.code} ({curr.symbol})
+                    {curr.code} ({curr.symbol})
                   </option>
                 ))}
               </select>

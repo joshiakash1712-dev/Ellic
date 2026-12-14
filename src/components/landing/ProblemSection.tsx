@@ -32,7 +32,7 @@ export const ProblemSection: React.FC = () => {
   return (
     <section
       id="problem"
-      className="py-12 sm:py-16 md:py-24 bg-[#E2E8F0] dark:bg-slate-900/50 border-y-2 border-slate-300 dark:border-slate-800 transition-colors"
+      className="py-12 sm:py-16 md:py-24 scroll-mt-20 bg-[#E2E8F0] dark:bg-slate-900/50 border-y-2 border-slate-300 dark:border-slate-800 transition-colors"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}

@@ -230,7 +230,7 @@ export const GuidebookPreview: React.FC<GuidebookPreviewProps> = ({
           <div className="mb-10 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-sky-50/70 via-white to-sky-100/40 dark:from-blue-950/25 dark:via-slate-900 dark:to-blue-950/20 border border-sky-200/80 dark:border-sky-800/60 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-sky-500" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-blue-800 dark:text-sky-300">
                   Interactive First-Time User Guide • 12 Connected Chapters
                 </span>
@@ -299,7 +299,7 @@ export const GuidebookPreview: React.FC<GuidebookPreviewProps> = ({
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer hover:scale-105 active:scale-95 ${
                   selectedCategory === cat
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
+                    ? 'bg-blue-600 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
@@ -420,7 +420,7 @@ export const GuidebookPreview: React.FC<GuidebookPreviewProps> = ({
                 setActiveGuideModal(guides[0]);
               }
             }}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:bg-slate-800 dark:hover:bg-slate-100 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 shrink-0 cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 shrink-0 cursor-pointer shadow-sm"
           >
             <span>Explore Onboarding Hub</span>
             <ArrowRight className="w-3.5 h-3.5" />

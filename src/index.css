@@ -1553,7 +1553,7 @@ html.light {
 }
 
 .ellic-spiral-section {
-  background-color: #070B14 !important;
+  background-color: #070B14;
   color: #F8FAFC;
   isolation: isolate;
   -webkit-font-smoothing: antialiased;
@@ -1561,15 +1561,30 @@ html.light {
   text-rendering: optimizeLegibility;
 }
 
+:where(html.light, html.theme-light) .ellic-spiral-section {
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+}
+
 .ellic-spiral-stage {
-  background-color: #070B14 !important;
+  background-color: #070B14;
   color: #F8FAFC;
   border-color: rgba(56, 189, 248, 0.24);
+}
+
+:where(html.light, html.theme-light) .ellic-spiral-stage {
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+  border-color: rgba(148, 163, 184, 0.45);
 }
 
 .ellic-spiral-card {
   background-color: #0E1726;
   backface-visibility: visible;
+}
+
+:where(html.light, html.theme-light) .ellic-spiral-card {
+  background-color: #FFFFFF;
 }
 
 /* ------------------------------------------------------------- */

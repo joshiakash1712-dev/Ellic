@@ -1,7 +1,7 @@
 import React from 'react';
 import { InvoiceTemplate, POSInvoice } from '../../types';
 import { numberToIndianWords } from '../../utils/numberToWords';
-import { CheckCircle2, ShieldCheck, QrCode, Phone, Mail, Globe, MapPin, Building2, Landmark, Clock, Calendar } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, QrCode, Phone, Mail, Globe, MapPin, Building2, Landmark, Clock, Calendar, Tag } from 'lucide-react';
 
 interface InvoiceRendererProps {
   template: InvoiceTemplate;
@@ -195,10 +195,10 @@ export const InvoiceRenderer: React.FC<InvoiceRendererProps> = ({ template, invo
         <div className="relative border-2 border-amber-600/80 p-5 rounded-sm bg-gradient-to-b from-amber-50/20 via-white to-amber-50/10">
           
           {/* Corner Ornamental Accents */}
-          <div className="absolute top-1 left-1 text-amber-600 text-xs select-none">❖━━━━</div>
-          <div className="absolute top-1 right-1 text-amber-600 text-xs select-none">━━━━❖</div>
-          <div className="absolute bottom-1 left-1 text-amber-600 text-xs select-none">❖━━━━</div>
-          <div className="absolute bottom-1 right-1 text-amber-600 text-xs select-none">━━━━❖</div>
+          <div className="absolute top-1 left-1 w-4 h-4 border-t-2 border-l-2 border-amber-600/70 pointer-events-none" />
+          <div className="absolute top-1 right-1 w-4 h-4 border-t-2 border-r-2 border-amber-600/70 pointer-events-none" />
+          <div className="absolute bottom-1 left-1 w-4 h-4 border-b-2 border-l-2 border-amber-600/70 pointer-events-none" />
+          <div className="absolute bottom-1 right-1 w-4 h-4 border-b-2 border-r-2 border-amber-600/70 pointer-events-none" />
 
           {/* Top Header Row */}
           <div className="flex items-start justify-between border-b-2 border-amber-600/60 pb-4 mb-4">
@@ -1007,8 +1007,9 @@ export const InvoiceRenderer: React.FC<InvoiceRendererProps> = ({ template, invo
 
       {/* Highlighted Savings Tag (from thermal-print.webp) */}
       {totalDiscount > 0 && (
-        <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 p-1.5 rounded text-center font-bold text-[11px] mb-2">
-          🎉 YOU SAVED: ₹{totalDiscount.toFixed(2)}
+        <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 p-1.5 rounded text-center font-bold text-[11px] mb-2 flex items-center justify-center gap-1 tabular-nums">
+          <Tag className="w-3 h-3 shrink-0" />
+          <span>YOU SAVED: ₹{totalDiscount.toFixed(2)}</span>
         </div>
       )}
 

@@ -13,6 +13,7 @@ import { FinalCTA } from '../components/landing/FinalCTA';
 import { FAQSection } from '../components/landing/FAQSection';
 import { LandingFooter } from '../components/landing/LandingFooter';
 import { ContactModal } from '../components/landing/modals/ContactModal';
+import { ThemeContext } from '../context/ThemeContext';
 
 const SECTION_CASES = [
   {
@@ -434,5 +435,57 @@ describe('Phase 3 Pricing Transparency & Subscription Clarity', () => {
     expect(getStartedSource).toContain("annualText: '₹749/mo (₹8,988 billed annually)'");
   });
 });
+
+describe('Theme Separation — Light Theme has no Dark blocks & Dark Theme has no White pills', () => {
+  it.each(SECTION_CASES)(
+    '$name renders crisp Light Theme surfaces without dark #070B14/#0E1726 canvas when theme is light',
+    ({ Component, sectionId }) => {
+      const html = renderToStaticMarkup(
+        React.createElement(
+          ThemeContext.Provider,
+          { value: { theme: 'light', toggleTheme: () => {}, setTheme: () => {} } },
+          React.createElement(Component)
+        )
+      );
+
+      expect(html).toContain(`id="${sectionId}"`);
+      expect(html).toContain('#F8FAFC');
+      expect(html).toContain('#FFFFFF');
+      expect(html).not.toContain('#070B14');
+      expect(html).not.toContain('#0E1726');
+      expect(html).not.toContain('shader-frame');
+      expect(html).not.toContain('backdrop-filter');
+    }
+  );
+
+  it('FinalCTA, FirstTimeGuideBanner, GuidebookPreview, and KnowledgeBasePage avoid dark-in-light and light-in-dark leaks', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+
+    const finalCtaSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/landing/FinalCTA.tsx'),
+      'utf8'
+    );
+    const guidebookSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/landing/GuidebookPreview.tsx'),
+      'utf8'
+    );
+    const guideBannerSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/landing/guide/FirstTimeGuideBanner.tsx'),
+      'utf8'
+    );
+    const kbSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/landing/KnowledgeBasePage.tsx'),
+      'utf8'
+    );
+
+    expect(finalCtaSource).not.toContain('dark:bg-white');
+    expect(finalCtaSource).toContain('bg-white dark:bg-slate-950');
+    expect(guidebookSource).not.toContain('dark:bg-white');
+    expect(guideBannerSource).toContain('bg-white/95 dark:bg-[#121826]/95');
+    expect(kbSource).toContain('bg-slate-50 dark:bg-slate-800/80');
+  });
+});
+
 
 

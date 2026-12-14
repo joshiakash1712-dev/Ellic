@@ -8,7 +8,7 @@ interface ThemeContextType {
   setTheme: (theme: Theme) => void;
 }
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+export const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -88,4 +88,18 @@ export const useTheme = () => {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
   return context;
+};
+
+export const useSafeTheme = (): Theme => {
+  const context = useContext(ThemeContext);
+  if (context) {
+    return context.theme;
+  }
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    if (root.classList.contains('light') || root.classList.contains('theme-light')) {
+      return 'light';
+    }
+  }
+  return 'dark';
 };

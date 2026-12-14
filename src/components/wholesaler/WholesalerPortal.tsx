@@ -43,9 +43,11 @@ export const WholesalerPortal: React.FC = () => {
 
   // Quotation Edit Form State
   const [editingOrder, setEditingOrder] = useState<RestockOrder | null>(null);
-  const [quotedUnitPrice, setQuotedUnitPrice] = useState<number>(390);
+  const [quotedUnitPrice, setQuotedUnitPrice] = useState<number>(0);
   const [quotedQty, setQuotedQty] = useState<number>(20);
-  const [deliveryDate, setDeliveryDate] = useState<string>('2026-08-08');
+  const [deliveryDate, setDeliveryDate] = useState<string>(() =>
+    new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
+  );
 
   const sharedRetailerProducts = products.filter(p => p.sharedWithWholesalers === true);
 
@@ -177,7 +179,7 @@ export const WholesalerPortal: React.FC = () => {
           <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-4">
             <h3 className="text-sm font-bold text-white flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-400 animate-pulse" />
+                <AlertTriangle className="w-4 h-4 text-amber-400" />
                 <span>Auto-Restock Suggestions from Retailers</span>
               </span>
               <span className="text-xs text-slate-400">{pendingRestockRequests.length} Suggestions</span>
@@ -209,8 +211,18 @@ export const WholesalerPortal: React.FC = () => {
 
                     <button
                       onClick={() => {
+                        const matchedWsProd = wholesalerProducts.find(wp =>
+                          wp.name.toLowerCase() === req.productName.toLowerCase()
+                        );
+                        const matchedRetailProd = products.find(p => p.id === req.productId);
+                        const defaultRate =
+                          req.quotedUnitPrice ||
+                          matchedWsProd?.wholesalePrice ||
+                          matchedRetailProd?.purchasePrice ||
+                          0;
                         setEditingOrder(req);
                         setQuotedQty(req.suggestedQty);
+                        setQuotedUnitPrice(defaultRate);
                       }}
                       className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 flex items-center gap-1.5 transition-all shrink-0"
                     >
@@ -249,9 +261,18 @@ export const WholesalerPortal: React.FC = () => {
                       <td className="py-3 font-semibold text-white">{ro.retailerName}</td>
                       <td className="py-3">
                         <div className="font-bold text-slate-200">{ro.productName}</div>
-                        <div className="text-[10px] text-slate-400">{ro.quotedQty || ro.suggestedQty} Units @ ₹{ro.quotedUnitPrice || 390}/unit</div>
+                        <div className="text-[10px] text-slate-400 tabular-nums">
+                          {ro.quotedQty || ro.suggestedQty} Units{' '}
+                          {ro.quotedUnitPrice ? `@ ₹${ro.quotedUnitPrice}/unit` : '· Awaiting Quote'}
+                        </div>
                       </td>
-                      <td className="py-3 font-black text-white">₹{ro.totalQuotedAmount || 7800}</td>
+                      <td className="py-3 font-black text-white tabular-nums">
+                        {ro.totalQuotedAmount
+                          ? `₹${ro.totalQuotedAmount.toLocaleString()}`
+                          : ro.quotedUnitPrice
+                          ? `₹${((ro.quotedQty || ro.suggestedQty) * ro.quotedUnitPrice).toLocaleString()}`
+                          : '—'}
+                      </td>
                       <td className="py-3">
                         <span className={`px-2.5 py-1 rounded text-[10px] font-extrabold uppercase border ${
                           ro.status === 'delivered'
@@ -311,8 +332,13 @@ export const WholesalerPortal: React.FC = () => {
               >
                 <div className="h-28 w-full rounded-xl overflow-hidden bg-slate-900">
                   <img
-                    src={item.image || 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=300'}
+                    src={item.image || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120' viewBox='0 0 300 120'%3E%3Crect width='300' height='120' fill='%230f172a'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23475569' font-family='sans-serif' font-size='14'%3EWholesale SKU%3C/text%3E%3C/svg%3E"}
                     alt={item.name}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120' viewBox='0 0 300 120'%3E%3Crect width='300' height='120' fill='%230f172a'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23475569' font-family='sans-serif' font-size='14'%3EWholesale SKU%3C/text%3E%3C/svg%3E";
+                    }}
                     className="w-full h-full object-cover"
                   />
                 </div>

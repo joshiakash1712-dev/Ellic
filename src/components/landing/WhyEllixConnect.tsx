@@ -238,7 +238,10 @@ const benefits: BenefitItem[] = [
                 <RefreshCw className="w-3 h-3" />
                 <span>Connection Restored → Atomic Cloud Flush</span>
               </span>
-              <span className="font-bold">Synced in 180ms ✓</span>
+              <span className="font-bold inline-flex items-center gap-1">
+                <span>Synced in 180ms</span>
+                <CheckCircle2 className="w-3 h-3 shrink-0" />
+              </span>
             </div>
           </div>
         </div>
@@ -278,19 +281,19 @@ const benefits: BenefitItem[] = [
           <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-300">
             <div className="bg-slate-900 p-2 rounded-lg border border-slate-800 flex justify-between">
               <span>Inventory Stock</span>
-              <span className="text-sky-400 font-bold">-3 Units ✓</span>
+              <span className="text-sky-400 font-bold inline-flex items-center gap-1">-3 Units <CheckCircle2 className="w-3 h-3 shrink-0" /></span>
             </div>
             <div className="bg-slate-900 p-2 rounded-lg border border-slate-800 flex justify-between">
               <span>Shift Cash Till</span>
-              <span className="text-sky-400 font-bold">+₹880.00 ✓</span>
+              <span className="text-sky-400 font-bold inline-flex items-center gap-1">+₹880.00 <CheckCircle2 className="w-3 h-3 shrink-0" /></span>
             </div>
             <div className="bg-slate-900 p-2 rounded-lg border border-slate-800 flex justify-between">
               <span>Customer Khata</span>
-              <span className="text-sky-400 font-bold">Ledger Updated ✓</span>
+              <span className="text-sky-400 font-bold inline-flex items-center gap-1">Ledger Updated <CheckCircle2 className="w-3 h-3 shrink-0" /></span>
             </div>
             <div className="bg-slate-900 p-2 rounded-lg border border-slate-800 flex justify-between">
               <span>GSTR-1 Tax P&amp;L</span>
-              <span className="text-sky-400 font-bold">+₹40.00 GST ✓</span>
+              <span className="text-sky-400 font-bold inline-flex items-center gap-1">+₹40.00 GST <CheckCircle2 className="w-3 h-3 shrink-0" /></span>
             </div>
           </div>
         </div>
@@ -610,7 +613,7 @@ export const WhyEllixConnect: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between gap-2 pb-4 mb-6 border-b border-slate-200/80 dark:border-slate-800/80">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
+                      <span className="w-2 h-2 rounded-full bg-sky-500" />
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-200">
                         Architectural Deep-Dive Workspace
                       </span>
@@ -718,7 +721,7 @@ export const WhyEllixConnect: React.FC = () => {
                     <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-lg space-y-3.5">
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
                           <span className="text-xs font-bold text-slate-900 dark:text-white font-mono">
                             {selectedBenefit.previewData.badgeText}
                           </span>

@@ -110,12 +110,15 @@ describe('Phase 2 Genuine Product Demo — Data Isolation, Khata KPI & Walkthrou
     expect(storeSrc).toContain("window.dispatchEvent(new CustomEvent('ellix-demo-reset'))");
   });
 
-  it('uses creditBalance rather than undefined khataBalance in RetailerDashboard and guards auto WhatsApp redirect in BillingPOS demo mode', () => {
+  it('uses creditBalance rather than undefined khataBalance via analyticsMetrics in RetailerDashboard and guards auto WhatsApp redirect in BillingPOS demo mode', () => {
     const dashSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/retailer/RetailerDashboard.tsx'), 'utf8');
+    const metricsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/utils/analyticsMetrics.ts'), 'utf8');
     const posSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/retailer/BillingPOS.tsx'), 'utf8');
 
     expect(dashSrc).not.toContain('khataBalance');
-    expect(dashSrc).toContain('c.creditBalance');
+    expect(dashSrc).toContain('computeStoreFinancialMetrics');
+    expect(dashSrc).toContain('khataReceivables');
+    expect(metricsSrc).toContain('c.creditBalance');
     expect(dashSrc).toContain('onNavigateToCRM');
     expect(posSrc).toContain('useState<boolean>(() => !isDemoMode)');
     expect(posSrc).toContain('external WhatsApp redirect disabled');

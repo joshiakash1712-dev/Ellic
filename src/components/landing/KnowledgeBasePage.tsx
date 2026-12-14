@@ -334,10 +334,10 @@ export const KnowledgeBasePage: React.FC<KnowledgeBasePageProps> = ({
               </section>
 
               {/* CTA Strip */}
-              <div className="p-5 rounded-2xl bg-slate-900 dark:bg-slate-800/80 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-base font-bold">See Ellic’s Live Counter Workflow</h2>
-                  <p className="text-xs text-slate-300 mt-0.5">
+                  <h2 className="text-base font-bold text-slate-950 dark:text-white">See Ellic’s Live Counter Workflow</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                     Try sample billing, inventory deduction, and customer Khata in the isolated Demo Mode.
                   </p>
                 </div>
@@ -346,7 +346,7 @@ export const KnowledgeBasePage: React.FC<KnowledgeBasePageProps> = ({
                     <button
                       type="button"
                       onClick={onLaunchDemo}
-                      className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/20 border border-slate-200 dark:border-transparent text-slate-800 dark:text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
                       Launch Live Demo
                     </button>

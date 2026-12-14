@@ -468,6 +468,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <img
                     src={authUser.photoURL}
                     alt={authUser.displayName || 'User'}
+                    referrerPolicy="no-referrer"
                     className="w-7 h-7 rounded-md object-cover border border-sky-500/40 shrink-0"
                   />
                 ) : (

@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { UnifiedSpiralShowcase } from './UnifiedSpiralShowcase';
 import type { SpiralDialItemDef } from './SpiralDialPanel';
+import { useSafeTheme } from '../../context/ThemeContext';
+import { getSpiralSimulatorPalette } from './spiralTheme';
 
 interface CapabilityCard extends SpiralDialItemDef {
   id: string;
@@ -141,6 +143,8 @@ const rawCapabilities = [
 ];
 
 export const CoreCapabilities: React.FC = () => {
+  const theme = useSafeTheme();
+  const isDark = theme === 'dark';
   const [activeCapIndex, setActiveCapIndex] = useState(0);
 
   const capItems: CapabilityCard[] = useMemo(
@@ -167,21 +171,20 @@ export const CoreCapabilities: React.FC = () => {
       nextLabel="Next Tool"
       renderSimulator={(cap, { index, total, isActive, isInteractive, onPrev, onNext }) => {
         const CapIcon = cap.icon;
+        const pal = getSpiralSimulatorPalette(isDark, isActive);
         return (
           <div
             className="p-4 sm:p-5 rounded-2xl border flex flex-col justify-between h-full transition-colors duration-200"
             style={{
-              backgroundColor: isActive ? '#0E1726' : '#09111E',
-              borderColor: isActive ? 'rgba(56, 189, 248, 0.34)' : 'rgba(148, 163, 184, 0.2)',
-              boxShadow: isActive
-                ? '0 22px 48px -12px rgba(0, 0, 0, 0.72), 0 0 28px rgba(37, 99, 235, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.14)'
-                : '0 14px 32px -12px rgba(0, 0, 0, 0.6)',
+              backgroundColor: pal.cardBg,
+              borderColor: pal.cardBorder,
+              boxShadow: pal.cardShadow,
             }}
           >
             {/* Header Badge */}
             <div
               className="flex items-center justify-between pb-2.5 mb-2.5 border-b gap-2 shrink-0"
-              style={{ borderColor: 'rgba(56, 189, 248, 0.16)' }}
+              style={{ borderColor: pal.chromeBorder }}
             >
               <div className="flex items-center gap-2 min-w-0">
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -189,16 +192,19 @@ export const CoreCapabilities: React.FC = () => {
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
                 </div>
-                <span className="ml-1 text-[11px] font-mono uppercase tracking-wider font-bold text-[#CBD5E1] truncate">
+                <span
+                  className="ml-1 text-[11px] font-mono uppercase tracking-wider font-bold truncate"
+                  style={{ color: pal.headerTitle }}
+                >
                   Live Capability Monitor
                 </span>
               </div>
               <span
                 className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border shrink-0"
                 style={{
-                  backgroundColor: 'rgba(37, 99, 235, 0.22)',
-                  borderColor: 'rgba(56, 189, 248, 0.4)',
-                  color: '#7DD3FC',
+                  backgroundColor: pal.badgeBg,
+                  borderColor: pal.badgeBorder,
+                  color: pal.badgeText,
                 }}
               >
                 {cap.badge}
@@ -206,16 +212,25 @@ export const CoreCapabilities: React.FC = () => {
             </div>
 
             {/* Capability Details */}
-            <div className="flex-1 overflow-y-auto pr-0.5 space-y-3 scrollbar-thin">
+            <div className="flex-1 space-y-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#38BDF8] uppercase tracking-wider">
+                <div
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: pal.accentStrong }}
+                >
                   <CapIcon className="w-3.5 h-3.5" />
                   <span>TOOL {cap.number} · {cap.badge}</span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-white mt-0.5">
+                <h3
+                  className="text-lg sm:text-xl font-extrabold mt-0.5"
+                  style={{ color: pal.headingText }}
+                >
                   {cap.title}
                 </h3>
-                <p className="mt-1 text-xs text-[#CBD5E1] leading-relaxed">
+                <p
+                  className="mt-1 text-xs leading-relaxed"
+                  style={{ color: pal.bodyText }}
+                >
                   {cap.description}
                 </p>
               </div>
@@ -224,32 +239,48 @@ export const CoreCapabilities: React.FC = () => {
               <div
                 className="p-3 rounded-xl border"
                 style={{
-                  backgroundColor: '#070B14',
-                  borderColor: 'rgba(56, 189, 248, 0.22)',
+                  backgroundColor: pal.insetBg,
+                  borderColor: pal.insetBorder,
                 }}
               >
                 <div className="flex items-center justify-between text-xs mb-1 gap-2">
-                  <span className="text-[#94A3B8] font-medium">
+                  <span className="font-medium" style={{ color: pal.mutedText }}>
                     {cap.telemetry.label}
                   </span>
-                  <span className="font-mono font-bold text-[#38BDF8]">
+                  <span className="font-mono font-bold" style={{ color: pal.accentStrong }}>
                     {cap.telemetry.value}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#7DD3FC] flex items-center gap-1.5 font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                <div
+                  className="text-[11px] flex items-center gap-1.5 font-medium"
+                  style={{ color: pal.accentText }}
+                >
+                  <CheckCircle2
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{ color: pal.accentStrong }}
+                  />
                   <span>{cap.telemetry.status}</span>
                 </div>
               </div>
 
               {/* Feature Points Checklist */}
               <div className="pt-1 space-y-2">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#94A3B8] font-bold">
+                <div
+                  className="text-[10px] font-mono uppercase tracking-wider font-bold"
+                  style={{ color: pal.mutedText }}
+                >
                   Included In Store License
                 </div>
                 {cap.points.map((point, idx) => (
-                  <div key={idx} className="flex items-start gap-2 text-xs text-[#E2E8F0]">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#38BDF8] shrink-0 mt-0.5" />
+                  <div
+                    key={idx}
+                    className="flex items-start gap-2 text-xs"
+                    style={{ color: pal.listText }}
+                  >
+                    <CheckCircle2
+                      className="w-3.5 h-3.5 shrink-0 mt-0.5"
+                      style={{ color: pal.accentStrong }}
+                    />
                     <span className="leading-snug">{point}</span>
                   </div>
                 ))}
@@ -259,24 +290,27 @@ export const CoreCapabilities: React.FC = () => {
             {/* Bottom Controls */}
             <div
               className="pt-2.5 mt-2.5 border-t flex items-center justify-between gap-2 shrink-0"
-              style={{ borderColor: 'rgba(56, 189, 248, 0.16)' }}
+              style={{ borderColor: pal.chromeBorder }}
             >
               <button
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 disabled={index === 0}
                 onClick={onPrev}
-                className="px-3 py-1.5 rounded-lg border text-xs font-semibold text-[#E2E8F0] hover:bg-slate-800/80 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors"
+                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
+                  isDark ? 'hover:bg-slate-800/80' : 'hover:bg-slate-100'
+                }`}
                 style={{
-                  backgroundColor: '#070B14',
-                  borderColor: 'rgba(148, 163, 184, 0.3)',
+                  backgroundColor: pal.secondaryBtnBg,
+                  borderColor: pal.secondaryBtnBorder,
+                  color: pal.secondaryBtnText,
                 }}
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Prev Tool</span>
               </button>
 
-              <div className="text-[11px] font-mono font-medium text-[#94A3B8]">
+              <div className="text-[11px] font-mono font-medium" style={{ color: pal.mutedText }}>
                 {index + 1} / {total}
               </div>
 
@@ -284,7 +318,9 @@ export const CoreCapabilities: React.FC = () => {
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 onClick={onNext}
-                className="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors border border-[#38BDF8]/50"
+                className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors border ${
+                  isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
+                }`}
               >
                 <span>{index === total - 1 ? 'Next Section' : 'Next Tool'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />

@@ -62,8 +62,8 @@ export const CrewSales: React.FC = () => {
   const filteredInvoices = useMemo(() => {
     const now = new Date();
     const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    const sevenDaysBounds = getPeriodBounds('7days', now);
-    const monthBounds = getPeriodBounds('this_month', now);
+    const sevenDaysBounds = getPeriodBounds('7days', undefined, undefined, now);
+    const monthBounds = getPeriodBounds('this_month', undefined, undefined, now);
 
     return crewInvoices.filter(inv => {
       const invDt = parseRecordDate(inv.date);

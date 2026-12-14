@@ -48,7 +48,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact, onOpenKno
   });
 
   return (
-    <section id="faq" className="py-20 md:py-28 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 transition-colors duration-200">
+    <section id="faq" className="py-20 md:py-28 scroll-mt-20 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 transition-colors duration-200">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}

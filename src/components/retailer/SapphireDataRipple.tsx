@@ -161,9 +161,6 @@ export const SapphireDataRipple: React.FC<SapphireDataRippleProps> = ({
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="relative flex items-center justify-center w-7 h-7 rounded-lg bg-blue-500/15 border border-blue-500/30 text-sky-400">
             <Zap className="w-3.5 h-3.5" />
-            {!prefersReducedMotion && (
-              <span className="absolute inset-0 rounded-lg border border-sky-400/50 animate-ping opacity-30" />
-            )}
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -171,7 +168,7 @@ export const SapphireDataRipple: React.FC<SapphireDataRippleProps> = ({
                 Sapphire Data Ripple
               </h2>
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/25 text-[10px] font-bold text-sky-400 uppercase tracking-wider">
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
                 Connected System
               </span>
             </div>

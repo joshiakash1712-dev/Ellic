@@ -621,7 +621,11 @@ const MercuryLogin: React.FC<MercuryLoginProps> = ({ onSuccess }) => {
             {/* Valid Feedback */}
             {isUserIdentityValid && (
               <div className="field-feedback-valid">
-                <span className="feedback-badge valid">✓</span>
+                <span className="feedback-badge valid">
+                  <svg width="8" height="8" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                    <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
                 <span>Node identifier verified</span>
               </div>
             )}
@@ -674,7 +678,11 @@ const MercuryLogin: React.FC<MercuryLoginProps> = ({ onSuccess }) => {
             {/* Valid Feedback */}
             {isSequenceKeyValid && (
               <div className="field-feedback-valid">
-                <span className="feedback-badge valid">✓</span>
+                <span className="feedback-badge valid">
+                  <svg width="8" height="8" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                    <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
                 <span>Complexity requirements fulfilled</span>
               </div>
             )}

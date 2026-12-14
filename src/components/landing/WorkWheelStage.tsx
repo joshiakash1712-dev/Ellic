@@ -333,7 +333,7 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
                   >
                     {/* Active Ambient Halo Glow */}
                     {isActive && (
-                      <span className="absolute -inset-1.5 rounded-2xl bg-gradient-to-r from-blue-500/40 via-sky-400/50 to-cyan-400/40 blur-md pointer-events-none animate-pulse" />
+                      <span className="absolute -inset-1.5 rounded-2xl bg-gradient-to-r from-blue-500/40 via-sky-400/50 to-cyan-400/40 blur-md pointer-events-none" />
                     )}
 
                     <button

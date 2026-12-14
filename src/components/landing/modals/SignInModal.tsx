@@ -148,6 +148,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                 <img
                   src={currentUser.photoURL}
                   alt={currentUser.displayName || 'User'}
+                  referrerPolicy="no-referrer"
                   className="w-10 h-10 rounded-xl object-cover border border-blue-500/40"
                 />
               ) : (

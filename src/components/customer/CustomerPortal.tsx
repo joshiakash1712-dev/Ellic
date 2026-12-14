@@ -260,8 +260,13 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ initialTab }) =>
               <div className="space-y-3">
                 <div className="h-40 w-full rounded-xl overflow-hidden bg-slate-800 relative">
                   <img
-                    src={prod.image || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=300'}
+                    src={prod.image || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='160' viewBox='0 0 300 160'%3E%3Crect width='300' height='160' fill='%231e293b'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-family='sans-serif' font-size='14'%3EProduct Image%3C/text%3E%3C/svg%3E"}
                     alt={prod.name}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='160' viewBox='0 0 300 160'%3E%3Crect width='300' height='160' fill='%231e293b'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-family='sans-serif' font-size='14'%3EProduct Image%3C/text%3E%3C/svg%3E";
+                    }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute top-2 left-2">
@@ -314,7 +319,16 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ initialTab }) =>
               }`}
             >
               <div className="h-44 w-full rounded-xl overflow-hidden bg-slate-800 relative">
-                <img src={st.image} alt={st.name} className="w-full h-full object-cover" />
+                <img
+                  src={st.image || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='180' viewBox='0 0 400 180'%3E%3Crect width='400' height='180' fill='%231e293b'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-family='sans-serif' font-size='14'%3ERetail Store%3C/text%3E%3C/svg%3E"}
+                  alt={st.name}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='180' viewBox='0 0 400 180'%3E%3Crect width='400' height='180' fill='%231e293b'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-family='sans-serif' font-size='14'%3ERetail Store%3C/text%3E%3C/svg%3E";
+                  }}
+                  className="w-full h-full object-cover"
+                />
                 <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-950/80 text-sky-300 text-xs font-extrabold backdrop-blur-md border border-sky-500/30 flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 fill-sky-400 text-sky-400" />
                   {st.rating} ({st.reviewCount} reviews)
@@ -430,8 +444,13 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ initialTab }) =>
             <form onSubmit={handlePlaceOrder} className="p-6 space-y-4 text-xs">
               <div className="flex gap-3">
                 <img
-                  src={liveSelectedProduct.image}
+                  src={liveSelectedProduct.image || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%231e293b'/%3E%3C/svg%3E"}
                   alt={liveSelectedProduct.name}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%231e293b'/%3E%3C/svg%3E";
+                  }}
                   className="w-16 h-16 rounded-lg object-cover border border-slate-700"
                 />
                 <div>

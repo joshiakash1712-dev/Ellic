@@ -1,3 +1,4 @@
+@import url('https://db.onlinewebfonts.com/c/e66905e07608167a84e6ad52f638c3c6?family=Helvetica+Now+Var');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -1569,6 +1570,31 @@ html.light {
 .ellic-spiral-card {
   background-color: #0E1726;
   backface-visibility: visible;
+}
+
+/* ------------------------------------------------------------- */
+/* FIXED BACKGROUND VIDEO SHOWCASE SECTION                       */
+/* ------------------------------------------------------------- */
+.ellix-video-showcase,
+.ellix-video-showcase * {
+  font-family: 'Helvetica Now Var', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+.ellix-video-showcase {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100vh;
+  padding: 70px 32px 32px 32px;
+  background: transparent;
+}
+
+@media (max-width: 900px) {
+  .ellix-video-showcase {
+    padding: 90px 18px 32px 18px;
+  }
 }
 
 

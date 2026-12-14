@@ -293,6 +293,7 @@ export interface SplitPaymentDetails {
 
 export interface CustomerProfile {
   id: string;
+  storeId?: string;
   name: string;
   phone: string;
   email?: string;
@@ -344,6 +345,12 @@ export interface POSInvoice {
   sgst: number;
   igst: number;
   grandTotal: number;
+  total?: number;
+  totalTax?: number;
+  roundOff?: number;
+  status?: 'paid' | 'voided';
+  voidedAt?: string;
+  voidedBy?: string;
   paymentMethod: PaymentMethod;
   paymentStatus?: 'paid' | 'pending' | 'partially_paid';
   splitDetails?: SplitPaymentDetails;
@@ -628,7 +635,7 @@ export interface CloudSyncState {
 
 export interface OfflineSyncItem {
   id: string;
-  collection: 'products' | 'customers' | 'invoices' | 'restockOrders' | 'customerOrders' | 'auditLogs' | 'wholesalers' | 'employees' | 'stores';
+  collection: 'products' | 'customers' | 'invoices' | 'restockOrders' | 'customerOrders' | 'auditLogs' | 'wholesalers' | 'employees' | 'stores' | 'suppliers' | 'restockLogs';
   action: 'create' | 'update' | 'delete';
   docId: string;
   data?: any;

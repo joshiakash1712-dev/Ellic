@@ -19,7 +19,8 @@ import {
   Sparkles,
   AlertTriangle,
   FileCheck,
-  Send
+  Send,
+  X
 } from 'lucide-react';
 
 interface AdminOverviewProps {
@@ -123,112 +124,133 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
     <div className="space-y-6">
       
       {/* 1. SYSTEM HEALTH & TELEMETRY MONITOR */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4 tabular-nums">
-        
-        {/* Cloud Sync & Node Telemetry */}
-        <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
-              <Server className="w-4 h-4 text-sky-400" />
-              <span>Multi-Tenant Cluster Health</span>
-            </span>
-            <span className="text-[10px] font-mono text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-lg border border-sky-500/20">
-              99.98% SLA
-            </span>
-          </div>
+      {(() => {
+        const storageKB = Math.round(
+          (JSON.stringify(products).length +
+            JSON.stringify(invoices).length +
+            JSON.stringify(customers).length +
+            JSON.stringify(auditLogs).length +
+            JSON.stringify(wholesalers).length) / 1024
+        );
+        const quotaPct = Math.min(100, Math.max(2, Math.round((storageKB / 5120) * 100)));
+        const onlineCount = stores.filter(s => s.status !== 'paused').length;
+        const pausedCount = stores.filter(s => s.status === 'paused').length;
+        const onlinePct = stores.length > 0 ? Math.round((onlineCount / stores.length) * 100) : 0;
+        const activeFlagsCount = Object.values(featureFlags).filter(Boolean).length;
+        const totalRecords = products.length + invoices.length + customers.length + wholesalers.length + employees.length;
 
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between text-slate-400">
-              <span>Cluster Ingress Latency</span>
-              <span className="font-mono font-bold text-sky-400">18 ms</span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>WebSockets Active Channels</span>
-              <span className="font-mono font-bold text-white">{stores.length * 3 + 4} Live</span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Memory Footprint (Worker)</span>
-              <span className="font-mono font-bold text-slate-300">48.2 MB / 512 MB</span>
-            </div>
-            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-              <div className="bg-sky-500 h-full w-[9.4%]" />
-            </div>
-          </div>
-        </div>
+        return (
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4 tabular-nums">
 
-        {/* Multi-Store Fleet Overview */}
-        <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-sky-400" />
-              <span>Branch Fleet Status</span>
-            </span>
-            <button
-              onClick={() => onNavigateTab('stores')}
-              className="text-[11px] font-semibold text-sky-400 hover:underline"
-            >
-              View All ({stores.length})
-            </button>
-          </div>
+            {/* Storage & Record Capacity */}
+            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                  <Server className="w-4 h-4 text-sky-400" />
+                  <span>Workspace Data &amp; Sync State</span>
+                </span>
+                <span className="text-[10px] font-mono text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-lg border border-sky-500/20">
+                  {activeFlagsCount}/{Object.keys(featureFlags).length} Flags
+                </span>
+              </div>
 
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between text-slate-400">
-              <span>Active Online Stores</span>
-              <span className="font-mono font-bold text-sky-400">{stores.filter(s => s.status !== 'paused').length} Operational</span>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between text-slate-400">
+                  <span>Active Store Tenant</span>
+                  <span className="font-mono font-bold text-sky-400 truncate max-w-[140px]">{activeStore?.name || 'None'}</span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Indexed Entity Records</span>
+                  <span className="font-mono font-bold text-white">{totalRecords.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Local Cache Payload</span>
+                  <span className="font-mono font-bold text-slate-300">{storageKB} KB / 5,120 KB</span>
+                </div>
+                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div className="bg-sky-500 h-full transition-all" style={{ width: `${quotaPct}%` }} />
+                </div>
+              </div>
             </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Paused Stores (Unpaid)</span>
-              <span className={`font-mono font-bold ${stores.filter(s => s.status === 'paused').length > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
-                {stores.filter(s => s.status === 'paused').length} Paused
-              </span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Total Customers in Ledger</span>
-              <span className="font-mono font-bold text-slate-300">{customers.length} Accounts</span>
-            </div>
-            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-              <div className="bg-sky-500 h-full w-[85%]" />
-            </div>
-          </div>
-        </div>
 
-        {/* Security & RBAC Enforcement */}
-        <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-indigo-400" />
-              <span>Security & RBAC Enforcement</span>
-            </span>
-            {isSuperAdmin && (
-              <button
-                onClick={() => onNavigateTab('security')}
-                className="text-[11px] font-semibold text-indigo-400 hover:underline"
-              >
-                Configure
-              </button>
-            )}
-          </div>
+            {/* Multi-Store Fleet Overview */}
+            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-sky-400" />
+                  <span>Branch Fleet Status</span>
+                </span>
+                <button
+                  onClick={() => onNavigateTab('stores')}
+                  className="text-[11px] font-semibold text-sky-400 hover:underline"
+                >
+                  View All ({stores.length})
+                </button>
+              </div>
 
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between text-slate-400">
-              <span>2FA Admin Policy</span>
-              <span className="font-bold text-sky-400">Enforced</span>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between text-slate-400">
+                  <span>Active Online Stores</span>
+                  <span className="font-mono font-bold text-sky-400">{onlineCount} Operational</span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Paused Stores (Unpaid)</span>
+                  <span className={`font-mono font-bold ${pausedCount > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
+                    {pausedCount} Paused
+                  </span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Total Customers in Ledger</span>
+                  <span className="font-mono font-bold text-slate-300">{customers.length} Accounts</span>
+                </div>
+                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div className="bg-sky-500 h-full transition-all" style={{ width: `${onlinePct}%` }} />
+                </div>
+              </div>
             </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Manager PIN on Discounts</span>
-              <span className="font-bold text-sky-400">Active</span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Audit Records Stored</span>
-              <span className="font-mono font-bold text-indigo-400">{auditLogs.length} Events</span>
-            </div>
-            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-              <div className="bg-indigo-500 h-full w-[100%]" />
-            </div>
-          </div>
-        </div>
 
-      </div>
+            {/* Security & RBAC Enforcement */}
+            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-indigo-400" />
+                  <span>Security &amp; RBAC Enforcement</span>
+                </span>
+                {isSuperAdmin && (
+                  <button
+                    onClick={() => onNavigateTab('security')}
+                    className="text-[11px] font-semibold text-indigo-400 hover:underline"
+                  >
+                    Configure
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between text-slate-400">
+                  <span>2FA Admin Policy</span>
+                  <span className="font-bold text-sky-400">{featureFlags.twoFactorAuth ? 'Enforced' : 'Optional'}</span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Realtime Firestore Sync</span>
+                  <span className="font-bold text-sky-400">{featureFlags.realtimeSync ? 'Enabled' : 'Paused'}</span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Audit Records Stored</span>
+                  <span className="font-mono font-bold text-indigo-400">{auditLogs.length} Events</span>
+                </div>
+                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-indigo-500 h-full transition-all"
+                    style={{ width: `${featureFlags.twoFactorAuth ? 100 : 50}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+          </div>
+        );
+      })()}
 
       {/* 2. FEATURE FLAGS & BROADCAST DISPATCHER */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -397,7 +419,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                     className="text-slate-500 hover:text-rose-400 p-1 transition-colors"
                     title="Remove broadcast"
                   >
-                    ×
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))}

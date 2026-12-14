@@ -238,13 +238,14 @@ describe('3-Tick Choreography Pose Verification', () => {
 });
 
 describe('Public Website Sections — Rendering & Accessibility Smoke Tests', () => {
-  it('HeroSection renders primary headline, workspace modes, and CTAs cleanly', () => {
+  it('HeroSection renders primary headline and Get Started CTA without workflow demo button', () => {
     const html = renderToStaticMarkup(React.createElement(HeroSection, {}));
     expect(html).toContain('id="hero"');
     expect(html).toContain('Run your store operations.');
     expect(html).toContain('Without the complexity.');
     expect(html).toContain('Get Started');
-    expect(html).toContain('btn-hero-seehowitworks');
+    expect(html).not.toContain('btn-hero-seehowitworks');
+    expect(html).not.toContain('Interactive Workflow Demo');
   });
 
   it('FinalCTA renders billing switch with accessible aria-label and plan pricing', () => {
@@ -282,13 +283,14 @@ describe('Public Website Sections — Rendering & Accessibility Smoke Tests', ()
   });
 });
 
-describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Points', () => {
-  it('HeroSection keeps primary CTAs accessible across viewports after workspace preview mockup removal', () => {
+describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Points (Hero Demo Button Removed)', () => {
+  it('HeroSection keeps primary Get Started CTA accessible without workflow demo button or workspace preview mockup', () => {
     const html = renderToStaticMarkup(
-      React.createElement(HeroSection, { onLaunchApp: () => {} })
+      React.createElement(HeroSection, { onOpenGetStarted: () => {} })
     );
     expect(html).toContain('id="btn-hero-getstarted"');
-    expect(html).toContain('id="btn-hero-seehowitworks"');
+    expect(html).not.toContain('id="btn-hero-seehowitworks"');
+    expect(html).not.toContain('Interactive Workflow Demo');
     expect(html).not.toContain('id="btn-hero-try-live-console"');
     expect(html).not.toContain('Ellic Workspace Preview');
   });
@@ -317,6 +319,15 @@ describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Poin
     expect(html).toContain('Launch Live Demo');
   });
 
+  it('CoreCapabilities, HowItWorks, and WhoItsFor render all interactive showcase sections cleanly', () => {
+    const capHtml = renderToStaticMarkup(React.createElement(CoreCapabilities));
+    const howHtml = renderToStaticMarkup(React.createElement(HowItWorks));
+    const whoHtml = renderToStaticMarkup(React.createElement(WhoItsFor));
+    expect(capHtml).toContain('Six tools unified into one calm platform.');
+    expect(howHtml).toContain('Up and running in minutes.');
+    expect(whoHtml).toContain('Tailored for your specific retail floor.');
+  });
+
   it('FinalCTA renders Launch Live Demo action when onLaunchDemo callback is provided', () => {
     const html = renderToStaticMarkup(
       React.createElement(FinalCTA, { onLaunchDemo: () => {} })
@@ -324,7 +335,7 @@ describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Poin
     expect(html).toContain('Launch Live Demo');
   });
 
-  it('EllixLandingPage wires onLaunchDemo into ConnectedWorkflow, ProductPreview, and FinalCTA', async () => {
+  it('EllixLandingPage wires all 5 interactive showcase sections, HeroSection, FinalCTA, and onLaunchDemo', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const landingSource = fs.readFileSync(
@@ -332,8 +343,10 @@ describe('Phase 1 Product Demonstration — Genuine & Accessible Demo Entry Poin
       'utf8'
     );
     expect(landingSource).toContain('<HeroSection');
-    expect(landingSource).toContain('onLaunchApp={onLaunchDemo}');
     expect(landingSource).toContain('<ConnectedWorkflow onLaunchDemo={onLaunchDemo} />');
+    expect(landingSource).toContain('<CoreCapabilities />');
+    expect(landingSource).toContain('<HowItWorks />');
+    expect(landingSource).toContain('<WhoItsFor />');
     expect(landingSource).toContain('<ProductPreview onLaunchDemo={onLaunchDemo} />');
     expect(landingSource).toContain('onLaunchDemo={onLaunchDemo}');
   });

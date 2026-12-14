@@ -183,10 +183,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
     <nav
       id="native-android-bottom-navigation"
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 glass-panel border-t border-slate-800 md:hidden min-h-[68px] px-1.5 py-1 shadow-2xl flex items-center justify-around select-none safe-area-bottom overflow-hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 glass-panel border-t border-slate-800 md:hidden min-h-[68px] px-1.5 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-lg flex items-center justify-around select-none safe-area-bottom overflow-hidden"
     >
-      {/* Subtle brand backdrop behind the glass mobile bar */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-600/10 via-slate-900/60 to-sky-600/10 pointer-events-none" />
       {currentTabs.map(tab => {
         const isMoreTab = tab.id === 'more';
         const isActive = isMoreTab
@@ -206,15 +204,15 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
                 onSelectView(tab.id);
               }
             }}
-            className="flex-1 h-full min-w-[48px] min-h-[48px] p-1.5 flex flex-col items-center justify-center transition-all active:scale-95 group focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl focus:outline-none touch-manipulation"
+            className="flex-1 h-full min-w-[48px] min-h-[48px] p-1.5 flex flex-col items-center justify-center transition-colors active:scale-95 group focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl focus:outline-none touch-manipulation"
             aria-current={isActive ? 'page' : undefined}
             title={tab.label}
           >
-            {/* Material 3 Active Indicator Pill with enlarged touch target padding */}
+            {/* Active Indicator with reliable 48px horizontal tap width */}
             <div
-              className={`relative min-w-[48px] min-h-[32px] flex items-center justify-center px-3.5 sm:px-4 py-1.5 rounded-full transition-all duration-200 ${
+              className={`relative min-w-[48px] min-h-[32px] flex items-center justify-center px-3.5 sm:px-4 py-1.5 rounded-full transition-colors duration-150 ${
                 isActive
-                  ? 'bg-blue-500/20 text-sky-400 border border-blue-500/35 shadow-sm shadow-blue-500/10 scale-105'
+                  ? 'bg-blue-500/20 text-sky-400 border border-blue-500/35'
                   : 'text-slate-400 group-hover:text-slate-200'
               }`}
             >
@@ -223,9 +221,9 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               {/* Notification / Alert Badge */}
               {tab.badgeCount !== undefined && (
                 <span
-                  className={`absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black flex items-center justify-center border border-slate-900 shadow-sm ${
+                  className={`absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black flex items-center justify-center border border-slate-900 tabular-nums ${
                     tab.highlightBadge
-                      ? 'bg-amber-500 text-slate-950 animate-pulse'
+                      ? 'bg-amber-500 text-slate-950'
                       : 'bg-blue-600 text-white'
                   }`}
                 >

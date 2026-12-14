@@ -943,13 +943,13 @@ export const AdminUsersRBAC: React.FC = () => {
                   <td className="p-3.5 font-semibold text-slate-200">{item.module}</td>
                   <td className="p-3.5 text-center">
                     <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-sky-500/20 text-sky-400">
-                      ✓
+                      <Check className="w-3.5 h-3.5" />
                     </span>
                   </td>
                   <td className="p-3.5 text-center">
                     {item.manager ? (
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-sky-500/20 text-sky-400">
-                        ✓
+                        <Check className="w-3.5 h-3.5" />
                       </span>
                     ) : (
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-slate-800 text-slate-500">
@@ -960,7 +960,7 @@ export const AdminUsersRBAC: React.FC = () => {
                   <td className="p-3.5 text-center">
                     {item.cashier ? (
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-sky-500/20 text-sky-400">
-                        ✓
+                        <Check className="w-3.5 h-3.5" />
                       </span>
                     ) : (
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-slate-800 text-slate-500">
@@ -971,7 +971,7 @@ export const AdminUsersRBAC: React.FC = () => {
                   <td className="p-3.5 text-center">
                     {item.inventory_manager ? (
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-sky-500/20 text-sky-400">
-                        ✓
+                        <Check className="w-3.5 h-3.5" />
                       </span>
                     ) : (
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-slate-800 text-slate-500">
@@ -982,7 +982,7 @@ export const AdminUsersRBAC: React.FC = () => {
                   <td className="p-3.5 text-center">
                     {item.wholesaler_admin ? (
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-sky-500/20 text-sky-400">
-                        ✓
+                        <Check className="w-3.5 h-3.5" />
                       </span>
                     ) : (
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-slate-800 text-slate-500">

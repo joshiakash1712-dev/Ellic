@@ -40,6 +40,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recha
 import { DashboardSkeleton } from '../common/skeletons/DashboardSkeleton';
 import { StockStatusBadge } from '../common/StockStatusBadge';
 import { ScrollChartReveal } from '../common/ScrollChartReveal';
+import { computeStoreFinancialMetrics, getInvoiceGrandTotal } from '../../utils/analyticsMetrics';
 
 export interface RetailerDashboardProps {
   onNavigateToInventory: () => void;
@@ -159,51 +160,61 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
   const isActuallyLoading = isLoading ?? isDataLoading;
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [brokenImageIds, setBrokenImageIds] = useState<Record<string, boolean>>({});
   const prefersReducedMotion = useReducedMotion();
 
 
 
 
-  // Derived Business Metrics - completely dynamic from POS invoices and inventory
-  const validInvoices = useMemo(() => invoices.filter(inv => inv.status !== 'voided'), [invoices]);
-  const todaySales = useMemo(() => validInvoices.reduce((acc, inv) => acc + (inv.grandTotal || 0), 0), [validInvoices]);
-  const billCount = validInvoices.length;
-  const totalItemsSold = useMemo(() => {
-    return validInvoices.reduce((acc, inv) => acc + (inv.items?.reduce((s, it) => s + (it.quantity || 1), 0) || 0), 0);
-  }, [validInvoices]);
-  const avgBillValue = billCount > 0 ? Math.round(todaySales / billCount) : 0;
-  const estimatedProfit = Math.round(todaySales * 0.22);
+  // Single Source of Truth Metrics via Canonical Analytics Engine
+  const metrics = useMemo(
+    () =>
+      computeStoreFinancialMetrics({
+        invoices,
+        products,
+        customers,
+        employees,
+        restockOrders,
+        storeId: activeStore?.id
+      }),
+    [invoices, products, customers, employees, restockOrders, activeStore?.id]
+  );
 
-  // Operational Indicators: Customer Khata Receivables
-  const khataReceivables = useMemo(() => {
-    return (customers || []).reduce((acc, c) => acc + (Number(c.creditBalance) || 0), 0);
-  }, [customers]);
-  const khataAccountsCount = useMemo(() => {
-    return (customers || []).filter(c => (Number(c.creditBalance) || 0) > 0).length;
-  }, [customers]);
-  const activeCrewCount = useMemo(() => {
-    const storeCrew = (employees || []).filter(
-      e => (e.active || e.status === 'active') && (e.storeId === activeStore.id || !e.storeId)
-    );
-    return storeCrew.length || 2;
-  }, [employees, activeStore.id]);
+  const validInvoices = metrics.validInvoices;
+  const todayInvoices = metrics.todayInvoices;
+  const todaySales = metrics.todaySales;
+  const salesDeltaPct = metrics.salesDeltaPct;
+  const billCount = todayInvoices.length;
+  const totalItemsSold = useMemo(
+    () =>
+      todayInvoices.reduce(
+        (acc, inv) => acc + (inv.items?.reduce((s, it) => s + Number(it.quantity || 0), 0) || 0),
+        0
+      ),
+    [todayInvoices]
+  );
+  const avgBillValue = billCount > 0 ? Math.round(todaySales / billCount) : 0;
+  const estimatedProfit = Math.round(metrics.todayProfit);
+  const todayMarginPct = metrics.todayMarginPct;
+
+  const khataReceivables = metrics.khataReceivables;
+  const khataAccountsCount = metrics.khataAccountsCount;
+  const activeCrewCount = metrics.activeCrewCount;
 
   // Inventory Health Metrics
-  const lowStockProducts = products.filter(p => p.stock <= p.minThreshold && p.stock > 0);
-  const outOfStockProducts = products.filter(p => p.stock === 0);
-  const healthyProducts = products.filter(p => p.stock > p.minThreshold);
-  const totalInventoryUnits = products.reduce((acc, p) => acc + p.stock, 0);
-  const totalInventoryValue = products.reduce((acc, p) => acc + p.stock * p.sellingPrice, 0);
+  const lowStockProducts = useMemo(
+    () => products.filter(p => p.stock <= p.minThreshold && p.stock > 0),
+    [products]
+  );
+  const outOfStockProducts = metrics.outOfStockProducts;
+  const healthyProducts = metrics.healthyProducts;
+  const totalInventoryCostValue = metrics.inventoryCostValuation;
+  const totalInventoryValue = metrics.inventoryRetailValuation;
 
   // Wholesale Orders
-  const activeRestocks = restockOrders.filter(o => o.status !== 'delivered' && o.status !== 'rejected');
-  const pipelineValue = activeRestocks.reduce(
-    (acc, o) => acc + (o.totalQuotedAmount || (o.suggestedQty || 10) * (o.quotedUnitPrice || 390)),
-    0
-  );
-  const pendingOrdersCount = restockOrders.filter(
-    o => o.status === 'quotation_sent' || o.status === 'suggested' || o.status === 'in_review'
-  ).length;
+  const activeRestocks = metrics.activeRestockOrders;
+  const pipelineValue = metrics.restockPipelineValue;
+  const pendingOrdersCount = metrics.pendingQuotesCount;
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -225,96 +236,36 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
     showToast(`Bulk restock POs sent for ${lowStockProducts.length} low-stock items!`);
   };
 
-  // Dynamic Hourly Sales Trend Data for Bar Chart
-  const hourlySalesData = useMemo(() => {
-    const hours = ['9AM', '11AM', '1PM', '3PM', '5PM', '7PM', '9PM'];
-    const buckets: Record<string, number> = {
-      '9AM': 0,
-      '11AM': 0,
-      '1PM': 0,
-      '3PM': 0,
-      '5PM': 0,
-      '7PM': 0,
-      '9PM': 0
-    };
+  // Real Hourly Sales Trend Data (never fabricates fake bars when empty)
+  const hourlySalesData = useMemo(
+    () => metrics.hourlySalesBuckets.map(b => ({ time: b.slot, sales: b.revenue })),
+    [metrics.hourlySalesBuckets]
+  );
+  const hasHourlySalesData = metrics.hasHourlySalesData;
 
-    if (validInvoices.length > 0) {
-      validInvoices.forEach(inv => {
-        let hourNum = 13;
-        if (inv.date?.includes(':')) {
-          const match = inv.date.match(/(\d{1,2}):(\d{2})/);
-          if (match) {
-            hourNum = parseInt(match[1], 10);
-          }
-        }
-        if (hourNum < 10) buckets['9AM'] += inv.grandTotal;
-        else if (hourNum < 12) buckets['11AM'] += inv.grandTotal;
-        else if (hourNum < 14) buckets['1PM'] += inv.grandTotal;
-        else if (hourNum < 16) buckets['3PM'] += inv.grandTotal;
-        else if (hourNum < 18) buckets['5PM'] += inv.grandTotal;
-        else if (hourNum < 20) buckets['7PM'] += inv.grandTotal;
-        else buckets['9PM'] += inv.grandTotal;
-      });
-    }
-
-    const hasData = Object.values(buckets).some(v => v > 0);
-    if (!hasData) {
-      return [
-        { time: '9AM', sales: 2400 },
-        { time: '11AM', sales: 4800 },
-        { time: '1PM', sales: 6200 },
-        { time: '3PM', sales: 3900 },
-        { time: '5PM', sales: 4100 },
-        { time: '7PM', sales: 5800 },
-        { time: '9PM', sales: 3200 }
-      ];
-    }
-
-    return hours.map(h => ({ time: h, sales: buckets[h] }));
-  }, [validInvoices]);
-
-  // Dynamic Top Selling Items aggregated from invoices
-  const topSellingItems = useMemo(() => {
-    const itemMap = new Map<string, { name: string; category: string; quantity: number; revenue: number }>();
-
-    validInvoices.forEach(inv => {
-      inv.items?.forEach(it => {
-        const current = itemMap.get(it.productId) || {
-          name: it.name,
-          category: 'General',
-          quantity: 0,
-          revenue: 0
-        };
-        current.quantity += it.quantity;
-        current.revenue += it.totalPrice || (it.quantity * it.unitPrice);
+  // Real Top Selling Items from valid invoices (never fabricates fake "12 units sold")
+  const topSellingItems = useMemo(
+    () =>
+      metrics.topSellingItems.slice(0, 4).map(it => {
         const match = products.find(p => p.id === it.productId);
-        if (match?.category) current.category = match.category;
-        itemMap.set(it.productId, current);
-      });
-    });
-
-    const sorted = Array.from(itemMap.values()).sort((a, b) => b.revenue - a.revenue);
-    if (sorted.length > 0) {
-      return sorted.slice(0, 4);
-    }
-
-    // Default to top product catalog entries if no purchases logged yet today
-    return products.slice(0, 4).map((p, idx) => ({
-      name: p.name,
-      category: p.category,
-      quantity: Math.max(1, 12 - idx * 2),
-      revenue: (Math.max(1, 12 - idx * 2)) * p.sellingPrice
-    }));
-  }, [validInvoices, products]);
+        return {
+          name: it.name,
+          category: match?.category || 'General',
+          quantity: it.unitsSold,
+          revenue: it.revenue
+        };
+      }),
+    [metrics.topSellingItems, products]
+  );
 
   // Dynamic Inventory Donut Ring
   const totalSkus = products.length || 1;
   const circumference = 2 * Math.PI * 38; // ~238.76
-  const healthyDash = (healthyProducts.length / totalSkus) * circumference;
-  const lowStockDash = (lowStockProducts.length / totalSkus) * circumference;
+  const healthyDash = products.length > 0 ? (healthyProducts.length / totalSkus) * circumference : 0;
+  const lowStockDash = products.length > 0 ? (lowStockProducts.length / totalSkus) * circumference : 0;
 
   // Dynamic User Greeting
-  const userGreetingName = authUser?.displayName?.split(' ')[0] || activeStore.ownerName?.split(' ')[0] || 'Store Owner';
+  const userGreetingName = authUser?.displayName?.split(' ')[0] || activeStore?.ownerName?.split(' ')[0] || 'Store Owner';
 
   // Format dynamic date
   const todayDateString = new Date().toLocaleDateString('en-GB', {
@@ -351,17 +302,15 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
       {/* ========================================================================= */}
       {/* SECTION 1: DASHBOARD HERO / STORE STATUS & QUICK ACTIONS                  */}
       {/* ========================================================================= */}
-      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl glass-panel shadow-xl flex flex-col justify-between gap-4 sm:gap-5 relative overflow-hidden border border-slate-800 w-full min-w-0">
-        {/* Subtle brand gradient backdrop BEHIND the glass hero */}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-blue-600/15 via-slate-900/70 to-sky-500/15 pointer-events-none" />
+      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] shadow-xs flex flex-col justify-between gap-4 sm:gap-5 relative overflow-hidden border border-slate-800 w-full min-w-0">
 
         <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4 sm:gap-5 z-10 w-full min-w-0">
           {/* Introductory Content */}
           <div className="space-y-2 sm:space-y-2.5 w-full min-w-0 flex-1">
             {/* Status Badges: Flexible wrapping container, badges shrink-0 and whitespace-nowrap */}
             <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-xs font-bold text-sky-300 shadow-sm shrink-0 whitespace-nowrap">
-                <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-xs font-bold text-sky-300 shrink-0 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
                 <span>Live Store Sync</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-xs font-semibold text-slate-300 shrink-0 whitespace-nowrap">
@@ -370,7 +319,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-xs font-semibold text-slate-300 shrink-0 whitespace-nowrap max-w-full">
                 <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span className="truncate">{activeStore.name} · {activeStore.city || 'Nashik'}</span>
+                <span className="truncate">{activeStore.name}{activeStore.city ? ` · ${activeStore.city}` : ''}</span>
               </span>
               {lowStockProducts.length > 0 && (
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-xs font-bold text-amber-300 tabular-nums shrink-0 whitespace-nowrap">
@@ -394,16 +343,16 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             <button
               id="btn-hero-new-bill"
               onClick={onNavigateToPOS || onNavigateToInventory}
-              className="flex-1 sm:flex-initial min-w-[140px] min-h-[38px] sm:min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-500/25 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-w-[140px] min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4 shrink-0" />
-              <span>+ New POS Bill</span>
+              <span>New POS Bill</span>
             </button>
 
             <button
               id="btn-hero-add-stock"
               onClick={onNavigateToInventory}
-              className="flex-1 sm:flex-initial min-w-[110px] min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-w-[110px] min-h-[44px] sm:min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <Boxes className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>Add Stock</span>
@@ -412,7 +361,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             <button
               id="btn-hero-wholesale-order"
               onClick={onNavigateToWholesale || onNavigateToRestock}
-              className="flex-1 sm:flex-initial min-w-[145px] min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-w-[145px] min-h-[44px] sm:min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <ShoppingCart className="w-4 h-4 text-amber-400 shrink-0" />
               <span>Wholesale Orders</span>
@@ -421,16 +370,13 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             <button
               id="btn-hero-view-reports"
               onClick={onNavigateToReports || onNavigateToInventory}
-              className="flex-1 sm:flex-initial min-w-[130px] min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-w-[130px] min-h-[44px] sm:min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <BarChart3 className="w-4 h-4 text-sky-400 shrink-0" />
               <span>Reports & GST</span>
             </button>
           </div>
         </div>
-
-        {/* Ambient Subtle Accent Glow */}
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* ========================================================================= */}
@@ -448,8 +394,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
         <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3 sm:gap-4 w-full min-w-0 tabular-nums">
           
           {/* KPI 1: Today's Sales */}
-          <div className="p-4 sm:p-4.5 lg:p-5 rounded-2xl glass-panel glass-panel-interactive shadow-lg transition-all flex flex-col justify-between min-w-0 border border-slate-800/90 hover:border-slate-700 relative overflow-hidden group">
-            <div className="absolute -top-12 -right-12 w-28 h-28 bg-blue-500/10 rounded-full blur-xl pointer-events-none -z-10" />
+          <div className="p-4 sm:p-4.5 lg:p-5 rounded-2xl bg-[#0E1726] shadow-xs transition-colors flex flex-col justify-between min-w-0 border border-slate-800 hover:border-slate-700 group">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs sm:text-[13px] font-bold text-slate-300">Today's Gross Sales</span>
               <div className="w-8 h-8 rounded-xl bg-blue-600/20 text-sky-400 border border-blue-500/30 flex items-center justify-center font-bold text-sm shrink-0">
@@ -458,21 +403,32 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             </div>
             <div className="mt-3">
               <div className="text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-white tracking-tight">
-                ₹{todaySales.toLocaleString()}
+                ₹{todaySales.toLocaleString('en-IN')}
               </div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-sky-400 mt-1.5">
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>+18.4% vs yesterday</span>
+              <div className={`flex items-center gap-1.5 text-xs font-bold mt-1.5 ${
+                salesDeltaPct === null
+                  ? 'text-slate-400'
+                  : salesDeltaPct >= 0
+                  ? 'text-sky-400'
+                  : 'text-rose-400'
+              }`}>
+                {salesDeltaPct === null ? (
+                  <span>{todaySales > 0 ? 'First billing day logged' : 'No sales recorded today yet'}</span>
+                ) : (
+                  <>
+                    {salesDeltaPct >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
+                    <span>{salesDeltaPct >= 0 ? `+${salesDeltaPct}%` : `${salesDeltaPct}%`} vs yesterday</span>
+                  </>
+                )}
               </div>
               <div className="text-[11px] sm:text-xs text-slate-400 mt-1">
-                {totalItemsSold} total items sold across {billCount} invoices
+                {totalItemsSold} items sold across {billCount} bill{billCount === 1 ? '' : 's'} today
               </div>
             </div>
           </div>
 
           {/* KPI 2: Total Orders / Completed Bills */}
-          <div className="p-4 sm:p-4.5 lg:p-5 rounded-2xl glass-panel glass-panel-interactive shadow-lg transition-all flex flex-col justify-between min-w-0 border border-slate-800/90 hover:border-slate-700 relative overflow-hidden group">
-            <div className="absolute -top-12 -right-12 w-28 h-28 bg-sky-500/10 rounded-full blur-xl pointer-events-none -z-10" />
+          <div className="p-4 sm:p-4.5 lg:p-5 rounded-2xl bg-[#0E1726] shadow-xs transition-colors flex flex-col justify-between min-w-0 border border-slate-800 hover:border-slate-700 group">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs sm:text-[13px] font-bold text-slate-300">Total Orders / Bills</span>
               <div className="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
@@ -495,9 +451,8 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
           {/* KPI 3: Pending Payments (Customer Khata) */}
           <div
             onClick={onNavigateToCRM || onNavigateToReports || onNavigateToInventory}
-            className="p-4 sm:p-4.5 lg:p-5 rounded-2xl glass-panel glass-panel-interactive shadow-lg transition-all flex flex-col justify-between min-w-0 border border-slate-800/90 hover:border-slate-700 relative overflow-hidden group cursor-pointer"
+            className="p-4 sm:p-4.5 lg:p-5 rounded-2xl bg-[#0E1726] shadow-xs transition-colors flex flex-col justify-between min-w-0 border border-slate-800 hover:border-slate-700 group cursor-pointer"
           >
-            <div className="absolute -top-12 -right-12 w-28 h-28 bg-amber-500/10 rounded-full blur-xl pointer-events-none -z-10" />
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs sm:text-[13px] font-bold text-slate-300">Pending Payments (Khata)</span>
               <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
@@ -521,9 +476,8 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
           {/* KPI 4: Inventory Overview */}
           <div
             onClick={onNavigateToInventory}
-            className="p-4 sm:p-4.5 lg:p-5 rounded-2xl glass-panel glass-panel-interactive shadow-lg transition-all flex flex-col justify-between min-w-0 border border-slate-800/90 hover:border-slate-700 relative overflow-hidden group cursor-pointer"
+            className="p-4 sm:p-4.5 lg:p-5 rounded-2xl bg-[#0E1726] shadow-xs transition-colors flex flex-col justify-between min-w-0 border border-slate-800 hover:border-slate-700 group cursor-pointer"
           >
-            <div className="absolute -top-12 -right-12 w-28 h-28 bg-cyan-500/10 rounded-full blur-xl pointer-events-none -z-10" />
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs sm:text-[13px] font-bold text-slate-300">Inventory Valuation</span>
               <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center shrink-0">
@@ -532,10 +486,10 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             </div>
             <div className="mt-3">
               <div className="text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-cyan-300 tracking-tight">
-                ₹{totalInventoryValue.toLocaleString()}
+                ₹{Math.round(totalInventoryValue).toLocaleString('en-IN')}
               </div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-400 mt-1.5">
-                <span>{products.length} catalog SKUs</span>
+                <span>{products.length} catalog SKUs · Cost ₹{Math.round(totalInventoryCostValue).toLocaleString('en-IN')}</span>
               </div>
               <div className="text-[11px] sm:text-xs text-slate-400 mt-1 flex items-center justify-between">
                 <span>{healthyProducts.length} healthy · {lowStockProducts.length} low stock</span>
@@ -553,7 +507,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 w-full min-w-0 items-stretch">
         
         {/* Left (8 Cols): Spacious Hourly Sales Trend Bar Chart */}
-        <div className="xl:col-span-8 p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xl space-y-3.5 min-w-0 flex flex-col justify-between">
+        <div className="xl:col-span-8 p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 min-w-0 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-800">
             <div>
               <div className="flex items-center gap-2">
@@ -573,7 +527,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
 
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <span className="text-xs font-bold text-sky-400 bg-sky-500/10 px-2.5 py-1 rounded-lg border border-sky-500/30 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
                 Live Feed
               </span>
               <span className="text-xs font-semibold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
@@ -582,39 +536,62 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             </div>
           </div>
 
-          {/* Generous Chart Height for High Readability */}
-          <ScrollChartReveal className="h-56 sm:h-64 lg:h-72 w-full min-w-0 pt-2" triggerKey={validInvoices.length}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={hourlySalesData} margin={{ top: 15, right: 15, left: -10, bottom: 5 }}>
-                <XAxis
-                  dataKey="time"
-                  stroke="#64748b"
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={{ stroke: '#1e293b' }}
-                />
-                <YAxis
-                  stroke="#64748b"
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={{ stroke: '#1e293b' }}
-                  tickFormatter={(v) => `₹${v >= 1000 ? Math.round(v / 1000) + 'k' : v}`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#152238',
-                    borderColor: '#1e293b',
-                    borderRadius: '0.75rem',
-                    fontSize: '12px',
-                    color: '#fff',
-                    boxShadow: '0 10px 25px rgba(0,0,0,0.5)'
-                  }}
-                  formatter={(val: number) => [`₹${val.toLocaleString()}`, 'Billed Revenue']}
-                />
-                <Bar dataKey="sales" fill="#2563EB" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
-          </ScrollChartReveal>
+          {/* Generous Chart Height for High Readability — Authentic Empty State when 0 sales */}
+          {!hasHourlySalesData ? (
+            <div className="h-56 sm:h-64 lg:h-72 w-full rounded-xl bg-[#070B14] border border-slate-800/80 flex flex-col items-center justify-center p-6 text-center space-y-3">
+              <div className="w-11 h-11 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-sky-400">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-white">No hourly sales recorded yet</div>
+                <p className="text-xs text-slate-400 mt-1 max-w-xs">
+                  Complete your first POS bill to populate real-time intraday revenue bars.
+                </p>
+              </div>
+              {onNavigateToPOS && (
+                <button
+                  type="button"
+                  onClick={onNavigateToPOS}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Open POS Billing
+                </button>
+              )}
+            </div>
+          ) : (
+            <ScrollChartReveal className="h-56 sm:h-64 lg:h-72 w-full min-w-0 pt-2" triggerKey={validInvoices.length}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={hourlySalesData} margin={{ top: 15, right: 15, left: -10, bottom: 5 }}>
+                  <XAxis
+                    dataKey="time"
+                    stroke="#64748b"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: '#1e293b' }}
+                  />
+                  <YAxis
+                    stroke="#64748b"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: '#1e293b' }}
+                    tickFormatter={(v) => `₹${v >= 1000 ? Math.round(v / 1000) + 'k' : v}`}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#152238',
+                      borderColor: '#1e293b',
+                      borderRadius: '0.75rem',
+                      fontSize: '12px',
+                      color: '#fff',
+                      boxShadow: '0 10px 25px rgba(0,0,0,0.5)'
+                    }}
+                    formatter={(val: number) => [`₹${val.toLocaleString('en-IN')}`, 'Billed Revenue']}
+                  />
+                  <Bar dataKey="sales" fill="#2563EB" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ScrollChartReveal>
+          )}
 
           {/* Summary Strip under Chart */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 pt-2.5 border-t border-slate-800 tabular-nums">
@@ -638,7 +615,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
         </div>
 
         {/* Right (4 Cols): Business Drivers & Margin Summary */}
-        <div className="xl:col-span-4 p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xl space-y-4 min-w-0 flex flex-col justify-between">
+        <div className="xl:col-span-4 p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-4 min-w-0 flex flex-col justify-between tabular-nums">
           <div>
             <div className="flex items-center gap-2 pb-2.5 border-b border-slate-800">
               <div className="p-1.5 sm:p-2 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30">
@@ -653,9 +630,11 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-2.5 mt-3">
               <div className="p-2.5 sm:p-3 rounded-xl bg-[#070B14] border border-slate-800 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Estimated Profit</div>
-                  <div className="text-base sm:text-lg font-black text-emerald-400 mt-0.5">₹{estimatedProfit.toLocaleString()}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">22.0% estimated gross margin</div>
+                  <div className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Today's Gross Profit</div>
+                  <div className="text-base sm:text-lg font-black text-emerald-400 mt-0.5">₹{estimatedProfit.toLocaleString('en-IN')}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {billCount > 0 ? `${todayMarginPct.toFixed(1)}% COGS-verified margin` : 'No completed bills today'}
+                  </div>
                 </div>
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                   <TrendingUp className="w-4 h-4" />
@@ -665,8 +644,12 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
               <div className="p-2.5 sm:p-3 rounded-xl bg-[#070B14] border border-slate-800 flex items-center justify-between gap-3">
                 <div>
                   <div className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Store Crew on Duty</div>
-                  <div className="text-base sm:text-lg font-black text-sky-400 mt-0.5">{activeCrewCount} Staff Members</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">Active shift synchronized</div>
+                  <div className="text-base sm:text-lg font-black text-sky-400 mt-0.5">
+                    {activeCrewCount} Staff Member{activeCrewCount === 1 ? '' : 's'}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {activeCrewCount > 0 ? 'Active store staff assigned' : 'No store staff added yet'}
+                  </div>
                 </div>
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
                   <Users className="w-4 h-4" />
@@ -676,8 +659,10 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
               <div className="p-2.5 sm:p-3 rounded-xl bg-[#070B14] border border-slate-800 flex items-center justify-between gap-3">
                 <div>
                   <div className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Wholesale Orders</div>
-                  <div className="text-base sm:text-lg font-black text-white mt-0.5">₹{pipelineValue.toLocaleString()}</div>
-                  <div className="text-[11px] text-amber-400 mt-0.5">{pendingOrdersCount} active restock quotes</div>
+                  <div className="text-base sm:text-lg font-black text-white mt-0.5">₹{Math.round(pipelineValue).toLocaleString('en-IN')}</div>
+                  <div className="text-[11px] text-amber-400 mt-0.5">
+                    {pendingOrdersCount} active restock quote{pendingOrdersCount === 1 ? '' : 's'}
+                  </div>
                 </div>
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
                   <Truck className="w-4 h-4" />
@@ -701,7 +686,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
       {/* ========================================================================= */}
       {/* SECTION 4: LOW-STOCK ALERTS & INVENTORY ACTION CENTER                     */}
       {/* ========================================================================= */}
-      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xl space-y-4 min-w-0">
+      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
             <div className="p-2 sm:p-2.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
@@ -727,7 +712,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
               <button
                 id="btn-restock-all"
                 onClick={handleRestockAll}
-                className="px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer"
+                className="min-h-[40px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
               >
                 <ShoppingCart className="w-3.5 h-3.5" />
                 <span>Restock All ({lowStockProducts.length})</span>
@@ -735,7 +720,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             )}
             <button
               onClick={onNavigateToInventory}
-              className="px-3 py-1.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold transition-all cursor-pointer"
+              className="min-h-[40px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold transition-colors cursor-pointer"
             >
               All Inventory
             </button>
@@ -763,10 +748,12 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
                     className="p-3 sm:p-3.5 rounded-xl bg-[#070B14] border border-slate-800 hover:border-slate-700 transition-all flex items-center justify-between gap-3 group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      {p.image ? (
+                      {p.image && !brokenImageIds[p.id] ? (
                         <img
                           src={p.image}
                           alt={p.name}
+                          referrerPolicy="no-referrer"
+                          onError={() => setBrokenImageIds(prev => ({ ...prev, [p.id]: true }))}
                           className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-slate-700/60 shrink-0 bg-slate-800"
                         />
                       ) : (
@@ -803,7 +790,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
                       <button
                         id={`btn-restock-${p.id}`}
                         onClick={() => handleRestockSingle(p.id, p.name, deficit)}
-                        className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all active:scale-95 shadow-sm cursor-pointer"
+                        className="min-h-[40px] sm:min-h-[34px] px-3.5 py-2 sm:py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors active:scale-95 cursor-pointer"
                       >
                         Restock
                       </button>
@@ -819,7 +806,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
       {/* ========================================================================= */}
       {/* SECTION 5: RECENT TRANSACTIONS & ACTIVITY STREAM                          */}
       {/* ========================================================================= */}
-      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xl space-y-3.5 min-w-0">
+      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 min-w-0">
         <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
             <div className="p-2 sm:p-2.5 rounded-xl bg-blue-600/20 text-sky-400 border border-blue-500/30">
@@ -872,14 +859,14 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
                     </td>
                     <td className="py-2.5 sm:py-3 px-3">
                       <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300 uppercase">
-                        {inv.paymentMethod || inv.paymentMode || 'Cash'}
+                        {inv.paymentMethod || 'Cash'}
                       </span>
                     </td>
                     <td className="py-2.5 sm:py-3 px-3 text-slate-400 text-xs">
                       {itemsCount} {itemsCount === 1 ? 'item' : 'items'}
                     </td>
                     <td className="py-2.5 sm:py-3 px-3 text-right font-black text-white text-sm sm:text-base">
-                      ₹{inv.grandTotal.toLocaleString()}
+                      ₹{getInvoiceGrandTotal(inv).toLocaleString('en-IN')}
                     </td>
                     <td className="py-2.5 sm:py-3 px-3 text-right">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30">
@@ -923,7 +910,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4 sm:gap-5 w-full min-w-0 items-stretch">
         
         {/* Card 1: Top Selling Items (Today) */}
-        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xl space-y-3.5 flex flex-col justify-between tabular-nums">
+        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 flex flex-col justify-between tabular-nums">
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
               <div className="flex items-center gap-2">
@@ -945,30 +932,49 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             </div>
 
             <div className="space-y-2">
-              {topSellingItems.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-[#070B14] border border-slate-800 hover:border-slate-700 transition-colors">
-                  <div className="min-w-0 pr-2">
-                    <div className="text-xs sm:text-sm font-bold text-slate-200 truncate">
-                      {item.name}
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
-                      <span>{item.quantity} units sold</span>
-                      <span>•</span>
-                      <span className="text-slate-500">{item.category}</span>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-xs sm:text-sm font-black text-sky-400">₹{item.revenue.toLocaleString()}</div>
-                    <div className="text-[10px] text-slate-500">Gross Sales</div>
-                  </div>
+              {topSellingItems.length === 0 ? (
+                <div className="py-8 px-4 rounded-xl bg-[#070B14] border border-slate-800 text-center space-y-2.5">
+                  <Flame className="w-7 h-7 text-slate-600 mx-auto" />
+                  <div className="text-xs sm:text-sm font-bold text-slate-200">No product sales recorded yet</div>
+                  <p className="text-xs text-slate-400 max-w-xs mx-auto">
+                    Top-performing SKUs ranked by billed revenue will appear here after your first sale.
+                  </p>
+                  {onNavigateToPOS && (
+                    <button
+                      type="button"
+                      onClick={onNavigateToPOS}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      Launch POS Terminal
+                    </button>
+                  )}
                 </div>
-              ))}
+              ) : (
+                topSellingItems.map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-[#070B14] border border-slate-800 hover:border-slate-700 transition-colors">
+                    <div className="min-w-0 pr-2">
+                      <div className="text-xs sm:text-sm font-bold text-slate-200 truncate">
+                        {item.name}
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+                        <span>{item.quantity} units sold</span>
+                        <span>•</span>
+                        <span className="text-slate-500">{item.category}</span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-xs sm:text-sm font-black text-sky-400">₹{item.revenue.toLocaleString('en-IN')}</div>
+                      <div className="text-[10px] text-slate-500">Gross Sales</div>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
 
         {/* Card 2: Inventory Health Donut */}
-        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xl space-y-3.5 flex flex-col justify-between tabular-nums">
+        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 flex flex-col justify-between tabular-nums">
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
               <div className="flex items-center gap-2">
@@ -1055,7 +1061,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
         </div>
 
         {/* Card 3: Operational Services Status */}
-        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xl space-y-3.5 flex flex-col justify-between">
+        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
               <div className="flex items-center gap-2">
@@ -1076,7 +1082,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
               <div className="flex items-center justify-between text-xs sm:text-sm p-2.5 rounded-xl bg-[#070B14] border border-slate-800">
                 <span className="text-slate-300 font-medium">POS Terminal Engine</span>
                 <span className="text-sky-400 font-semibold flex items-center gap-1.5 text-xs">
-                  <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-sky-400" />
                   Active &amp; Ready
                 </span>
               </div>
@@ -1119,7 +1125,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
           <span>•</span>
           <span>Hyperlocal Retail Cloud</span>
           <span>•</span>
-          <span>Made in India 🇮🇳</span>
+          <span>Made in India</span>
         </div>
         <div className="text-slate-400">
           TLS 1.3 • AES-256 Cloud Sync • GST Ready

@@ -39,6 +39,12 @@ import {
   CartesianGrid
 } from 'recharts';
 import { AdminTab } from './AdminPanel';
+import {
+  getValidInvoices,
+  getInvoiceGrandTotal,
+  parseRecordDate,
+  round2
+} from '../../utils/analyticsMetrics';
 
 interface RoleInfo {
   label: string;
@@ -60,8 +66,8 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
   const {
     employees,
     stores,
-    wholesalers,
-    auditLogs,
+    invoices,
+    customers,
     visitorStats,
     refreshVisitorStats
   } = useStore();
@@ -79,17 +85,36 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
     }
   };
 
-  // Multi-month growth telemetry dataset
+  // Multi-month growth trajectory computed from real invoices, stores & employees
   const growthTrajectoryData = useMemo(() => {
-    return [
-      { month: 'Mar 2026', totalAccounts: 4, activeStaff: 4, networkRevenue: 78000, franchiseStores: 2, growthMoM: 15.0 },
-      { month: 'Apr 2026', totalAccounts: 6, activeStaff: 5, networkRevenue: 92000, franchiseStores: 2, growthMoM: 17.9 },
-      { month: 'May 2026', totalAccounts: 7, activeStaff: 7, networkRevenue: 108000, franchiseStores: 3, growthMoM: 17.4 },
-      { month: 'Jun 2026', totalAccounts: 9, activeStaff: 8, networkRevenue: 129000, franchiseStores: 3, growthMoM: 19.4 },
-      { month: 'Jul 2026', totalAccounts: 11, activeStaff: 10, networkRevenue: 154000, franchiseStores: 3, growthMoM: 19.4 },
-      { month: 'Aug 2026 (Live)', totalAccounts: Math.max(employees.length, 12), activeStaff: Math.max(employees.length, 12), networkRevenue: 186000, franchiseStores: Math.max(stores.length, 3), growthMoM: 28.6 }
-    ];
-  }, [employees, stores]);
+    const validInvs = getValidInvoices(invoices);
+    const now = new Date();
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const points: { month: string; totalAccounts: number; activeStaff: number; networkRevenue: number; franchiseStores: number; growthMoM: number }[] = [];
+
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = i === 0 ? `${monthNames[d.getMonth()]} ${d.getFullYear()} (Live)` : `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+      const mInvoices = validInvs.filter(inv => {
+        const dt = parseRecordDate(inv.date);
+        return dt && `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` === mKey;
+      });
+      const monthRev = round2(mInvoices.reduce((s, inv) => s + getInvoiceGrandTotal(inv), 0));
+      const prevRev = points.length > 0 ? points[points.length - 1].networkRevenue : 0;
+      const growthMoM = prevRev > 0 ? round2(((monthRev - prevRev) / prevRev) * 100) : 0;
+
+      points.push({
+        month: label,
+        totalAccounts: employees.length,
+        activeStaff: employees.filter(e => e.status === 'active' || (e as any).active !== false).length,
+        networkRevenue: monthRev,
+        franchiseStores: stores.length,
+        growthMoM
+      });
+    }
+    return points;
+  }, [employees, stores, invoices]);
 
   // Metrics Calculations
   const metrics = useMemo(() => {
@@ -183,8 +208,23 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
     const rolesAssignedCount = Object.values(roleMap).filter(r => r.count > 0).length;
     const twoFaCount = employees.filter(e => (e as any).twoFactorEnabled !== false).length;
     const twoFaPercentage = totalUsers > 0 ? Math.round((twoFaCount / totalUsers) * 100) : 100;
-    const growthPercent = '+28.6%';
-    const newAccountsPast30Days = Math.max(2, Math.floor(totalUsers * 0.3));
+    const activeVisitors = visitorStats?.activeVisitors ?? 0;
+    const totalVisitors = visitorStats?.totalVisitors ?? 0;
+    const todayVisitors = visitorStats?.todayVisitors ?? 0;
+    const onlineStoresCount = stores.filter(s => s.status !== 'paused').length;
+    const pausedStoresCount = stores.filter(s => s.status === 'paused').length;
+    const paidClientsCount = (visitorStats as any)?.paidClients ?? visitorStats?.clientCount ?? onlineStoresCount;
+    const registeredCustomersCount = (visitorStats as any)?.registeredCustomers ?? visitorStats?.customerCount ?? customers.length;
+    const conversionRate =
+      (visitorStats as any)?.conversionRate ??
+      (totalVisitors > 0 ? round2((registeredCustomersCount / totalVisitors) * 100) : 0);
+    const totalReviewsCount =
+      visitorStats?.totalReviews ?? stores.reduce((sum, st) => sum + (st.reviewCount || 0), 0);
+    const averageRatingVal =
+      visitorStats?.averageRating ??
+      (stores.length > 0 ? round2(stores.reduce((sum, st) => sum + (st.rating || 0), 0) / stores.length) : 0);
+    const lastGrowth = growthTrajectoryData[growthTrajectoryData.length - 1]?.growthMoM ?? 0;
+    const growthPercent = `${lastGrowth >= 0 ? '+' : ''}${lastGrowth}% MoM`;
 
     return {
       totalUsers,
@@ -196,9 +236,18 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
       twoFaCount,
       twoFaPercentage,
       growthPercent,
-      newAccountsPast30Days
+      activeVisitors,
+      totalVisitors,
+      todayVisitors,
+      onlineStoresCount,
+      pausedStoresCount,
+      paidClientsCount,
+      registeredCustomersCount,
+      conversionRate,
+      totalReviewsCount,
+      averageRatingVal
     };
-  }, [employees]);
+  }, [employees, stores, customers, visitorStats, growthTrajectoryData]);
 
   return (
     <div
@@ -213,7 +262,6 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
       <div className="p-4 rounded-xl bg-gradient-to-r from-blue-950/60 via-[#0A0E1A] to-[#121826] border border-sky-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10 shadow-lg">
         <div className="flex items-center gap-3">
           <div className="relative flex items-center justify-center">
-            <div className="w-3.5 h-3.5 rounded-full bg-emerald-400 animate-ping absolute opacity-75" />
             <div className="w-3 h-3 rounded-full bg-emerald-500 relative z-10" />
           </div>
           <div>
@@ -222,12 +270,12 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
                 ellico.ai.studio
               </span>
               <span className="text-xs font-extrabold text-white">Live Platform Visitor Telemetry</span>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                {visitorStats?.activeVisitors ?? 12} Active Now
+              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">
+                {metrics.activeVisitors} Active Now
               </span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Live tracking session traffic, customer signups, and client conversions across all platform domains.
+              Tracking session traffic, customer signups, and client conversions across all platform domains.
             </p>
           </div>
         </div>
@@ -236,7 +284,7 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
           <div className="text-right hidden md:block">
             <span className="text-[10px] text-slate-400 block font-mono">Last Ingress Sync</span>
             <span className="text-[11px] font-mono text-slate-300 font-bold">
-              {visitorStats?.lastUpdated ? new Date(visitorStats.lastUpdated).toLocaleTimeString() : 'Live'}
+              {(visitorStats as any)?.lastUpdated ? new Date((visitorStats as any).lastUpdated).toLocaleTimeString() : 'Synced'}
             </span>
           </div>
           <button
@@ -253,7 +301,7 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
 
       {/* 2. Top-Level Core KPI Cards (Live Visitors, Paid Clients, Registered Customers, Reviews, Store Fleet) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 relative z-10">
-        
+
         {/* Metric 1: Real-time Visitors */}
         <motion.div
           whileHover={{ translateY: -2 }}
@@ -266,21 +314,21 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
               <Globe className="w-4 h-4" />
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{visitorStats?.activeVisitors ?? 12} Live</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span>{metrics.activeVisitors} Live</span>
             </span>
           </div>
 
           <div className="mt-3">
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-black text-white">
-                {(visitorStats?.totalVisitors ?? 14890).toLocaleString()}
+                {metrics.totalVisitors.toLocaleString()}
               </span>
               <span className="text-[10px] font-semibold text-slate-400">total visits</span>
             </div>
             <span className="text-xs font-bold text-slate-300 block mt-0.5">ellico.ai.studio Visitors</span>
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-              <span className="text-emerald-400 font-bold">+{visitorStats?.todayVisitors ?? 642} today</span>
+              <span className="text-emerald-400 font-bold">+{metrics.todayVisitors} today</span>
               <span className="text-slate-500">Global</span>
             </div>
           </div>
@@ -299,7 +347,7 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
               <StoreIcon className="w-4 h-4" />
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30">
-              {visitorStats?.paidClients ?? stores.length} Paid
+              {metrics.paidClientsCount} Paid
             </span>
           </div>
 
@@ -310,10 +358,10 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
               </span>
               <span className="text-[10px] font-semibold text-slate-400">Store Outlets</span>
             </div>
-            <span className="text-xs font-bold text-slate-300 block mt-0.5">Clients & Stores</span>
+            <span className="text-xs font-bold text-slate-300 block mt-0.5">Clients &amp; Stores</span>
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-              <span className="text-sky-400 font-semibold">{visitorStats?.onlineStores ?? stores.filter(s => s.status !== 'paused').length} Online</span>
-              <span className="text-amber-400 font-bold">{visitorStats?.pausedStores ?? stores.filter(s => s.status === 'paused').length} Paused</span>
+              <span className="text-sky-400 font-semibold">{metrics.onlineStoresCount} Online</span>
+              <span className="text-amber-400 font-bold">{metrics.pausedStoresCount} Paused</span>
             </div>
           </div>
         </motion.div>
@@ -331,21 +379,21 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
               <Users className="w-4 h-4" />
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              {visitorStats?.conversionRate ?? 14.8}% Conv
+              {metrics.conversionRate}% Conv
             </span>
           </div>
 
           <div className="mt-3">
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-black text-emerald-400">
-                {visitorStats?.registeredCustomers ?? 128}
+                {metrics.registeredCustomersCount}
               </span>
               <span className="text-[10px] font-semibold text-slate-400">Registered</span>
             </div>
-            <span className="text-xs font-bold text-slate-300 block mt-0.5">Customers & Shoppers</span>
+            <span className="text-xs font-bold text-slate-300 block mt-0.5">Customers &amp; Shoppers</span>
             <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
               <span className="text-emerald-400 font-semibold flex items-center gap-0.5">
-                <CheckCircle2 className="w-3 h-3" /> Auto-Customer on login
+                <CheckCircle2 className="w-3 h-3" /> Verified profiles
               </span>
             </div>
           </div>
@@ -363,21 +411,21 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
               <Star className="w-4 h-4 fill-amber-400" />
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              98% Positive
+              {metrics.averageRatingVal >= 4 ? 'Positive' : 'Tracking'}
             </span>
           </div>
 
           <div className="mt-3">
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-black text-amber-400">
-                {visitorStats?.averageRating ?? 4.9}
+                {metrics.averageRatingVal}
               </span>
               <span className="text-[10px] font-semibold text-slate-400">/ 5.0 Rating</span>
             </div>
             <span className="text-xs font-bold text-slate-300 block mt-0.5">Verified Reviews</span>
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-              <span className="text-slate-300 font-semibold">{visitorStats?.totalReviews ?? 142} Reviews</span>
-              <span className="text-amber-400 font-bold">5 Stars</span>
+              <span className="text-slate-300 font-semibold">{metrics.totalReviewsCount} Reviews</span>
+              <span className="text-amber-400 font-bold">Store Avg</span>
             </div>
           </div>
         </motion.div>
@@ -431,7 +479,7 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
                     : 'Enterprise Network Performance'}
                 </span>
                 <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                  {visitorStats?.conversionRate ? `${visitorStats.conversionRate}% Conversion` : '+28.6% MoM'}
+                  {metrics.conversionRate > 0 ? `${metrics.conversionRate}% Conversion` : metrics.growthPercent}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
@@ -622,10 +670,10 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
                 ? 'bg-blue-500'
                 : roleKey === 'manager'
                 ? 'bg-purple-500'
-                : roleKey === 'inventory_staff'
+                : roleKey === 'inventory_manager'
                 ? 'bg-amber-500'
                 : roleKey === 'wholesaler_admin'
-                ? 'bg-sky-500'
+                ? 'bg-teal-500'
                 : 'bg-sky-500';
 
             return (

@@ -196,10 +196,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       tabIndex={-1}
       role="banner"
       aria-label="Application Header"
-      className="sticky top-0 z-40 glass-panel border-b border-slate-800 text-slate-100 shadow-xl w-full max-w-full outline-none"
+      className="sticky top-0 z-40 glass-panel border-b border-slate-800 text-slate-100 shadow-xs w-full max-w-full outline-none"
     >
-      {/* Subtle brand gradient backdrop BEHIND the glass navbar to give frosted refraction depth */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-600/10 via-sky-500/5 to-blue-600/10 pointer-events-none" />
       <div className="w-full px-3 sm:px-5 lg:px-6">
         <div className="flex items-center justify-between h-14 sm:h-[58px] gap-2 flex-nowrap min-w-0">
           
@@ -209,7 +207,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="btn-hamburger-menu"
               onClick={onOpenMobileDrawer}
-              className="md:hidden p-2 -ml-1 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 active:scale-95 transition-all flex items-center justify-center shrink-0"
+              className="md:hidden min-w-[44px] min-h-[44px] p-2 -ml-1 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 active:scale-95 transition-colors flex items-center justify-center shrink-0"
               aria-label="Open Navigation Drawer"
               title="Open Navigation Menu"
             >
@@ -301,7 +299,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       : 'No Authorized Store Assigned'
                   }
                 >
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${!activeStore ? 'bg-slate-500' : isCrew ? 'bg-amber-400 animate-pulse' : 'bg-sky-400'}`} />
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${!activeStore ? 'bg-slate-500' : isCrew ? 'bg-amber-400' : 'bg-sky-400'}`} />
                   <StoreIcon className={`w-3.5 h-3.5 shrink-0 ${!activeStore ? 'text-slate-400' : isCrew ? 'text-amber-400' : 'text-sky-400'}`} />
                   <span className="truncate font-extrabold text-white">
                     {activeStore
@@ -393,12 +391,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="btn-nav-notifications"
               onClick={() => onOpenNotifications ? onOpenNotifications() : setIsNotificationModalOpen(true)}
-              className="relative p-2 rounded-lg bg-slate-800/80 border border-slate-700/60 hover:bg-slate-700 text-slate-300 hover:text-white transition-all shrink-0"
+              className="relative min-w-[40px] min-h-[40px] p-2 rounded-lg bg-slate-800/80 border border-slate-700/60 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors flex items-center justify-center shrink-0"
               title="Notifications Center"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-sky-500 text-[10px] font-extrabold text-white flex items-center justify-center border-2 border-slate-900 animate-pulse">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-sky-500 text-[10px] font-extrabold text-white flex items-center justify-center border-2 border-slate-900 tabular-nums">
                   {unreadCount}
                 </span>
               )}

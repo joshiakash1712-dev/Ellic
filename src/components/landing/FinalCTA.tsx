@@ -645,9 +645,8 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
         </div>
 
         {/* ================= FINAL HIGH-CONTRAST CONVERSION BANNER ================= */}
-        <div className="relative rounded-2xl sm:rounded-3xl bg-slate-950 text-white p-6 sm:p-12 lg:p-16 overflow-hidden shadow-2xl border border-slate-800">
+        <div className="relative rounded-2xl bg-slate-950 text-white p-6 sm:p-12 lg:p-16 overflow-hidden shadow-lg border border-slate-800">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#334155_1px,transparent_1px),linear-gradient(to_bottom,#334155_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20 pointer-events-none" />
-          <div className="hero-ambient-orb absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[260px] rounded-full bg-sky-500/15 blur-3xl pointer-events-none" />
 
           <div className="relative max-w-3xl mx-auto text-center space-y-4 sm:space-y-6">
             <div className="flex items-center justify-center gap-2 text-[11px] sm:text-xs font-bold tracking-widest text-sky-400 uppercase select-none">
@@ -677,7 +676,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                 data-cursor="hover"
                 data-magnetic="true"
                 onClick={() => onOpenGetStarted?.('trial', billingCycle)}
-                className="website-btn-glow w-full sm:w-auto px-7 sm:px-8 py-3.5 sm:py-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-sm sm:text-base font-bold shadow-lg hover:shadow-xl hover:shadow-blue-500/25 flex items-center justify-center gap-2 group cursor-pointer"
+                className="w-full sm:w-auto min-h-[48px] px-7 sm:px-8 py-3.5 sm:py-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-sm sm:text-base font-bold shadow-sm hover:shadow-md flex items-center justify-center gap-2 group cursor-pointer transition-colors"
               >
                 <span data-magnetic-inner className="flex items-center gap-2">
                   <span>Get Started Now</span>

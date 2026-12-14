@@ -67,6 +67,7 @@ export { InsufficientStockError };
 import { inventorySocket } from '../lib/inventorySocket';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { db as firestoreDb } from '../lib/firebase';
+import { normalizePhone, round2 } from '../utils/analyticsMetrics';
 
 interface StoreContextType {
   isDemoMode?: boolean;
@@ -352,7 +353,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   const loadStoreScopedCache = React.useCallback(<T,>(baseKey: string, storeId: string, fallback: T[]): T[] => {
     if (isDemoMode) {
-      return fallback.filter((item: any) => !item?.storeId || item.storeId === storeId);
+      return fallback.filter((item: any) => {
+        if (Array.isArray(item?.assignedStoreIds) && item.assignedStoreIds.includes(storeId)) {
+          return true;
+        }
+        if (item?.storeId) return item.storeId === storeId;
+        if (item?.retailerStoreId) return item.retailerStoreId === storeId;
+        return true;
+      });
     }
     if (!authUser?.uid || !storeId) {
       return [];
@@ -398,10 +406,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     rawSetWholesalerProducts(next);
   }, []);
 
-  const [connections, setConnections] = useState<RetailerWholesalerConnection[]>(() => {
-    if (isDemoMode) return mockConnections;
-    return activeStore ? loadStoreScopedCache('ellix_connections', activeStore.id, mockConnections) : [];
-  });
+  const [connections, setConnections] = useState<RetailerWholesalerConnection[]>(() =>
+    activeStore ? loadStoreScopedCache('ellix_connections', activeStore.id, mockConnections) : []
+  );
 
   const [customers, rawSetCustomers] = useState<CustomerProfile[]>(() =>
     activeStore ? loadStoreScopedCache('ellix_customers', activeStore.id, mockCustomers) : []
@@ -558,31 +565,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   // Platform Telemetry & Visitor Stats
   const [visitorStats, setVisitorStats] = useState<PlatformTelemetryStats>(() => ({
-    activeVisitors: 28,
-    totalVisitors: 14380,
-    todayVisitors: 842,
-    dailyTrends: [
-      { date: 'Oct 17', visitors: 690, pageViews: 2346, conversions: 33 },
-      { date: 'Oct 18', visitors: 720, pageViews: 2448, conversions: 35 },
-      { date: 'Oct 19', visitors: 680, pageViews: 2312, conversions: 32 },
-      { date: 'Oct 20', visitors: 740, pageViews: 2516, conversions: 36 },
-      { date: 'Oct 21', visitors: 810, pageViews: 2754, conversions: 39 },
-      { date: 'Oct 22', visitors: 860, pageViews: 2924, conversions: 41 },
-      { date: 'Oct 23', visitors: 790, pageViews: 2686, conversions: 38 },
-      { date: 'Oct 24', visitors: 830, pageViews: 2822, conversions: 40 },
-      { date: 'Oct 25', visitors: 890, pageViews: 3026, conversions: 43 },
-      { date: 'Oct 26', visitors: 920, pageViews: 3128, conversions: 44 },
-      { date: 'Oct 27', visitors: 880, pageViews: 2992, conversions: 42 },
-      { date: 'Oct 28', visitors: 940, pageViews: 3196, conversions: 45 },
-      { date: 'Oct 29', visitors: 910, pageViews: 3094, conversions: 44 },
-      { date: 'Today', visitors: 842, pageViews: 2862, conversions: 40 }
-    ],
-    clientCount: 42,
-    customerCount: 389,
-    onlineStores: 3,
+    activeVisitors: 0,
+    totalVisitors: 0,
+    todayVisitors: 0,
+    dailyTrends: [],
+    clientCount: 0,
+    customerCount: 0,
+    onlineStores: 0,
     pausedStores: 0,
-    totalReviews: 1280,
-    averageRating: 4.88
+    totalReviews: 0,
+    averageRating: 0
   }));
 
   const refreshVisitorStats = React.useCallback(async () => {
@@ -595,7 +587,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
           ...data,
           onlineStores: stores.filter(s => s.status !== 'paused').length,
           pausedStores: stores.filter(s => s.status === 'paused').length,
-          totalReviews: stores.reduce((sum, s) => sum + (s.reviewCount || 0), 0) || data.totalReviews || 1280
+          totalReviews: stores.reduce((sum, s) => sum + (s.reviewCount || 0), 0) || data.totalReviews || 0
         }));
       }
     } catch {
@@ -1828,10 +1820,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       // Prepare Customer loyalty, totalPurchases & creditBalance update if customer linked
       let updatedCustObj: CustomerProfile | undefined = undefined;
       if (newInvoice.customerId || newInvoice.customerPhone) {
+        const targetNormPhone = normalizePhone(newInvoice.customerPhone);
         const matchedCustomer = customersRef.current.find(
           c =>
             (newInvoice.customerId && c.id === newInvoice.customerId) ||
-            (newInvoice.customerPhone && c.phone === newInvoice.customerPhone)
+            (targetNormPhone && normalizePhone(c.phone) === targetNormPhone)
         );
         if (matchedCustomer) {
           newInvoice.customerId = matchedCustomer.id;
@@ -1968,7 +1961,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       if (lowStockAlerts.length > 0) {
         lowStockAlerts.forEach(alert => {
           addNotification({
-            title: alert.isCritical ? `🚨 CRITICAL Low Stock: ${alert.product.name}` : `⚠️ Low Stock Warning: ${alert.product.name}`,
+            title: alert.isCritical ? `CRITICAL Low Stock: ${alert.product.name}` : `Low Stock Warning: ${alert.product.name}`,
             message: `Stock level dropped to ${alert.newStock} ${alert.product.unit || 'units'} in ${activeStore.name}. Min threshold is ${alert.product.minThreshold}. Please initiate manual restock.`,
             category: 'low_stock',
             linkModule: 'retailer',
@@ -2013,6 +2006,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Crew/Wholesaler cannot delete invoices');
       return;
+    }
+    const targetInv = invoicesRef.current.find(inv => inv.id === id);
+    if (targetInv && targetInv.status !== 'voided') {
+      const targetPhone = normalizePhone(targetInv.customerPhone);
+      const linkedCustomer = customersRef.current.find(
+        c =>
+          (targetInv.customerId && c.id === targetInv.customerId) ||
+          (targetPhone && normalizePhone(c.phone) === targetPhone)
+      );
+      if (linkedCustomer) {
+        const creditRevert = targetInv.paymentMethod === 'credit' ? Number(targetInv.grandTotal || 0) : 0;
+        const updatedCust: CustomerProfile = {
+          ...linkedCustomer,
+          totalPurchases: round2(Math.max(0, Number(linkedCustomer.totalPurchases || 0) - Number(targetInv.grandTotal || 0))),
+          creditBalance: round2(Math.max(0, Number(linkedCustomer.creditBalance || 0) - creditRevert)),
+          loyaltyPoints: Math.max(
+            0,
+            Number(linkedCustomer.loyaltyPoints || 0) -
+              Number(targetInv.loyaltyPointsEarned || 0) +
+              Number(targetInv.loyaltyPointsRedeemed || 0)
+          )
+        };
+        setCustomers(prev => prev.map(c => (c.id === updatedCust.id ? updatedCust : c)));
+        syncManager.syncCustomer(activeStore.id, updatedCust);
+      }
     }
     setInvoices(prev => prev.filter(inv => inv.id !== id));
     syncManager.deleteInvoice(activeStore.id, id);
@@ -2393,20 +2411,35 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       console.warn('[RBAC] Forbidden: Only Client/Admin can record Khata credit settlements');
       return;
     }
-    setCustomers(prev => prev.map(c => {
-      if (c.id === customerId) {
-        const newBal = Math.max(0, c.creditBalance - amount);
-        const updatedCust = { ...c, creditBalance: newBal };
-        syncManager.syncCustomer(activeStore.id, updatedCust);
-        return updatedCust;
-      }
-      return c;
-    }));
+    const requestedAmount = round2(Number(amount));
+    if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) {
+      return;
+    }
+    const targetCustomer = customersRef.current.find(c => c.id === customerId);
+    if (!targetCustomer || targetCustomer.creditBalance <= 0) {
+      return;
+    }
+    const appliedAmount = round2(Math.min(targetCustomer.creditBalance, requestedAmount));
+    const newBalance = round2(Math.max(0, targetCustomer.creditBalance - appliedAmount));
 
-    addAuditLog('Credit Payment Received', `Received ₹${amount} credit payment for Customer ID ${customerId}`);
+    setCustomers(prev =>
+      prev.map(c => {
+        if (c.id === customerId) {
+          const updatedCust = { ...c, creditBalance: newBalance };
+          syncManager.syncCustomer(activeStore.id, updatedCust);
+          return updatedCust;
+        }
+        return c;
+      })
+    );
+
+    addAuditLog(
+      'Credit Payment Received',
+      `Received ₹${appliedAmount} credit settlement for ${targetCustomer.name} (New balance: ₹${newBalance})`
+    );
     addNotification({
       title: 'Credit Payment Cleared',
-      message: `₹${amount} credit payment recorded. Balance updated.`,
+      message: `₹${appliedAmount} credit settlement recorded for ${targetCustomer.name}. Remaining balance: ₹${newBalance}.`,
       category: 'payment',
       linkModule: 'retailer'
     });

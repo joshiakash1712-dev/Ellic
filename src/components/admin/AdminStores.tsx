@@ -160,7 +160,13 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
       {statusFeedback && (
         <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold flex items-center justify-between animate-fade-in">
           <span>{statusFeedback}</span>
-          <button onClick={() => setStatusFeedback(null)} className="text-amber-400 hover:text-white font-bold ml-2">✕</button>
+          <button
+            onClick={() => setStatusFeedback(null)}
+            className="text-amber-400 hover:text-white p-1 rounded ml-2 transition-colors"
+            title="Dismiss"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
       
@@ -237,8 +243,10 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
         {filteredStores.map(st => {
           const isCurrent = activeStore?.id === st.id;
           const isPaused = st.status === 'paused' || st.subscriptionStatus === 'unpaid';
-          const storeSkusCount = products.filter(p => p.storeId === st.id).length || products.length;
-          const storeEmployeesCount = employees.filter(e => e.storeId === st.id).length || 1;
+          const storeSkusCount = products.filter(p => p.storeId === st.id).length;
+          const storeEmployeesCount = employees.filter(
+            e => e.storeId === st.id || e.assignedStoreIds?.includes(st.id)
+          ).length;
 
           return (
             <div
@@ -653,15 +661,17 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
                   <div className="font-mono text-slate-200 font-bold">{selectedStoreDetail.id}</div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 tabular-nums">
                   <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block font-semibold">POS Terminals</span>
-                    <span className="text-base font-black text-white">2 Active</span>
+                    <span className="text-[10px] text-slate-400 block font-semibold">Terminal Status</span>
+                    <span className={`text-base font-black ${selectedStoreDetail.status === 'paused' ? 'text-amber-400' : 'text-emerald-400'}`}>
+                      {selectedStoreDetail.status === 'paused' ? 'Paused' : 'Online'}
+                    </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800">
                     <span className="text-[10px] text-slate-400 block font-semibold">Staff Assigned</span>
                     <span className="text-base font-black text-white">
-                      {employees.filter(e => e.storeId === selectedStoreDetail.id).length || 2} Users
+                      {employees.filter(e => e.storeId === selectedStoreDetail.id || e.assignedStoreIds?.includes(selectedStoreDetail.id)).length} Users
                     </span>
                   </div>
                 </div>

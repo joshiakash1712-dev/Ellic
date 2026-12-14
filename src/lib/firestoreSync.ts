@@ -2197,7 +2197,13 @@ export class FirestoreSyncManager {
       await setDoc(docRef, sanitized, { merge: true });
       this.notifyFeedback('saved', 'Supplier saved');
     } catch (err) {
-      this.notifyFeedback('error', 'Failed to save supplier to cloud.');
+      queueOfflineAction({
+        collection: 'suppliers',
+        action: 'update',
+        docId: supplier.id,
+        data: sanitized
+      });
+      this.notifyFeedback('error', 'Saved offline. Will sync when connected.');
     }
   }
 
@@ -2208,7 +2214,13 @@ export class FirestoreSyncManager {
       await deleteDoc(docRef);
       this.notifyFeedback('saved', 'Supplier removed');
     } catch (err) {
-      this.notifyFeedback('error', 'Failed to remove supplier from cloud.');
+      queueOfflineAction({
+        collection: 'suppliers',
+        action: 'delete',
+        docId: supplierId,
+        data: { storeId }
+      });
+      this.notifyFeedback('error', 'Removed locally. Will sync when connected.');
     }
   }
 
@@ -2226,7 +2238,13 @@ export class FirestoreSyncManager {
       await setDoc(docRef, sanitized, { merge: true });
       this.notifyFeedback('saved', 'Restock logged');
     } catch (err) {
-      this.notifyFeedback('error', 'Failed to save restock log to cloud.');
+      queueOfflineAction({
+        collection: 'restockLogs',
+        action: 'create',
+        docId: log.id,
+        data: sanitized
+      });
+      this.notifyFeedback('error', 'Restock log saved offline. Will sync when connected.');
     }
   }
 

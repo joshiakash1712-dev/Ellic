@@ -18,6 +18,7 @@ import {
   X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { getInvoiceGrandTotal, getInvoiceTax } from '../../utils/analyticsMetrics';
 
 export const AdminDatabaseSync: React.FC = () => {
   const {
@@ -76,18 +77,20 @@ export const AdminDatabaseSync: React.FC = () => {
     let rows: string[] = [];
     let filename = `ellic-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
 
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
     if (type === 'products') {
-      headers = 'ID,Name,Barcode,Category,Price,CostPrice,Stock,MinThreshold,GST\n';
-      rows = products.map(p => `"${p.id}","${p.name}","${p.barcode}","${p.category}",${p.price},${p.costPrice},${p.stock},${p.minThreshold},${p.gstPercentage}%`);
+      headers = 'ID,Name,Barcode,Category,SellingPrice,PurchasePrice,Stock,MinThreshold,GST\n';
+      rows = products.map(p => `${esc(p.id)},${esc(p.name)},${esc(p.barcode)},${esc(p.category)},${p.sellingPrice},${p.purchasePrice},${p.stock},${p.minThreshold},${p.taxRate}%`);
     } else if (type === 'invoices') {
       headers = 'InvoiceNumber,Date,CustomerName,Total,Tax,PaymentMethod,Status\n';
-      rows = invoices.map(i => `"${i.invoiceNumber}","${i.createdAt}","${i.customerName}",${i.totalAmount},${i.taxAmount},"${i.paymentMethod}","${i.status}"`);
+      rows = invoices.map(i => `${esc(i.invoiceNumber)},${esc(i.date)},${esc(i.customerName)},${getInvoiceGrandTotal(i)},${getInvoiceTax(i)},${esc(i.paymentMethod)},${esc(i.status || 'paid')}`);
     } else if (type === 'customers') {
-      headers = 'ID,Name,Phone,Email,Segment,CreditBalance,CreditLimit\n';
-      rows = customers.map(c => `"${c.id}","${c.name}","${c.phone}","${c.email}","${c.segment}",${c.creditBalance},${c.creditLimit}`);
+      headers = 'ID,Name,Phone,Email,Segment,CreditBalance,LoyaltyPoints\n';
+      rows = customers.map(c => `${esc(c.id)},${esc(c.name)},${esc(c.phone)},${esc(c.email)},${esc(c.segment || 'Regular Retail')},${c.creditBalance},${c.loyaltyPoints}`);
     } else if (type === 'wholesalers') {
       headers = 'ID,Name,GSTIN,Category,City,Contact,MinOrder\n';
-      rows = wholesalers.map(w => `"${w.id}","${w.name}","${w.gstin}","${w.category || (w.categories && w.categories[0]) || ''}","${w.city || ''}","${w.contactPerson}",${w.minOrderValue || w.minimumOrderValue || 0}`);
+      rows = wholesalers.map(w => `${esc(w.id)},${esc(w.name)},${esc(w.gstin)},${esc(w.category || (w.categories && w.categories[0]) || '')},${esc(w.city || '')},${esc(w.contactPerson)},${w.minOrderValue || w.minimumOrderValue || 0}`);
     }
 
     const csvContent = 'data:text/csv;charset=utf-8,' + encodeURIComponent(headers + rows.join('\n'));
@@ -221,7 +224,7 @@ export const AdminDatabaseSync: React.FC = () => {
             </div>
             <div className="w-full mt-2 py-1.5 px-3 rounded-lg bg-[#0A0E1A] border border-slate-800 text-[11px] flex items-center justify-between text-slate-300 font-medium">
               <span className="flex items-center gap-1.5 text-sky-400">
-                <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                <span className="w-2 h-2 rounded-full bg-sky-400"></span>
                 <span>Live Continuous Streaming</span>
               </span>
               <span className="text-[10px] text-slate-400">Auto-persisted</span>

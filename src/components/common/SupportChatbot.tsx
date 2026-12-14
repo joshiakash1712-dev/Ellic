@@ -15,7 +15,8 @@ import {
   ChevronDown,
   LifeBuoy,
   MessageCircle,
-  Minimize2
+  Minimize2,
+  Loader2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
@@ -29,13 +30,13 @@ interface ChatMessage {
 }
 
 const STARTER_QUESTIONS = [
-  '🖨️ How to connect thermal printer?',
-  '💳 How does Customer Khata work?',
-  '📊 How to export GSTR tax reports?',
-  '🔍 How to setup barcode scanner?',
-  '⚡ Does billing work offline?',
-  '👥 How to set cashier 4-digit PINs?',
-  '📞 Talk to human agent'
+  'How to connect thermal printer?',
+  'How does Customer Khata work?',
+  'How to export GSTR tax reports?',
+  'How to setup barcode scanner?',
+  'Does billing work offline?',
+  'How to set cashier 4-digit PINs?',
+  'Talk to human agent'
 ];
 
 export const SupportChatbot: React.FC = () => {
@@ -50,7 +51,7 @@ export const SupportChatbot: React.FC = () => {
 
   const initialWelcomeText = `Hello${
     currentUser?.displayName ? ` ${currentUser.displayName}` : ''
-  }! 👋 I am **Ellic Assistant**, your 24/7 retail specialist.
+  }! I am **Ellic Assistant**, your 24/7 retail specialist.
 
 How can I help you today? You can ask me about:
 - **POS & Billing:** Barcode scanning, receipt printing (58mm/80mm), split payments.
@@ -159,7 +160,7 @@ How can I help you today? You can ask me about:
       const fallbackMsg: ChatMessage = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        text: `### 📞 Reach Our 24/7 Support Team
+        text: `### Reach Our 24/7 Support Team
 I am momentarily experiencing a connection glitch, but our dedicated team is here to help!
 
 - **WhatsApp Helpline:** [+91 98765 43210](https://wa.me/919876543210) *(Fastest response)*
@@ -271,7 +272,7 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                   <div className="w-9 h-9 rounded-2xl bg-slate-900 border border-sky-500/40 flex items-center justify-center p-1 shadow-md shadow-blue-500/20">
                     <EllixConnectLogo variant="symbol" size={26} alt="Ellic" />
                   </div>
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-sky-400 border-2 border-slate-900 animate-pulse" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-sky-400 border-2 border-slate-900" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -402,13 +403,11 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                   {isLoading && (
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-lg bg-slate-800/90 border border-sky-500/40 flex items-center justify-center shrink-0 p-0.5 shadow-sm">
-                        <EllixConnectLogo variant="symbol" size={18} className="animate-pulse" alt="Thinking" />
+                        <EllixConnectLogo variant="symbol" size={18} alt="Thinking" />
                       </div>
-                      <div className="p-3 rounded-2xl rounded-tl-xs bg-slate-900 border border-slate-800 text-slate-400 flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-bounce" style={{ animationDelay: '300ms' }} />
-                        <span className="text-[11px] ml-1">Consulting knowledge base...</span>
+                      <div className="p-3 rounded-2xl rounded-tl-xs bg-slate-900 border border-slate-800 text-slate-400 flex items-center gap-2">
+                        <Loader2 className="w-3.5 h-3.5 text-sky-400 animate-spin shrink-0" />
+                        <span className="text-[11px]">Consulting knowledge base...</span>
                       </div>
                     </div>
                   )}

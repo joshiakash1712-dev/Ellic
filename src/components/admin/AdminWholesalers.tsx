@@ -7,6 +7,7 @@ import {
   Trash2,
   Edit,
   Search,
+  Check,
   CheckCircle2,
   Clock,
   Star,
@@ -180,7 +181,7 @@ export const AdminWholesalers: React.FC = () => {
       {/* Wholesalers Directory Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredWholesalers.map(ws => {
-          const catalogCount = wholesalerProducts.filter(p => p.wholesalerId === ws.id).length || 12;
+          const catalogCount = wholesalerProducts.filter(p => p.wholesalerId === ws.id).length;
           const activeConn = connections.find(c => c.wholesalerId === ws.id);
 
           return (
@@ -268,13 +269,20 @@ export const AdminWholesalers: React.FC = () => {
                 {activeConn && (
                   <button
                     onClick={() => toggleConnectionStatus(activeConn.id, activeConn.status === 'approved' ? 'pending' : 'approved')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors inline-flex items-center gap-1 ${
                       activeConn.status === 'approved'
                         ? 'bg-sky-500/10 text-sky-400 border-sky-500/30 hover:bg-blue-500/20'
                         : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
                     }`}
                   >
-                    {activeConn.status === 'approved' ? '✓ Trade Approved' : 'Trade Pending'}
+                    {activeConn.status === 'approved' ? (
+                      <>
+                        <Check className="w-3 h-3" />
+                        <span>Trade Approved</span>
+                      </>
+                    ) : (
+                      <span>Trade Pending</span>
+                    )}
                   </button>
                 )}
               </div>

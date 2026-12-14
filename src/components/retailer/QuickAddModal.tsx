@@ -16,10 +16,13 @@ import {
   User,
   CreditCard,
   Zap,
+  Banknote,
+  QrCode,
   ArrowRight
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { Product, PaymentMethod } from '../../types';
+import { calculateLineItemAndBillTotals, normalizePhone } from '../../utils/analyticsMetrics';
 
 interface QuickAddModalProps {
   isOpen: boolean;
@@ -114,8 +117,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   // Lookup customer when phone number typed
   const handlePhoneChange = (phone: string) => {
     setCustomerPhone(phone);
-    if (phone.length >= 10) {
-      const match = customers.find(c => c.phone.includes(phone) || phone.includes(c.phone));
+    const norm = normalizePhone(phone);
+    if (norm.length >= 10) {
+      const match = customers.find(c => normalizePhone(c.phone) === norm);
       if (match) {
         setCustomerName(match.name);
       }
@@ -229,49 +233,48 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
     const qty = Math.max(1, saleQuantity);
     const price = parseFloat(saleUnitPrice) || product.sellingPrice;
-    const subtotal = price * qty;
-    const effectiveTaxRate = product.taxRate || 5;
-    const taxAmount = Math.round((subtotal * effectiveTaxRate) / 100);
-    const grandTotal = subtotal + taxAmount;
-    const cgst = Math.round(taxAmount / 2);
-    const sgst = taxAmount - cgst;
+    const effectiveProduct: Product = { ...product, sellingPrice: price };
 
-    const invoiceItem = {
-      productId: product.id,
-      productName: product.name,
-      quantity: qty,
-      unitPrice: price,
-      discount: 0,
-      taxRate: effectiveTaxRate,
-      taxAmount,
-      total: grandTotal
-    };
+    const totals = calculateLineItemAndBillTotals({
+      items: [{ product: effectiveProduct, quantity: qty, discountPercentage: 0, discountFlat: 0 }],
+      billDiscountPercent: 0,
+      flatDiscountAmount: 0,
+      loyaltyPointsToRedeem: 0,
+      isGSTInvoice: true,
+      isCrew: false
+    });
+
+    const normPhone = normalizePhone(customerPhone);
+    const matchedCustomer = normPhone.length >= 10
+      ? customers.find(c => normalizePhone(c.phone) === normPhone)
+      : undefined;
 
     createInvoice({
       storeId: activeStore.id,
       storeName: activeStore.name,
       storeGSTIN: activeStore.gstin || '27AABCE1234F1Z5',
       storeAddress: activeStore.address || 'Retail Center',
-      customerName: customerName.trim() || 'Walk-in Customer',
-      customerPhone: customerPhone.trim() || 'N/A',
-      date: new Date().toISOString(),
+      customerId: matchedCustomer?.id,
+      customerName: customerName.trim() || matchedCustomer?.name || 'Walk-in Customer',
+      customerPhone: customerPhone.trim() || matchedCustomer?.phone || 'N/A',
+      date: new Date().toISOString().replace('T', ' ').slice(0, 16),
       isGSTInvoice: true,
-      items: [invoiceItem],
-      subtotal,
-      discountTotal: 0,
-      cgst,
-      sgst,
-      igst: 0,
-      totalTax: taxAmount,
+      items: totals.computedItems,
+      subtotal: totals.subtotal,
+      discountTotal: totals.discountTotal,
+      cgst: totals.cgst,
+      sgst: totals.sgst,
+      igst: totals.igst,
+      totalTax: totals.totalTax,
       roundOff: 0,
-      grandTotal,
+      grandTotal: totals.grandTotal,
       paymentMethod,
-      loyaltyPointsEarned: Math.floor(grandTotal / 100),
+      loyaltyPointsEarned: totals.loyaltyPointsEarned,
       loyaltyPointsRedeemed: 0,
       cashierName: currentUser.name || 'Store Cashier'
     });
 
-    setSuccessMessage(`Sale of ₹${grandTotal.toLocaleString()} logged for ${product.name} (Qty: ${qty})!`);
+    setSuccessMessage(`Sale of ₹${totals.grandTotal.toLocaleString()} logged for ${product.name} (Qty: ${qty})!`);
     setSaleQuantity(1);
 
     setTimeout(() => {
@@ -280,9 +283,20 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   };
 
   const selectedProduct = products.find(p => p.id === selectedProductId);
-  const currentSaleSubtotal = (parseFloat(saleUnitPrice) || 0) * saleQuantity;
-  const currentSaleTax = Math.round((currentSaleSubtotal * (selectedProduct?.taxRate || 5)) / 100);
-  const currentSaleGrandTotal = currentSaleSubtotal + currentSaleTax;
+  const previewPrice = parseFloat(saleUnitPrice) || selectedProduct?.sellingPrice || 0;
+  const previewTotals = selectedProduct
+    ? calculateLineItemAndBillTotals({
+        items: [{ product: { ...selectedProduct, sellingPrice: previewPrice }, quantity: Math.max(1, saleQuantity), discountPercentage: 0, discountFlat: 0 }],
+        billDiscountPercent: 0,
+        flatDiscountAmount: 0,
+        loyaltyPointsToRedeem: 0,
+        isGSTInvoice: true,
+        isCrew: false
+      })
+    : null;
+  const currentSaleSubtotal = previewTotals ? previewTotals.subtotal : previewPrice * saleQuantity;
+  const currentSaleTax = previewTotals ? previewTotals.totalTax : 0;
+  const currentSaleGrandTotal = previewTotals ? previewTotals.grandTotal : currentSaleSubtotal;
 
   if (!isOpen) return null;
 
@@ -362,8 +376,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <ShoppingCart className="w-4 h-4" />
-              <span>⚡ Log Quick Sale</span>
+              <Zap className="w-4 h-4" />
+              <span>Log Quick Sale</span>
             </button>
           </div>
         </div>
@@ -824,27 +838,28 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 </div>
               </div>
 
-              {/* Payment Method Pills */}
+              {/* Payment Method Selector */}
               <div>
                 <label className="text-[11px] font-bold text-slate-300 block mb-1.5">Payment Method</label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: 'cash', label: '💵 Cash' },
-                    { id: 'upi', label: '⚡ UPI / QR' },
-                    { id: 'card', label: '💳 Card' }
-                  ].map(m => (
+                    { id: 'cash', label: 'Cash', Icon: Banknote },
+                    { id: 'upi', label: 'UPI / QR', Icon: QrCode },
+                    { id: 'card', label: 'Card', Icon: CreditCard }
+                  ].map(({ id, label, Icon }) => (
                     <button
-                      id={`quick-sale-pay-${m.id}`}
-                      key={m.id}
+                      id={`quick-sale-pay-${id}`}
+                      key={id}
                       type="button"
-                      onClick={() => setPaymentMethod(m.id as PaymentMethod)}
-                      className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-all text-center ${
-                        paymentMethod === m.id
+                      onClick={() => setPaymentMethod(id as PaymentMethod)}
+                      className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
+                        paymentMethod === id
                           ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-sm'
                           : 'bg-[#0A0E1A] border-slate-700 text-slate-400 hover:text-white'
                       }`}
                     >
-                      {m.label}
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{label}</span>
                     </button>
                   ))}
                 </div>
@@ -857,7 +872,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   <span>₹{currentSaleSubtotal.toLocaleString()}</span>
                 </div>
                 <div className="flex items-center justify-between text-slate-400">
-                  <span>GST ({selectedProduct?.taxRate || 5}%)</span>
+                  <span>GST ({selectedProduct?.taxRate ?? 0}%)</span>
                   <span>₹{currentSaleTax.toLocaleString()}</span>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-white font-extrabold text-sm">

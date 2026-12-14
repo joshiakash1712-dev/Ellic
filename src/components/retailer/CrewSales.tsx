@@ -20,6 +20,15 @@ import {
 } from 'lucide-react';
 
 import { CrewSalesSkeleton } from '../common/skeletons';
+import {
+  isValidInvoice,
+  parseRecordDate,
+  isSameLocalDay,
+  getPeriodBounds,
+  isDateWithinBounds,
+  getInvoiceGrandTotal,
+  round2
+} from '../../utils/analyticsMetrics';
 
 export const CrewSales: React.FC = () => {
   const { invoices, activeStore, isDataLoading } = useStore();
@@ -33,9 +42,10 @@ export const CrewSales: React.FC = () => {
   const [selectedInvoice, setSelectedInvoice] = useState<POSInvoice | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Strict isolation: only show invoices where cashierId matches the authenticated Crew member
+  // Strict isolation: only show non-voided invoices where cashierId matches the authenticated Crew member
   const crewInvoices = useMemo(() => {
     return invoices.filter(inv => {
+      if (!isValidInvoice(inv)) return false;
       // Primary check: cashierId matches crew's UID
       if (inv.cashierId && crewUid) {
         return inv.cashierId === crewUid;
@@ -48,20 +58,19 @@ export const CrewSales: React.FC = () => {
     });
   }, [invoices, crewUid, crewName]);
 
-  // Date filtering
+  // Date filtering using canonical local calendar bounds
   const filteredInvoices = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const yesterdayDate = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-    const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
+    const now = new Date();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const sevenDaysBounds = getPeriodBounds('7days', now);
+    const monthBounds = getPeriodBounds('this_month', now);
 
     return crewInvoices.filter(inv => {
-      const invDate = inv.date?.slice(0, 10) || '';
-
-      if (dateFilter === 'today' && invDate !== today) return false;
-      if (dateFilter === 'yesterday' && invDate !== yesterdayDate) return false;
-      if (dateFilter === '7days' && invDate < sevenDaysAgo) return false;
-      if (dateFilter === 'month' && invDate < startOfMonth) return false;
+      const invDt = parseRecordDate(inv.date);
+      if (dateFilter === 'today' && (!invDt || !isSameLocalDay(invDt, now))) return false;
+      if (dateFilter === 'yesterday' && (!invDt || !isSameLocalDay(invDt, yesterday))) return false;
+      if (dateFilter === '7days' && !isDateWithinBounds(inv.date, sevenDaysBounds)) return false;
+      if (dateFilter === 'month' && !isDateWithinBounds(inv.date, monthBounds)) return false;
 
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -77,13 +86,13 @@ export const CrewSales: React.FC = () => {
 
   // Key KPI metrics for this Crew member
   const totalSalesAmount = useMemo(() => {
-    return filteredInvoices.reduce((sum, inv) => sum + (inv.grandTotal || inv.total || 0), 0);
+    return round2(filteredInvoices.reduce((sum, inv) => sum + getInvoiceGrandTotal(inv), 0));
   }, [filteredInvoices]);
 
   const totalTransactions = filteredInvoices.length;
 
   const averageTicket = totalTransactions > 0
-    ? Math.round(totalSalesAmount / totalTransactions)
+    ? round2(totalSalesAmount / totalTransactions)
     : 0;
 
   const handleOpenReceipt = (invoice: POSInvoice) => {
@@ -97,7 +106,7 @@ export const CrewSales: React.FC = () => {
     const formattedPhone = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
     const pdfInvoiceUrl = `https://ellic.com/invoices/pdf/${inv.invoiceNumber}.pdf`;
 
-    const text = `*OFFICIAL TAX RECEIPT* 🧾\n*Store:* ${inv.storeName || activeStore.name}\n*Cashier:* ${inv.cashierName || crewName}\n*Invoice No:* #${inv.invoiceNumber}\n*Date:* ${inv.date}\n*Customer:* ${inv.customerName}\n\n*Items:*\n${inv.items.map(it => `• ${it.productName} (${it.quantity}x) = ₹${it.total}`).join('\n')}\n\n*Grand Total:* ₹${inv.grandTotal} (${(inv.paymentMethod || 'cash').toUpperCase()})\n\n*Download PDF:*\n${pdfInvoiceUrl}\n\nThank you for shopping with us!`;
+    const text = `*OFFICIAL TAX RECEIPT*\n*Store:* ${inv.storeName || activeStore.name}\n*Cashier:* ${inv.cashierName || crewName}\n*Invoice No:* #${inv.invoiceNumber}\n*Date:* ${inv.date}\n*Customer:* ${inv.customerName}\n\n*Items:*\n${inv.items.map(it => `• ${it.productName} (${it.quantity}x) = ₹${it.total}`).join('\n')}\n\n*Grand Total:* ₹${inv.grandTotal} (${(inv.paymentMethod || 'cash').toUpperCase()})\n\n*Download PDF:*\n${pdfInvoiceUrl}\n\nThank you for shopping with us!`;
 
     const url = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');

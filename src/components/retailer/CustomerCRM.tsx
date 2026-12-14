@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useStore } from '../../context/StoreContext';
 import { CustomerProfile, InvoiceTemplate } from '../../types';
 import { CRMSkeleton } from '../common/skeletons/CRMSkeleton';
+import { isValidInvoice, normalizePhone } from '../../utils/analyticsMetrics';
 import {
   Users,
   Plus,
@@ -40,14 +41,24 @@ export const CustomerCRM: React.FC = () => {
     activeStore
   } = useStore();
 
+  const storeCustomers = useMemo(
+    () => customers.filter(c => !c.storeId || c.storeId === activeStore.id),
+    [customers, activeStore.id]
+  );
+
   const [searchQuery, setSearchQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<'all' | 'vip' | 'b2b' | 'credit' | 'loyalty'>('all');
-  const [selectedCustId, setSelectedCustId] = useState<string | null>(customers[0]?.id || null);
-  const selectedCust = customers.find(c => c.id === selectedCustId) || customers[0] || null;
+  const [selectedCustId, setSelectedCustId] = useState<string | null>(storeCustomers[0]?.id || null);
+  const selectedCust = storeCustomers.find(c => c.id === selectedCustId) || storeCustomers[0] || null;
   const setSelectedCust = (cust: CustomerProfile | null) => setSelectedCustId(cust ? cust.id : null);
 
   // Multi-selection state for Batch Operations
   const [selectedCustomerIds, setSelectedCustomerIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSelectedCustId(storeCustomers[0]?.id || null);
+    setSelectedCustomerIds([]);
+  }, [activeStore.id]);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const [targetTemplateId, setTargetTemplateId] = useState<string>('');
 
@@ -66,7 +77,7 @@ export const CustomerCRM: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Filter customers by search + tier preset
-  const filteredCustomers = customers.filter(c => {
+  const filteredCustomers = storeCustomers.filter(c => {
     const matchesQuery =
       c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.phone.includes(searchQuery) ||
@@ -175,7 +186,7 @@ export const CustomerCRM: React.FC = () => {
     const b2bIds: string[] = [];
     const retailIds: string[] = [];
 
-    customers.forEach(cust => {
+    storeCustomers.forEach(cust => {
       if (cust.totalPurchases >= 25000 || cust.segment === 'VIP / Corporate') {
         vipIds.push(cust.id);
         vipCount++;
@@ -195,8 +206,14 @@ export const CustomerCRM: React.FC = () => {
     setSelectedCustomerIds([]);
   };
 
+  const selectedCustNormPhone = selectedCust ? normalizePhone(selectedCust.phone) : '';
   const selectedCustInvoices = selectedCust
-    ? invoices.filter(inv => inv.customerPhone === selectedCust.phone)
+    ? invoices.filter(
+        inv =>
+          isValidInvoice(inv) &&
+          (inv.customerId === selectedCust.id ||
+            (selectedCustNormPhone.length >= 10 && normalizePhone(inv.customerPhone) === selectedCustNormPhone))
+      )
     : [];
 
   const selectedCustRepayments = selectedCust
@@ -225,7 +242,7 @@ export const CustomerCRM: React.FC = () => {
             <Users className="w-5 h-5 text-emerald-400 shrink-0" />
             <span>Customer CRM & Batch Template Assignment</span>
             <span className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono font-bold tabular-nums">
-              {customers.length} Profiles
+              {storeCustomers.length} Profiles
             </span>
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -260,11 +277,11 @@ export const CustomerCRM: React.FC = () => {
           <span>Tier Filter:</span>
         </span>
         {[
-          { id: 'all', label: 'All Profiles', count: customers.length },
-          { id: 'vip', label: 'VIP / High Spenders (> ₹25k)', count: customers.filter(c => c.totalPurchases >= 25000 || c.segment === 'VIP / Corporate').length },
-          { id: 'b2b', label: 'B2B & Wholesale', count: customers.filter(c => c.segment === 'B2B Clients' || c.segment === 'Wholesale Buyers').length },
-          { id: 'credit', label: 'Outstanding Credit', count: customers.filter(c => c.creditBalance > 0).length },
-          { id: 'loyalty', label: 'High Loyalty (> 300 Pts)', count: customers.filter(c => c.loyaltyPoints >= 300).length }
+          { id: 'all', label: 'All Profiles', count: storeCustomers.length },
+          { id: 'vip', label: 'VIP / High Spenders (> ₹25k)', count: storeCustomers.filter(c => c.totalPurchases >= 25000 || c.segment === 'VIP / Corporate').length },
+          { id: 'b2b', label: 'B2B & Wholesale', count: storeCustomers.filter(c => c.segment === 'B2B Clients' || c.segment === 'Wholesale Buyers').length },
+          { id: 'credit', label: 'Outstanding Credit', count: storeCustomers.filter(c => c.creditBalance > 0).length },
+          { id: 'loyalty', label: 'High Loyalty (> 300 Pts)', count: storeCustomers.filter(c => c.loyaltyPoints >= 300).length }
         ].map(filter => (
           <button
             key={filter.id}
@@ -363,7 +380,7 @@ export const CustomerCRM: React.FC = () => {
 
           <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
             {filteredCustomers.length === 0 ? (
-              <div className="py-12 px-4 text-center text-xs text-slate-400 space-y-2.5 bg-[#0A0E1A]/60 rounded-xl border border-slate-800">
+              <div className="py-12 px-4 text-center text-xs text-slate-400 space-y-3 bg-[#0A0E1A]/60 rounded-xl border border-slate-800">
                 <Users className="w-9 h-9 text-slate-600 mx-auto" />
                 <div className="font-bold text-white text-sm">
                   {searchQuery ? 'No matching customers found' : 'No customers added yet'}
@@ -371,8 +388,18 @@ export const CustomerCRM: React.FC = () => {
                 <p className="text-slate-400 max-w-xs mx-auto">
                   {searchQuery
                     ? 'Try searching with a different name, phone number, or segment.'
-                    : 'Customer profiles are automatically saved when generating bills at the POS, or you can track customer Khata (Store Credit) balances.'}
+                    : 'Customer profiles are saved automatically at POS or can be added here to track Khata credit and loyalty points.'}
                 </p>
+                {!searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAddModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>New Customer Profile</span>
+                  </button>
+                )}
               </div>
             ) : (
               filteredCustomers.map(cust => {

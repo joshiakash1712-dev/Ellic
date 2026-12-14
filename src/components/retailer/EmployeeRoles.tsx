@@ -88,6 +88,18 @@ export const EmployeeRoles: React.FC = () => {
     });
   };
 
+  const storeEmployees = React.useMemo(() => {
+    const excludedRoles = new Set(['customer', 'shopper', 'buyer', 'super_admin', 'ellix_admin', 'platform_admin', 'wholesaler_admin', 'wholesaler']);
+    return (employees || []).filter(emp => {
+      if (excludedRoles.has(String(emp.role || '').trim().toLowerCase())) return false;
+      if (!activeStore?.id) return true;
+      return (
+        emp.storeId === activeStore.id ||
+        (Array.isArray(emp.assignedStoreIds) && emp.assignedStoreIds.includes(activeStore.id))
+      );
+    });
+  }, [employees, activeStore?.id]);
+
   if (isDataLoading) {
     return <EmployeesSkeleton />;
   }
@@ -100,16 +112,16 @@ export const EmployeeRoles: React.FC = () => {
         <div>
           <h2 className="text-lg font-black text-white flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            <span>Store Crew & Access Roles</span>
+            <span>Store Crew &amp; Access Roles</span>
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Define role permissions for Store Owners, Managers, and Crew members.
+            Define role permissions for Store Owners, Managers, and Crew members{activeStore?.name ? ` at ${activeStore.name}` : ''}.
           </p>
         </div>
 
         <button
           onClick={() => setIsAddModalOpen(true)}
-          className="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95 shrink-0"
+          className="min-h-[40px] px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95 shrink-0 whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>Add Crew Member</span>
@@ -119,7 +131,7 @@ export const EmployeeRoles: React.FC = () => {
       {/* Crew Directory Table */}
       <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-300">
+          <table className="w-full text-left text-xs text-slate-300 tabular-nums">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
                 <th className="pb-3">Crew Member</th>
@@ -130,63 +142,87 @@ export const EmployeeRoles: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {employees.map(emp => (
-                <tr key={emp.id} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="py-3">
-                    <div className="font-bold text-white flex items-center gap-2">
-                      <span>{emp.name}</span>
-                      {emp.role === 'owner' && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold border border-emerald-500/30">
-                          STORE OWNER
-                        </span>
-                      )}
+              {storeEmployees.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center">
+                    <div className="max-w-xs mx-auto space-y-2.5">
+                      <UserCheck className="w-8 h-8 text-slate-600 mx-auto" />
+                      <div className="text-sm font-bold text-white">No store crew added yet</div>
+                      <p className="text-xs text-slate-400">
+                        Add cashiers, managers, or inventory staff to synchronize counter permissions.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddModalOpen(true)}
+                        className="mt-1 min-h-[38px] px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                      >
+                        Add Crew Member
+                      </button>
                     </div>
-                  </td>
-
-                  <td className="py-3 uppercase font-extrabold text-slate-200">
-                    <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px]">
-                      {emp.role === 'owner' ? 'Store Owner' : emp.role.replace('_', ' ')}
-                    </span>
-                  </td>
-
-                  <td className="py-3 text-slate-400">
-                    <div>{emp.email}</div>
-                    <div className="text-[10px] text-slate-500">{emp.phone}</div>
-                  </td>
-
-                  <td className="py-3">
-                    <div className="flex flex-wrap gap-1 text-[9px] font-bold">
-                      <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.inventoryEdit ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
-                        Inventory Control
-                      </span>
-                      <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.reports ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
-                        Reports & GST
-                      </span>
-                      <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.employeeManagement ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
-                        Crew Management
-                      </span>
-                      <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.restockOrders ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
-                        Wholesale Restock
-                      </span>
-                    </div>
-                  </td>
-
-                  <td className="py-3 text-right">
-                    <button
-                      onClick={() => toggleStatus(emp)}
-                      disabled={emp.role === 'owner'}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border inline-flex items-center gap-1 transition-all ${
-                        emp.status === 'active'
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                          : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                      }`}
-                    >
-                      <CheckCircle className="w-3 h-3 shrink-0" />
-                      <span>{emp.status === 'active' ? 'Active' : 'Inactive'}</span>
-                    </button>
                   </td>
                 </tr>
-              ))}
+              ) : (
+                storeEmployees.map(emp => {
+                  const isOwner = emp.role === 'owner' || emp.role === 'client';
+                  return (
+                    <tr key={emp.id} className="hover:bg-slate-800/40 transition-colors">
+                      <td className="py-3">
+                        <div className="font-bold text-white flex items-center gap-2">
+                          <span>{emp.name}</span>
+                          {isOwner && (
+                            <span className="text-[9px] px-1.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold border border-emerald-500/30">
+                              STORE OWNER
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="py-3 uppercase font-extrabold text-slate-200">
+                        <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px]">
+                          {isOwner ? 'Store Owner' : emp.role.replace('_', ' ')}
+                        </span>
+                      </td>
+
+                      <td className="py-3 text-slate-400">
+                        <div>{emp.email}</div>
+                        <div className="text-[10px] text-slate-500">{emp.phone}</div>
+                      </td>
+
+                      <td className="py-3">
+                        <div className="flex flex-wrap gap-1 text-[9px] font-bold">
+                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.inventoryEdit ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
+                            Inventory Control
+                          </span>
+                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.reports ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
+                            Reports &amp; GST
+                          </span>
+                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.employeeManagement ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
+                            Crew Management
+                          </span>
+                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.restockOrders ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
+                            Wholesale Restock
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="py-3 text-right">
+                        <button
+                          onClick={() => toggleStatus(emp)}
+                          disabled={isOwner}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border inline-flex items-center gap-1 transition-all ${
+                            emp.status === 'active'
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                              : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          }`}
+                        >
+                          <CheckCircle className="w-3 h-3 shrink-0" />
+                          <span>{emp.status === 'active' ? 'Active' : 'Inactive'}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

@@ -51,6 +51,12 @@ import {
 } from '../../utils/exportUtils';
 import { GrowthGraphs } from './GrowthGraphs';
 import { ScrollChartReveal } from '../common/ScrollChartReveal';
+import {
+  computeStoreFinancialMetrics,
+  filterInvoicesByPeriod,
+  getPeriodBounds,
+  getValidInvoices
+} from '../../utils/analyticsMetrics';
 
 export type ReportDateFilter = 'today' | 'yesterday' | '7days' | 'this_week' | 'this_month' | 'last_month' | 'all' | 'custom';
 
@@ -86,242 +92,78 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
     return ['All', ...Array.from(set)];
   }, [products]);
 
-  // Calculate clean date boundaries for the selected filter
-  const { dateRangeText, rangeStart, rangeEnd } = useMemo(() => {
-    const now = new Date();
+  // Calculate clean date boundaries via canonical period engine
+  const { dateRangeText } = useMemo(() => {
+    const bounds = getPeriodBounds(selectedPeriod, customStartDate, customEndDate);
     const formatShort = (d: Date) =>
       d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-    let start: Date;
-    let end: Date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-
-    switch (selectedPeriod) {
-      case 'today': {
-        start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-        return { dateRangeText: `Today · ${formatShort(start)}`, rangeStart: start, rangeEnd: end };
-      }
-      case 'yesterday': {
-        const y = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-        start = new Date(y.getFullYear(), y.getMonth(), y.getDate(), 0, 0, 0);
-        end = new Date(y.getFullYear(), y.getMonth(), y.getDate(), 23, 59, 59, 999);
-        return { dateRangeText: `Yesterday · ${formatShort(start)}`, rangeStart: start, rangeEnd: end };
-      }
-      case '7days': {
-        start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-        start.setHours(0, 0, 0, 0);
-        return { dateRangeText: `${formatShort(start)} – ${formatShort(end)}`, rangeStart: start, rangeEnd: end };
-      }
-      case 'this_week': {
-        const day = now.getDay();
-        const diffToMonday = (day === 0 ? -6 : 1) - day;
-        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday, 0, 0, 0);
-        return { dateRangeText: `${formatShort(start)} – ${formatShort(end)}`, rangeStart: start, rangeEnd: end };
-      }
-      case 'this_month': {
-        start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
-        return { dateRangeText: `${formatShort(start)} – ${formatShort(end)}`, rangeStart: start, rangeEnd: end };
-      }
-      case 'last_month': {
-        start = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
-        end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-        return { dateRangeText: `${formatShort(start)} – ${formatShort(end)}`, rangeStart: start, rangeEnd: end };
-      }
-      case 'custom': {
-        if (customStartDate && customEndDate) {
-          start = new Date(customStartDate + 'T00:00:00');
-          end = new Date(customEndDate + 'T23:59:59');
-          return { dateRangeText: `${formatShort(start)} – ${formatShort(end)}`, rangeStart: start, rangeEnd: end };
-        }
-        return { dateRangeText: 'Custom Date Range', rangeStart: null, rangeEnd: null };
-      }
-      case 'all':
-      default:
-        return { dateRangeText: 'All Recorded History', rangeStart: null, rangeEnd: null };
+    if (selectedPeriod === 'today' && bounds.start) {
+      return { dateRangeText: `Today · ${formatShort(bounds.start)}` };
     }
+    if (selectedPeriod === 'yesterday' && bounds.start) {
+      return { dateRangeText: `Yesterday · ${formatShort(bounds.start)}` };
+    }
+    if (selectedPeriod === 'all') {
+      return { dateRangeText: 'All Recorded History' };
+    }
+    if (bounds.start && bounds.end) {
+      return { dateRangeText: `${formatShort(bounds.start)} – ${formatShort(bounds.end)}` };
+    }
+    return { dateRangeText: 'Custom Date Range' };
   }, [selectedPeriod, customStartDate, customEndDate]);
 
-  // Filtered invoices based on period
-  const filteredInvoices = useMemo(() => {
-    if (!rangeStart || !rangeEnd) return invoices;
+  // Filtered non-voided invoices based on period
+  const filteredInvoices = useMemo(
+    () => filterInvoicesByPeriod(getValidInvoices(invoices, activeStore?.id), selectedPeriod, customStartDate, customEndDate),
+    [invoices, activeStore?.id, selectedPeriod, customStartDate, customEndDate]
+  );
 
-    return invoices.filter(inv => {
-      const invDate = new Date(inv.date);
-      if (isNaN(invDate.getTime())) return true;
-      return invDate >= rangeStart && invDate <= rangeEnd;
-    });
-  }, [invoices, rangeStart, rangeEnd]);
+  // Single Source of Truth Financial & Inventory Metrics
+  const reportMetrics = useMemo(
+    () =>
+      computeStoreFinancialMetrics({
+        invoices: filteredInvoices,
+        products,
+        customers: [],
+        employees: [],
+        restockOrders: [],
+        storeId: activeStore?.id
+      }),
+    [filteredInvoices, products, activeStore?.id]
+  );
 
-  // Core Financial Aggregations
-  const totalSalesRevenue = useMemo(() => {
-    return filteredInvoices.reduce((acc, i) => acc + i.grandTotal, 0);
-  }, [filteredInvoices]);
+  const totalSalesRevenue = reportMetrics.totalRevenue;
+  const totalSubtotal = reportMetrics.totalSubtotal;
+  const netTaxableSales = reportMetrics.netTaxableSales;
+  const totalTaxCollected = reportMetrics.totalTaxCollected;
+  const totalDiscounts = reportMetrics.totalDiscounts;
 
-  const totalSubtotal = useMemo(() => {
-    return filteredInvoices.reduce((acc, i) => acc + i.subtotal, 0);
-  }, [filteredInvoices]);
+  const totalCostValuation = reportMetrics.inventoryCostValuation;
+  const totalRetailValuation = reportMetrics.inventoryRetailValuation;
+  const totalStockUnits = reportMetrics.totalStockUnits;
+  const lowStockProducts = reportMetrics.lowStockProducts;
 
-  const totalTaxCollected = useMemo(() => {
-    return filteredInvoices.reduce((acc, i) => acc + (i.cgst || 0) + (i.sgst || 0) + (i.igst || 0), 0);
-  }, [filteredInvoices]);
+  // Real COGS & Gross Profit calculated from product purchase prices
+  const estimatedCOGS = reportMetrics.actualCOGS;
+  const grossProfit = reportMetrics.grossProfit;
+  const grossMarginPercentage = Math.round(reportMetrics.grossMarginPct);
 
-  const totalDiscounts = useMemo(() => {
-    return filteredInvoices.reduce((acc, i) => acc + (i.discountTotal || 0), 0);
-  }, [filteredInvoices]);
+  const gstSlabReport = useMemo(
+    () =>
+      reportMetrics.gstSlabReport.map(s => ({
+        rate: parseFloat(s.slab) || 0,
+        taxRate: `${s.slab} GST Slab`,
+        taxable: s.taxableValue,
+        cgst: s.cgst,
+        sgst: s.sgst,
+        igst: 0,
+        totalTax: s.totalTax
+      })),
+    [reportMetrics.gstSlabReport]
+  );
 
-  // Inventory Aggregations
-  const totalCostValuation = useMemo(() => {
-    return products.reduce((acc, p) => acc + p.purchasePrice * p.stock, 0);
-  }, [products]);
-
-  const totalRetailValuation = useMemo(() => {
-    return products.reduce((acc, p) => acc + p.sellingPrice * p.stock, 0);
-  }, [products]);
-
-  const totalStockUnits = useMemo(() => {
-    return products.reduce((acc, p) => acc + p.stock, 0);
-  }, [products]);
-
-  const lowStockProducts = useMemo(() => {
-    return products.filter(p => p.stock <= p.minThreshold);
-  }, [products]);
-
-  // Estimated COGS & Gross Profit
-  const estimatedCOGS = useMemo(() => {
-    // Estimate cost basis of sold goods as ~68% of subtotal based on average catalog margins
-    return totalSubtotal * 0.68;
-  }, [totalSubtotal]);
-
-  const grossProfit = useMemo(() => {
-    return totalSubtotal - estimatedCOGS;
-  }, [totalSubtotal, estimatedCOGS]);
-
-  const grossMarginPercentage = useMemo(() => {
-    if (totalSubtotal <= 0) return 0;
-    return Math.round((grossProfit / totalSubtotal) * 100);
-  }, [grossProfit, totalSubtotal]);
-
-  // GST Breakdown by slab calculated from actual invoice items and their taxRate
-  const gstSlabReport = useMemo(() => {
-    interface SlabBucket {
-      rate: number;
-      taxRate: string;
-      taxable: number;
-      cgst: number;
-      sgst: number;
-      igst: number;
-      totalTax: number;
-    }
-
-    const slabMap = new Map<number, SlabBucket>();
-
-    filteredInvoices.forEach(inv => {
-      const isNonGst = inv.isGSTInvoice === false;
-      const isIgstInvoice =
-        !isNonGst && (inv.igst || 0) > 0 && (inv.cgst || 0) === 0 && (inv.sgst || 0) === 0;
-
-      const parsedLines = (inv.items || []).map(item => {
-        const rate = isNonGst ? 0 : Number(item.taxRate ?? 0);
-        const quantity = Number(item.quantity ?? 1);
-        const unitPrice = Number(item.unitPrice ?? (item as any).price ?? 0);
-        const discount = Number(item.discount ?? (item as any).discountAmount ?? 0);
-
-        const rawTaxable =
-          typeof (item as any).taxableValue === 'number' && Number.isFinite((item as any).taxableValue)
-            ? Number((item as any).taxableValue)
-            : Math.max(0, unitPrice * quantity - discount);
-        const lineTaxable = Number(rawTaxable.toFixed(2));
-
-        let lineCgst = 0;
-        let lineSgst = 0;
-        let lineIgst = 0;
-        let lineTotalTax = 0;
-
-        if (!isNonGst && rate > 0) {
-          if (typeof item.taxAmount === 'number' && Number.isFinite(item.taxAmount)) {
-            lineTotalTax = Number(item.taxAmount.toFixed(2));
-          } else {
-            const rawTax = (lineTaxable * rate) / 100;
-            const halfTax = Number((rawTax / 2).toFixed(2));
-            lineTotalTax = Number((halfTax * 2).toFixed(2));
-          }
-
-          if (isIgstInvoice) {
-            lineIgst = lineTotalTax;
-          } else {
-            lineCgst = Number((lineTotalTax / 2).toFixed(2));
-            lineSgst = Number((lineTotalTax - lineCgst).toFixed(2));
-          }
-        }
-
-        return { rate, lineTaxable, lineCgst, lineSgst, lineIgst, lineTotalTax };
-      });
-
-      // Reconcile any 1-paisa half-tax rounding difference with stored invoice-level GST totals
-      if (!isNonGst && parsedLines.length > 0) {
-        const invCgst = Number((inv.cgst || 0).toFixed(2));
-        const invSgst = Number((inv.sgst || 0).toFixed(2));
-        const invIgst = Number((inv.igst || 0).toFixed(2));
-        const invTotalTax = Number((invCgst + invSgst + invIgst).toFixed(2));
-
-        const sumLineTax = Number(parsedLines.reduce((s, l) => s + l.lineTotalTax, 0).toFixed(2));
-        const taxDiff = Number((invTotalTax - sumLineTax).toFixed(2));
-
-        if (invTotalTax > 0 && Math.abs(taxDiff) > 0 && Math.abs(taxDiff) <= 0.02 * parsedLines.length) {
-          for (let i = parsedLines.length - 1; i >= 0; i--) {
-            if (parsedLines[i].rate > 0) {
-              const sumCgst = Number(parsedLines.reduce((s, l) => s + l.lineCgst, 0).toFixed(2));
-              const sumSgst = Number(parsedLines.reduce((s, l) => s + l.lineSgst, 0).toFixed(2));
-              const sumIgst = Number(parsedLines.reduce((s, l) => s + l.lineIgst, 0).toFixed(2));
-              parsedLines[i].lineCgst = Number((parsedLines[i].lineCgst + (invCgst - sumCgst)).toFixed(2));
-              parsedLines[i].lineSgst = Number((parsedLines[i].lineSgst + (invSgst - sumSgst)).toFixed(2));
-              parsedLines[i].lineIgst = Number((parsedLines[i].lineIgst + (invIgst - sumIgst)).toFixed(2));
-              parsedLines[i].lineTotalTax = Number(
-                (parsedLines[i].lineCgst + parsedLines[i].lineSgst + parsedLines[i].lineIgst).toFixed(2)
-              );
-              break;
-            }
-          }
-        }
-      }
-
-      parsedLines.forEach(({ rate, lineTaxable, lineCgst, lineSgst, lineIgst, lineTotalTax }) => {
-        const existing = slabMap.get(rate) || {
-          rate,
-          taxRate: `${rate}% GST Slab`,
-          taxable: 0,
-          cgst: 0,
-          sgst: 0,
-          igst: 0,
-          totalTax: 0
-        };
-
-        existing.taxable = Number((existing.taxable + lineTaxable).toFixed(2));
-        existing.cgst = Number((existing.cgst + lineCgst).toFixed(2));
-        existing.sgst = Number((existing.sgst + lineSgst).toFixed(2));
-        existing.igst = Number((existing.igst + lineIgst).toFixed(2));
-        existing.totalTax = Number((existing.totalTax + lineTotalTax).toFixed(2));
-
-        slabMap.set(rate, existing);
-      });
-    });
-
-    return Array.from(slabMap.values()).sort((a, b) => a.rate - b.rate);
-  }, [filteredInvoices]);
-
-  // Payment methods chart data
   const paymentMethodData = useMemo(() => {
-    const counts: Record<string, number> = {
-      cash: 0,
-      card: 0,
-      upi: 0,
-      bank_transfer: 0,
-      credit: 0,
-      split: 0
-    };
-    filteredInvoices.forEach(inv => {
-      counts[inv.paymentMethod] = (counts[inv.paymentMethod] || 0) + inv.grandTotal;
-    });
-
     const colors: Record<string, string> = {
       cash: '#10b981',
       upi: '#6366f1',
@@ -330,29 +172,21 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
       credit: '#f43f5e',
       split: '#f59e0b'
     };
-
-    return Object.entries(counts).map(([name, value]) => ({
-      name: name.replace('_', ' ').toUpperCase(),
-      value: Math.round(value),
-      color: colors[name] || '#94a3b8'
+    return reportMetrics.paymentChannelData.map(ch => ({
+      name: ch.label,
+      value: Math.round(ch.amount),
+      color: colors[ch.method] || '#94a3b8'
     }));
-  }, [filteredInvoices]);
+  }, [reportMetrics.paymentChannelData]);
 
-  // Category Distribution data
   const categoryDistribution = useMemo(() => {
-    const catMap: Record<string, number> = {};
-    products.forEach(p => {
-      catMap[p.category] = (catMap[p.category] || 0) + p.purchasePrice * p.stock;
-    });
-
     const colors = ['#10b981', '#3b82f6', '#14b8a6', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'];
-
-    return Object.entries(catMap).map(([name, value], idx) => ({
-      name,
-      value: Math.round(value),
+    return reportMetrics.categoryDistribution.map((c, idx) => ({
+      name: c.category,
+      value: Math.round(c.costValuation),
       color: colors[idx % colors.length]
     }));
-  }, [products]);
+  }, [reportMetrics.categoryDistribution]);
 
   // Filtered products for Inventory tab
   const filteredProducts = useMemo(() => {
@@ -417,7 +251,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
   };
 
   const handleQuickExportExecutivePDF = () => {
-    exportExecutiveAuditPDF(invoices, products, activeStore);
+    exportExecutiveAuditPDF(filteredInvoices, products, activeStore);
     addAuditLog('Executive Business Audit Exported (PDF)', `Downloaded combined financial & inventory audit for ${activeStore.name}`);
     addNotification({
       title: 'Executive Audit Generated',
@@ -431,12 +265,25 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
   // Custom Studio Export Handler
   const handleExecuteModalExport = () => {
     setIsExporting(true);
+    const modalPeriodKey =
+      exportModalPeriod === 'Today'
+        ? 'today'
+        : exportModalPeriod === 'Last 7 Days'
+        ? '7days'
+        : exportModalPeriod === 'Current Month'
+        ? 'this_month'
+        : 'all';
+    const exportInvoices = filterInvoicesByPeriod(
+      getValidInvoices(invoices, activeStore?.id),
+      modalPeriodKey
+    );
+
     setTimeout(() => {
       if (exportModalScope === 'financial' || exportModalScope === 'gst') {
         if (exportModalFormat === 'pdf') {
-          exportFinancialPDF(invoices, activeStore, exportModalPeriod);
+          exportFinancialPDF(exportInvoices, activeStore, exportModalPeriod);
         } else {
-          exportFinancialCSV(invoices, activeStore, exportModalPeriod);
+          exportFinancialCSV(exportInvoices, activeStore, exportModalPeriod);
         }
         addAuditLog(
           `Custom Financial Export (${exportModalFormat.toUpperCase()})`,
@@ -455,9 +302,9 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
         );
       } else if (exportModalScope === 'executive') {
         if (exportModalFormat === 'pdf') {
-          exportExecutiveAuditPDF(invoices, products, activeStore);
+          exportExecutiveAuditPDF(exportInvoices, products, activeStore);
         } else {
-          exportFinancialCSV(invoices, activeStore, 'Executive Snapshot');
+          exportFinancialCSV(exportInvoices, activeStore, 'Executive Snapshot');
         }
         addAuditLog(
           `Executive Business Audit Export (${exportModalFormat.toUpperCase()})`,
@@ -750,23 +597,33 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 </button>
               </div>
 
-              <ScrollChartReveal
-                className="h-60 w-full"
-                triggerKey={`sales-payment-${selectedPeriod}`}
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={paymentMethodData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.4} />
-                    <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} />
-                    <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} tickFormatter={v => `₹${v/1000}k`} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#121826', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                      formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Billed Volume']}
-                    />
-                    <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} isAnimationActive={false} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ScrollChartReveal>
+              {filteredInvoices.length === 0 ? (
+                <div className="h-60 w-full rounded-xl bg-[#0A0E1A] border border-slate-800/80 flex flex-col items-center justify-center p-5 text-center space-y-2.5">
+                  <Wallet className="w-7 h-7 text-slate-600" />
+                  <div className="text-xs font-bold text-slate-200">No payment channel volume yet</div>
+                  <p className="text-[11px] text-slate-400 max-w-xs">
+                    UPI, Card, Cash, and Split totals appear automatically once counter bills are settled.
+                  </p>
+                </div>
+              ) : (
+                <ScrollChartReveal
+                  className="h-60 w-full"
+                  triggerKey={`sales-payment-${selectedPeriod}`}
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={paymentMethodData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.4} />
+                      <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} />
+                      <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} tickFormatter={v => `₹${v >= 1000 ? Math.round(v / 1000) + 'k' : v}`} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#121826', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
+                        formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Billed Volume']}
+                      />
+                      <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} isAnimationActive={false} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ScrollChartReveal>
+              )}
             </div>
 
             {/* Inventory Category Value Share */}
@@ -789,33 +646,43 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 </button>
               </div>
 
-              <ScrollChartReveal
-                className="h-48 w-full flex items-center justify-center"
-                triggerKey={`sales-category-${selectedPeriod}`}
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryDistribution}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={45}
-                      outerRadius={75}
-                      paddingAngle={4}
-                      dataKey="value"
-                      isAnimationActive={false}
-                    >
-                      {categoryDistribution.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#121826', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                      formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Stock Valuation']}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </ScrollChartReveal>
+              {categoryDistribution.length === 0 ? (
+                <div className="h-48 w-full rounded-xl bg-[#0A0E1A] border border-slate-800/80 flex flex-col items-center justify-center p-5 text-center space-y-2">
+                  <Layers className="w-7 h-7 text-slate-600" />
+                  <div className="text-xs font-bold text-slate-200">No inventory SKUs added yet</div>
+                  <p className="text-[11px] text-slate-400 max-w-xs">
+                    Add products to your inventory catalog to analyze capital allocation by category.
+                  </p>
+                </div>
+              ) : (
+                <ScrollChartReveal
+                  className="h-48 w-full flex items-center justify-center"
+                  triggerKey={`sales-category-${selectedPeriod}`}
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={categoryDistribution}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={45}
+                        outerRadius={75}
+                        paddingAngle={4}
+                        dataKey="value"
+                        isAnimationActive={false}
+                      >
+                        {categoryDistribution.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#121826', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
+                        formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Stock Valuation']}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </ScrollChartReveal>
+              )}
 
               <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-slate-800 tabular-nums">
                 {categoryDistribution.slice(0, 4).map((cat, i) => (
@@ -1124,15 +991,15 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           {/* P&L Financial Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
             <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-2">
-              <span className="text-xs font-bold uppercase text-slate-400">1. Gross Revenue</span>
-              <div className="text-2xl font-black text-white">₹{totalSubtotal.toLocaleString('en-IN')}</div>
-              <p className="text-[11px] text-slate-400">Total net billed sales before GST additions</p>
+              <span className="text-xs font-bold uppercase text-slate-400">1. Net Taxable Revenue</span>
+              <div className="text-2xl font-black text-white">₹{Math.round(netTaxableSales).toLocaleString('en-IN')}</div>
+              <p className="text-[11px] text-slate-400">Net billed sales after discounts, excluding GST</p>
             </div>
 
             <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-2">
               <span className="text-xs font-bold uppercase text-slate-400">2. Cost of Goods Sold (COGS)</span>
               <div className="text-2xl font-black text-rose-400">₹{Math.round(estimatedCOGS).toLocaleString('en-IN')}</div>
-              <p className="text-[11px] text-slate-400">Wholesale cost basis for inventory sold</p>
+              <p className="text-[11px] text-slate-400">Exact purchase cost basis of sold SKUs</p>
             </div>
 
             <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-2">
@@ -1153,11 +1020,11 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
             </h4>
             <div className="divide-y divide-slate-800/80 text-xs tabular-nums">
               <div className="py-3 flex items-center justify-between text-slate-300">
-                <span className="font-semibold text-white">Gross Billed Merchandise Sales</span>
+                <span className="font-semibold text-white">Gross Billed Merchandise Sales (Incl. GST)</span>
                 <span className="font-mono font-bold text-white">₹{totalSalesRevenue.toLocaleString('en-IN')}</span>
               </div>
               <div className="py-3 flex items-center justify-between text-slate-400">
-                <span>Less: Promotional Discounts & Offers</span>
+                <span>Promotional Discounts & Offers Applied</span>
                 <span className="font-mono text-rose-400">- ₹{totalDiscounts.toLocaleString('en-IN')}</span>
               </div>
               <div className="py-3 flex items-center justify-between text-slate-400">
@@ -1165,15 +1032,15 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 <span className="font-mono text-slate-400">- ₹{totalTaxCollected.toLocaleString('en-IN')}</span>
               </div>
               <div className="py-3 flex items-center justify-between text-slate-300 font-semibold bg-[#0A0E1A]/40 px-2 rounded-lg">
-                <span className="text-slate-200">Net Operational Revenue</span>
-                <span className="font-mono text-white">₹{totalSubtotal.toLocaleString('en-IN')}</span>
+                <span className="text-slate-200">Net Operational Revenue (Subtotal ₹{totalSubtotal.toLocaleString('en-IN')} - Discounts)</span>
+                <span className="font-mono text-white">₹{Math.round(netTaxableSales).toLocaleString('en-IN')}</span>
               </div>
               <div className="py-3 flex items-center justify-between text-slate-400">
                 <span>Less: Cost of Wholesale Goods (COGS)</span>
                 <span className="font-mono text-rose-400">- ₹{Math.round(estimatedCOGS).toLocaleString('en-IN')}</span>
               </div>
               <div className="py-3.5 flex items-center justify-between text-sm font-black bg-emerald-950/30 border border-emerald-500/20 px-3 rounded-xl">
-                <span className="text-emerald-300">Net Estimated Gross Margin</span>
+                <span className="text-emerald-300">Net Gross Profit</span>
                 <span className="font-mono text-emerald-400">₹{Math.round(grossProfit).toLocaleString('en-IN')}</span>
               </div>
             </div>
@@ -1449,7 +1316,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     className="w-full px-3 py-2 rounded-lg bg-[#0A0E1A] border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500"
                   >
                     <option value="All Time">All Time Records</option>
-                    <option value="Current Month">Current Month (August 2026)</option>
+                    <option value="Current Month">Current Month ({new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })})</option>
                     <option value="Last 7 Days">Last 7 Days</option>
                     <option value="Today">Today Only</option>
                   </select>

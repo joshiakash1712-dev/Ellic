@@ -1,4 +1,4 @@
-import React, { useState, useRef, Suspense, lazy } from 'react';
+import React, { Component, useState, Suspense, lazy } from 'react';
 import { EllixLandingPage } from './components/landing/EllixLandingPage';
 import { LEGAL_PAGE_ROUTES, getLegalSlugFromLocation } from './config/legal.config';
 import { ThemeProvider } from './context/ThemeContext';
@@ -33,56 +33,149 @@ import {
   JourneyMapSkeleton
 } from './components/common/skeletons';
 
+const CHUNK_RELOAD_GUARD_KEY = 'ellic_chunk_reload_ts';
+
+function isChunkLoadError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('Loading chunk') ||
+    msg.includes('Outdated Optimize Dep')
+  );
+}
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  loader: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return lazy(async () => {
+    try {
+      return await loader();
+    } catch (firstErr) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      try {
+        return await loader();
+      } catch (secondErr) {
+        if (typeof window !== 'undefined' && isChunkLoadError(secondErr)) {
+          try {
+            const lastReload = Number(window.sessionStorage.getItem(CHUNK_RELOAD_GUARD_KEY) || '0');
+            if (Date.now() - lastReload > 15000) {
+              window.sessionStorage.setItem(CHUNK_RELOAD_GUARD_KEY, String(Date.now()));
+              window.location.reload();
+              return new Promise<{ default: T }>(() => {});
+            }
+          } catch {
+            // ignore storage/reload restrictions
+          }
+        }
+        throw secondErr;
+      }
+    }
+  });
+}
+
+interface RouteErrorBoundaryProps {
+  onRetry: () => void;
+  children: React.ReactNode;
+}
+
+interface RouteErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBoundaryState> {
+  declare readonly props: Readonly<RouteErrorBoundaryProps>;
+  state: RouteErrorBoundaryState = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error): RouteErrorBoundaryState {
+    return { hasError: true, message: error?.message || 'Unable to load this section.' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-6 sm:p-8 rounded-2xl bg-[#0E1726] border border-slate-800 text-center space-y-3 max-w-lg mx-auto my-8">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-5 h-5" />
+          </div>
+          <h2 className="text-base font-bold text-white">Unable to load view</h2>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            {this.state.message}
+          </p>
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={this.props.onRetry}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              Retry View
+            </button>
+            <button
+              type="button"
+              onClick={() => typeof window !== 'undefined' && window.location.reload()}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 // Lazy-loaded application views & heavy widgets to keep initial website bundle fast
-const RetailerDashboard = lazy(() =>
+const RetailerDashboard = lazyWithRetry(() =>
   import('./components/retailer/RetailerDashboard').then((m) => ({ default: m.RetailerDashboard }))
 );
-const BillingPOS = lazy(() =>
+const BillingPOS = lazyWithRetry(() =>
   import('./components/retailer/BillingPOS').then((m) => ({ default: m.BillingPOS }))
 );
-const InventoryManager = lazy(() =>
+const InventoryManager = lazyWithRetry(() =>
   import('./components/retailer/InventoryManager').then((m) => ({ default: m.InventoryManager }))
 );
-const CustomerCRM = lazy(() =>
+const CustomerCRM = lazyWithRetry(() =>
   import('./components/retailer/CustomerCRM').then((m) => ({ default: m.CustomerCRM }))
 );
-const ReportsAnalytics = lazy(() =>
+const ReportsAnalytics = lazyWithRetry(() =>
   import('./components/retailer/ReportsAnalytics').then((m) => ({ default: m.ReportsAnalytics }))
 );
-const EmployeeRoles = lazy(() =>
+const EmployeeRoles = lazyWithRetry(() =>
   import('./components/retailer/EmployeeRoles').then((m) => ({ default: m.EmployeeRoles }))
 );
-const InvoiceTemplates = lazy(() =>
+const InvoiceTemplates = lazyWithRetry(() =>
   import('./components/retailer/InvoiceTemplates').then((m) => ({ default: m.InvoiceTemplates }))
 );
-const CrewSales = lazy(() =>
+const CrewSales = lazyWithRetry(() =>
   import('./components/retailer/CrewSales').then((m) => ({ default: m.CrewSales }))
 );
-const SupplierManager = lazy(() =>
+const SupplierManager = lazyWithRetry(() =>
   import('./components/retailer/SupplierManager').then((m) => ({ default: m.SupplierManager }))
 );
-const SubscriptionPaywall = lazy(() =>
+const SubscriptionPaywall = lazyWithRetry(() =>
   import('./components/subscription/SubscriptionPaywall').then((m) => ({ default: m.SubscriptionPaywall }))
 );
-const WholesalerPortal = lazy(() =>
+const WholesalerPortal = lazyWithRetry(() =>
   import('./components/wholesaler/WholesalerPortal').then((m) => ({ default: m.WholesalerPortal }))
 );
-const CustomerPortal = lazy(() =>
+const CustomerPortal = lazyWithRetry(() =>
   import('./components/customer/CustomerPortal').then((m) => ({ default: m.CustomerPortal }))
 );
-const AdminPanel = lazy(() =>
+const AdminPanel = lazyWithRetry(() =>
   import('./components/admin/AdminPanel').then((m) => ({ default: m.AdminPanel }))
 );
-const DemoWalkthroughGuide = lazy(() =>
+const DemoWalkthroughGuide = lazyWithRetry(() =>
   import('./components/demo/DemoWalkthroughGuide').then((m) => ({ default: m.DemoWalkthroughGuide }))
 );
-const CustomerJourneyMap = lazy(() =>
+const CustomerJourneyMap = lazyWithRetry(() =>
   import('./components/research/CustomerJourneyMap').then((m) => ({ default: m.CustomerJourneyMap }))
 );
-const AccountSyncHubModal = lazy(() =>
+const AccountSyncHubModal = lazyWithRetry(() =>
   import('./components/auth/AccountSyncHubModal').then((m) => ({ default: m.AccountSyncHubModal }))
 );
-const SupportChatbot = lazy(() =>
+const SupportChatbot = lazyWithRetry(() =>
   import('./components/common/SupportChatbot').then((m) => ({ default: m.SupportChatbot }))
 );
 
@@ -485,6 +578,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
   const [dismissEmailBanner, setDismissEmailBanner] = useState(false);
   const [dismissTotpBanner, setDismissTotpBanner] = useState(false);
   const [resendStatus, setResendStatus] = useState<string | null>(null);
+  const [viewRetryNonce, setViewRetryNonce] = useState(0);
 
   const viewKey = `${activeModule}-${activeView}`;
 
@@ -516,21 +610,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
       document.documentElement.classList.remove('app-fixed-shell');
       document.body.classList.remove('app-fixed-shell');
     };
-  }, []);
-
-  // Ref and state for main-workstage scroll progress tracking
-  const workstageRef = useRef<HTMLElement | null>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-
-  const handleWorkstageScroll = React.useCallback((e: React.UIEvent<HTMLElement>) => {
-    const el = e.currentTarget;
-    const totalScroll = el.scrollHeight - el.clientHeight;
-    if (totalScroll > 0) {
-      const progress = (el.scrollTop / totalScroll) * 100;
-      setScrollProgress(Math.min(100, Math.max(0, progress)));
-    } else {
-      setScrollProgress(0);
-    }
   }, []);
 
   return (
@@ -565,21 +644,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
             onNavigateToWebsite={onNavigateToWebsite}
             onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
           />
-
-          {/* Subtle Horizontal Scroll-Progress Indicator Bar */}
-          <div
-            className="h-[2px] w-full bg-slate-800/40 overflow-hidden relative z-40 pointer-events-none"
-            role="progressbar"
-            aria-valuenow={Math.round(scrollProgress)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Page scroll progress"
-          >
-            <div
-              className="h-full bg-gradient-to-r from-blue-600 via-sky-400 to-cyan-300 transition-all duration-100 ease-out shadow-[0_0_8px_rgba(56,189,248,0.6)]"
-              style={{ width: `${scrollProgress}%` }}
-            />
-          </div>
         </div>
 
         {/* Unverified Email Security Banner */}
@@ -651,8 +715,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
         {/* 3. Main Content Scroll Container: flex: 1, min-height: 0, overflow-y: auto, overflow-x: hidden */}
         <motion.main
           id="main-workstage"
-          ref={workstageRef}
-          onScroll={handleWorkstageScroll}
           tabIndex={-1}
           role="main"
           aria-label="Main Workstage"
@@ -680,11 +742,16 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
                 exit="exit"
                 className="w-full min-w-0 overflow-x-hidden"
               >
-                <Suspense
-                  fallback={getSectionSuspenseFallback()}
+                <RouteErrorBoundary
+                  key={`${viewKey}-${viewRetryNonce}`}
+                  onRetry={() => setViewRetryNonce((n) => n + 1)}
                 >
-                  {renderActiveView()}
-                </Suspense>
+                  <Suspense
+                    fallback={getSectionSuspenseFallback()}
+                  >
+                    {renderActiveView()}
+                  </Suspense>
+                </RouteErrorBoundary>
               </motion.div>
             </AnimatePresence>
           </div>

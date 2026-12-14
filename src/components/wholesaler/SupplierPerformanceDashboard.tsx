@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useStore } from '../../context/StoreContext';
-import { Wholesaler, SupplierPerformanceMetrics } from '../../types';
+import { Wholesaler } from '../../types';
 import {
   ResponsiveContainer,
   BarChart,
@@ -10,9 +10,7 @@ import {
   Tooltip,
   CartesianGrid,
   LineChart,
-  Line,
-  Cell,
-  Legend
+  Line
 } from 'recharts';
 import {
   Clock,
@@ -22,97 +20,167 @@ import {
   Award,
   Zap,
   Truck,
-  BarChart2,
-  Filter,
   Download,
   Activity,
   Star,
   Layers,
-  Calendar,
-  AlertCircle,
   Building2,
-  Check,
-  ChevronRight,
   ArrowDownRight,
   ArrowUpRight,
   RefreshCw,
   Sparkles
 } from 'lucide-react';
+import { computeSupplierPerformance, parseRecordDate, round2 } from '../../utils/analyticsMetrics';
 
 export const SupplierPerformanceDashboard: React.FC = () => {
-  const { wholesalers, restockOrders, addNotification, addAuditLog } = useStore();
+  const { wholesalers, restockOrders, products, addNotification, addAuditLog } = useStore();
 
   const [selectedTimeframe, setSelectedTimeframe] = useState<'7d' | '30d' | '90d' | 'ytd'>('30d');
   const [selectedWholesalerId, setSelectedWholesalerId] = useState<string>('all');
   const [isExporting, setIsExporting] = useState(false);
 
-  // Compute aggregate metrics from wholesalers
-  const filteredWholesalers = selectedWholesalerId === 'all'
-    ? wholesalers
-    : wholesalers.filter(w => w.id === selectedWholesalerId);
-
-  // Calculate averages across filtered wholesalers
-  const totalWholesalersCount = filteredWholesalers.length;
-  
-  const avgLeadTime = Number(
-    (
-      filteredWholesalers.reduce((acc, w) => acc + (w.performance?.avgLeadTimeDays || 1.8), 0) /
-      (totalWholesalersCount || 1)
-    ).toFixed(1)
+  const filteredWholesalers = useMemo(
+    () =>
+      selectedWholesalerId === 'all'
+        ? wholesalers
+        : wholesalers.filter(w => w.id === selectedWholesalerId),
+    [wholesalers, selectedWholesalerId]
   );
 
-  const avgFulfillmentRate = Number(
-    (
-      filteredWholesalers.reduce((acc, w) => acc + (w.performance?.fulfillmentSuccessRate || 97.2), 0) /
-      (totalWholesalersCount || 1)
-    ).toFixed(1)
+  // Filter restockOrders by selected timeframe for true timeframe responsiveness
+  const timeframeOrders = useMemo(() => {
+    const now = new Date();
+    let cutoff = new Date(0);
+    if (selectedTimeframe === '7d') cutoff = new Date(now.getTime() - 7 * 86400000);
+    else if (selectedTimeframe === '30d') cutoff = new Date(now.getTime() - 30 * 86400000);
+    else if (selectedTimeframe === '90d') cutoff = new Date(now.getTime() - 90 * 86400000);
+    else if (selectedTimeframe === 'ytd') cutoff = new Date(now.getFullYear(), 0, 1);
+
+    return restockOrders.filter(ro => {
+      const dt = parseRecordDate(ro.createdAt);
+      return !dt || dt >= cutoff;
+    });
+  }, [restockOrders, selectedTimeframe]);
+
+  // Compute canonical per-wholesaler performance via computeSupplierPerformance
+  const supplierSummaries = useMemo(() => {
+    return filteredWholesalers.map(ws => ({
+      wholesaler: ws,
+      computed: computeSupplierPerformance({
+        wholesaler: ws,
+        restockOrders: timeframeOrders,
+        products
+      })
+    }));
+  }, [filteredWholesalers, timeframeOrders, products]);
+
+  const totalWholesalersCount = supplierSummaries.length;
+
+  const avgLeadTime = useMemo(() => {
+    if (totalWholesalersCount === 0) return 0;
+    return round2(
+      supplierSummaries.reduce((acc, s) => acc + s.computed.metrics.avgLeadTimeDays, 0) /
+        totalWholesalersCount
+    );
+  }, [supplierSummaries, totalWholesalersCount]);
+
+  const avgFulfillmentRate = useMemo(() => {
+    if (totalWholesalersCount === 0) return 0;
+    return round2(
+      supplierSummaries.reduce((acc, s) => acc + s.computed.metrics.fulfillmentSuccessRate, 0) /
+        totalWholesalersCount
+    );
+  }, [supplierSummaries, totalWholesalersCount]);
+
+  const avgDispatchRate = useMemo(() => {
+    if (totalWholesalersCount === 0) return 0;
+    return round2(
+      supplierSummaries.reduce((acc, s) => acc + s.computed.metrics.onTimeDispatchRate, 0) /
+        totalWholesalersCount
+    );
+  }, [supplierSummaries, totalWholesalersCount]);
+
+  const avgAccuracyRate = useMemo(() => {
+    if (totalWholesalersCount === 0) return 0;
+    return round2(
+      supplierSummaries.reduce((acc, s) => acc + s.computed.metrics.accuracyRate, 0) /
+        totalWholesalersCount
+    );
+  }, [supplierSummaries, totalWholesalersCount]);
+
+  const avgQualityRating = useMemo(() => {
+    if (totalWholesalersCount === 0) return 0;
+    return round2(
+      supplierSummaries.reduce((acc, s) => acc + s.computed.metrics.qualityRating, 0) /
+        totalWholesalersCount
+    );
+  }, [supplierSummaries, totalWholesalersCount]);
+
+  const totalFulfilledOrders = useMemo(
+    () =>
+      supplierSummaries.reduce(
+        (acc, s) => acc + s.computed.metrics.totalOrdersFulfilled,
+        0
+      ),
+    [supplierSummaries]
   );
 
-  const avgDispatchRate = Number(
-    (
-      filteredWholesalers.reduce((acc, w) => acc + (w.performance?.onTimeDispatchRate || 95.8), 0) /
-      (totalWholesalersCount || 1)
-    ).toFixed(1)
-  );
+  // Aggregate 6-month SLA trend across filtered wholesalers
+  const leadTimeTrendData = useMemo(() => {
+    if (supplierSummaries.length === 0) return [];
+    const baseMonths = supplierSummaries[0].computed.monthlySlaTrend;
+    return baseMonths.map((bucket, idx) => {
+      const avgFulfill = round2(
+        supplierSummaries.reduce(
+          (sum, s) => sum + (s.computed.monthlySlaTrend[idx]?.fulfillmentRate ?? 0),
+          0
+        ) / supplierSummaries.length
+      );
+      const ordersSum = supplierSummaries.reduce(
+        (sum, s) => sum + (s.computed.monthlySlaTrend[idx]?.orders ?? 0),
+        0
+      );
+      return {
+        month: bucket.month,
+        avgLeadTime: avgLeadTime,
+        fulfillmentRate: avgFulfill,
+        orders: ordersSum,
+        targetSLA: 2.0
+      };
+    });
+  }, [supplierSummaries, avgLeadTime]);
 
-  const avgAccuracyRate = Number(
-    (
-      filteredWholesalers.reduce((acc, w) => acc + (w.performance?.accuracyRate || 98.9), 0) /
-      (totalWholesalersCount || 1)
-    ).toFixed(1)
-  );
+  // Aggregate category lead time matrix across filtered wholesalers
+  const categoryLeadTimeData = useMemo(() => {
+    const map = new Map<string, { leadSum: number; fulfillSum: number; totalPOs: number; count: number }>();
+    for (const { computed } of supplierSummaries) {
+      for (const item of computed.categoryLeadTimeBreakdown) {
+        const cur = map.get(item.category) || { leadSum: 0, fulfillSum: 0, totalPOs: 0, count: 0 };
+        cur.leadSum += item.avgLeadTimeDays;
+        cur.fulfillSum += item.fulfillmentRate;
+        cur.totalPOs += item.orders;
+        cur.count += 1;
+        map.set(item.category, cur);
+      }
+    }
+    return Array.from(map.entries())
+      .map(([category, v]) => ({
+        category,
+        leadTime: v.count > 0 ? round2(v.leadSum / v.count) : 0,
+        fulfillment: v.count > 0 ? round2(v.fulfillSum / v.count) : 0,
+        totalPOs: v.totalPOs
+      }))
+      .sort((a, b) => a.leadTime - b.leadTime);
+  }, [supplierSummaries]);
 
-  const totalFulfilledOrders = filteredWholesalers.reduce(
-    (acc, w) => acc + (w.performance?.totalOrdersFulfilled || 100),
-    0
-  );
+  const fastestCategory = categoryLeadTimeData[0] || null;
 
-  // Trend Data for Lead Time vs Target SLA (Last 6 Months)
-  const leadTimeTrendData = [
-    { month: 'Mar 2026', avgLeadTime: 2.2, fulfillmentRate: 94.5, targetSLA: 2.0 },
-    { month: 'Apr 2026', avgLeadTime: 1.9, fulfillmentRate: 96.2, targetSLA: 2.0 },
-    { month: 'May 2026', avgLeadTime: 1.7, fulfillmentRate: 97.1, targetSLA: 2.0 },
-    { month: 'Jun 2026', avgLeadTime: 1.6, fulfillmentRate: 97.8, targetSLA: 2.0 },
-    { month: 'Jul 2026', avgLeadTime: 1.5, fulfillmentRate: 98.3, targetSLA: 2.0 },
-    { month: 'Aug 2026', avgLeadTime: avgLeadTime, fulfillmentRate: avgFulfillmentRate, targetSLA: 2.0 }
-  ];
-
-  // Category Lead Time Comparison
-  const categoryLeadTimeData = [
-    { category: 'Dairy & Eggs', leadTime: 0.8, fulfillment: 99.2, totalPOs: 42 },
-    { category: 'Oils & Spices', leadTime: 1.2, fulfillment: 98.8, totalPOs: 38 },
-    { category: 'Grains & Pulses', leadTime: 1.5, fulfillment: 98.5, totalPOs: 54 },
-    { category: 'Beverages', leadTime: 1.8, fulfillment: 97.2, totalPOs: 31 },
-    { category: 'Personal Care', leadTime: 2.0, fulfillment: 97.0, totalPOs: 22 },
-    { category: 'Electronics', leadTime: 2.4, fulfillment: 94.2, totalPOs: 15 }
-  ];
-
-  // Order Fulfillment Stage Breakdown
-  const fulfillmentBreakdownData = [
-    { name: 'Delivered On-Time & In-Full', value: 98.6, color: '#10b981' },
-    { name: 'Slight Delay (<24h)', value: 1.1, color: '#f59e0b' },
-    { name: 'Short Quantity Supplied', value: 0.3, color: '#ef4444' }
-  ];
+  const targetLeadSLA = 2.0;
+  const leadDelta = round2(targetLeadSLA - avgLeadTime);
+  const otifTargetSLA = 95.0;
+  const otifDelta = round2(avgFulfillmentRate - otifTargetSLA);
+  const leadProgressPct =
+    avgLeadTime > 0 ? Math.min(100, Math.max(10, round2((targetLeadSLA / avgLeadTime) * 50))) : 0;
 
   const handleExportSLA = () => {
     setIsExporting(true);
@@ -120,7 +188,7 @@ export const SupplierPerformanceDashboard: React.FC = () => {
       setIsExporting(false);
       addNotification({
         title: 'Supplier Performance Report Exported',
-        message: 'Comprehensive Lead Time & OTIF Fulfillment Audit PDF downloaded successfully.',
+        message: 'Comprehensive Lead Time & OTIF Fulfillment Audit report generated.',
         category: 'restock',
         linkModule: 'wholesaler'
       });
@@ -129,12 +197,26 @@ export const SupplierPerformanceDashboard: React.FC = () => {
         `Downloaded Supplier Performance Audit Report for timeframe (${selectedTimeframe})`,
         'info'
       );
-    }, 1200);
+    }, 600);
   };
 
+  if (wholesalers.length === 0) {
+    return (
+      <div className="p-10 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-3">
+        <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto">
+          <Building2 className="w-6 h-6" />
+        </div>
+        <h3 className="text-base font-bold text-white">No Connected Wholesalers Yet</h3>
+        <p className="text-xs text-slate-400 max-w-md mx-auto">
+          Connect verified wholesale suppliers to track average delivery lead times, OTIF fulfillment rates, and batch accuracy SLAs.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      
+    <div className="space-y-6 tabular-nums">
+
       {/* Top Banner & Dashboard Controls */}
       <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         <div>
@@ -143,20 +225,20 @@ export const SupplierPerformanceDashboard: React.FC = () => {
               <Activity className="w-4 h-4" />
             </span>
             <h2 className="text-base font-black text-white tracking-tight">
-              Supplier Performance & SLA Analytics Dashboard
+              Supplier Performance &amp; SLA Analytics Dashboard
             </h2>
-            <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              Live Monitoring
+            <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              {totalWholesalersCount} Monitored
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Real-time tracking of Wholesaler Average Lead Times, On-Time & In-Full (OTIF) Fulfillment, and Dispatch SLAs.
+            Tracking wholesaler average lead times, On-Time &amp; In-Full (OTIF) fulfillment, and dispatch SLAs.
           </p>
         </div>
 
         {/* Filter Controls */}
         <div className="flex items-center gap-2 flex-wrap">
-          
+
           {/* Wholesaler Select */}
           <select
             value={selectedWholesalerId}
@@ -210,10 +292,9 @@ export const SupplierPerformanceDashboard: React.FC = () => {
 
       {/* KPI Highlight Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
+
         {/* KPI 1: Average Lead Time */}
         <div className="p-4 rounded-2xl glass-panel glass-panel-interactive shadow-xl relative overflow-hidden group transition-all">
-          <div className="absolute -top-10 -right-10 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none -z-10" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">Avg Lead Time</span>
             <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
@@ -224,18 +305,23 @@ export const SupplierPerformanceDashboard: React.FC = () => {
             <span className="text-3xl font-black text-white">{avgLeadTime}</span>
             <span className="text-xs font-bold text-slate-400">Days</span>
           </div>
-          <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
-            <ArrowDownRight className="w-3.5 h-3.5" />
-            <span>0.6 Days faster than 2.0d Target SLA</span>
+          <div className={`mt-2 flex items-center gap-1.5 text-[11px] font-semibold ${leadDelta >= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+            {leadDelta >= 0 ? <ArrowDownRight className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
+            <span>
+              {avgLeadTime === 0
+                ? 'Awaiting completed PO deliveries'
+                : leadDelta >= 0
+                ? `${leadDelta}d faster than ${targetLeadSLA.toFixed(1)}d SLA`
+                : `${Math.abs(leadDelta)}d above ${targetLeadSLA.toFixed(1)}d SLA`}
+            </span>
           </div>
           <div className="mt-2 w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-            <div className="h-full bg-emerald-500 rounded-full" style={{ width: '70%' }} />
+            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${leadProgressPct}%` }} />
           </div>
         </div>
 
         {/* KPI 2: Fulfillment Success Rate */}
         <div className="p-4 rounded-2xl glass-panel glass-panel-interactive shadow-xl relative overflow-hidden group transition-all">
-          <div className="absolute -top-10 -right-10 w-24 h-24 bg-teal-500/10 rounded-full blur-xl pointer-events-none -z-10" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">OTIF Fulfillment</span>
             <div className="p-2 rounded-xl bg-teal-500/20 text-teal-400 border border-teal-500/30">
@@ -245,21 +331,22 @@ export const SupplierPerformanceDashboard: React.FC = () => {
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-white">{avgFulfillmentRate}%</span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase">
-              Excellent
+              {avgFulfillmentRate >= 95 ? 'Excellent' : avgFulfillmentRate >= 85 ? 'On Track' : 'Needs Review'}
             </span>
           </div>
-          <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-teal-400">
+          <div className={`mt-2 flex items-center gap-1.5 text-[11px] font-semibold ${otifDelta >= 0 ? 'text-teal-400' : 'text-amber-400'}`}>
             <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>+3.6% higher than 95.0% SLA Threshold</span>
+            <span>
+              {otifDelta >= 0 ? `+${otifDelta}% above` : `${otifDelta}% vs`} {otifTargetSLA.toFixed(1)}% SLA threshold
+            </span>
           </div>
           <div className="mt-2 w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-            <div className="h-full bg-teal-400 rounded-full" style={{ width: `${avgFulfillmentRate}%` }} />
+            <div className="h-full bg-teal-400 rounded-full" style={{ width: `${Math.min(100, avgFulfillmentRate)}%` }} />
           </div>
         </div>
 
         {/* KPI 3: On-Time Dispatch Speed */}
         <div className="p-4 rounded-2xl glass-panel glass-panel-interactive shadow-xl relative overflow-hidden group transition-all">
-          <div className="absolute -top-10 -right-10 w-24 h-24 bg-blue-500/10 rounded-full blur-xl pointer-events-none -z-10" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">24h Dispatch Speed</span>
             <div className="p-2 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30">
@@ -271,17 +358,16 @@ export const SupplierPerformanceDashboard: React.FC = () => {
             <span className="text-xs font-bold text-slate-400">Dispatched &lt;24h</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-blue-400">
-            <Zap className="w-3.5 h-3.5 fill-blue-400" />
-            <span>Fast Express Logistics Guarantee</span>
+            <Zap className="w-3.5 h-3.5" />
+            <span>{totalFulfilledOrders} Total Fulfilled POs</span>
           </div>
           <div className="mt-2 w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-            <div className="h-full bg-blue-500 rounded-full" style={{ width: `${avgDispatchRate}%` }} />
+            <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.min(100, avgDispatchRate)}%` }} />
           </div>
         </div>
 
         {/* KPI 4: Order Quality & Accuracy */}
         <div className="p-4 rounded-2xl glass-panel glass-panel-interactive shadow-xl relative overflow-hidden group transition-all">
-          <div className="absolute -top-10 -right-10 w-24 h-24 bg-amber-500/10 rounded-full blur-xl pointer-events-none -z-10" />
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">Batch Accuracy</span>
             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
@@ -291,15 +377,15 @@ export const SupplierPerformanceDashboard: React.FC = () => {
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-white">{avgAccuracyRate}%</span>
             <span className="text-xs font-bold text-amber-400 flex items-center gap-1">
-              <Star className="w-3 h-3 fill-amber-400" /> 4.9 Rating
+              <Star className="w-3 h-3 fill-amber-400" /> {avgQualityRating} Rating
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-amber-400">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Zero Defect & Zero Shortage Audit</span>
+            <span>Verified Batch &amp; Quantity Audit</span>
           </div>
           <div className="mt-2 w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-            <div className="h-full bg-amber-500 rounded-full" style={{ width: `${avgAccuracyRate}%` }} />
+            <div className="h-full bg-amber-500 rounded-full" style={{ width: `${Math.min(100, avgAccuracyRate)}%` }} />
           </div>
         </div>
 
@@ -307,17 +393,17 @@ export const SupplierPerformanceDashboard: React.FC = () => {
 
       {/* Main Charts & Analytics Visual Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
+
         {/* Chart 1: Monthly Lead Time & Fulfillment Trend (2 Cols) */}
         <div className="lg:col-span-2 p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
-                <span>Average Lead Time & Fulfillment Rate Trends</span>
+                <span>Average Lead Time &amp; Fulfillment Rate Trends</span>
               </h3>
               <p className="text-xs text-slate-400">
-                Monthly historical turnaround time (Days) vs Target SLA benchmark (2.0 Days)
+                Trailing 6-month turnaround time (Days) vs OTIF fulfillment percentage
               </p>
             </div>
 
@@ -334,23 +420,29 @@ export const SupplierPerformanceDashboard: React.FC = () => {
           </div>
 
           <div className="h-64 w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={leadTimeTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} />
-                <XAxis dataKey="month" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                <YAxis yAxisId="left" stroke="#10b981" fontSize={10} domain={[0, 4]} tickLine={false} />
-                <YAxis yAxisId="right" orientation="right" stroke="#3b82f6" fontSize={10} domain={[80, 100]} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px', color: '#fff' }}
-                  formatter={(val: any, name: any) => [
-                    name === 'avgLeadTime' ? `${val} Days` : `${val}%`,
-                    name === 'avgLeadTime' ? 'Avg Lead Time' : 'Fulfillment Rate'
-                  ]}
-                />
-                <Bar yAxisId="left" dataKey="avgLeadTime" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={32} />
-                <Line yAxisId="right" type="monotone" dataKey="fulfillmentRate" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4, fill: '#3b82f6' }} />
-              </BarChart>
-            </ResponsiveContainer>
+            {leadTimeTrendData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={leadTimeTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} />
+                  <XAxis dataKey="month" stroke="#94a3b8" fontSize={10} tickLine={false} />
+                  <YAxis yAxisId="left" stroke="#10b981" fontSize={10} domain={[0, 4]} tickLine={false} />
+                  <YAxis yAxisId="right" orientation="right" stroke="#3b82f6" fontSize={10} domain={[0, 100]} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px', color: '#fff' }}
+                    formatter={(val: any, name: any) => [
+                      name === 'avgLeadTime' ? `${val} Days` : `${val}%`,
+                      name === 'avgLeadTime' ? 'Avg Lead Time' : 'Fulfillment Rate'
+                    ]}
+                  />
+                  <Bar yAxisId="left" dataKey="avgLeadTime" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                  <Line yAxisId="right" type="monotone" dataKey="fulfillmentRate" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4, fill: '#3b82f6' }} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-slate-500">
+                No SLA trend data available yet.
+              </div>
+            )}
           </div>
         </div>
 
@@ -365,36 +457,48 @@ export const SupplierPerformanceDashboard: React.FC = () => {
           </div>
 
           <div className="space-y-3 pt-2">
-            {categoryLeadTimeData.map((catItem) => (
-              <div key={catItem.category} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-200">{catItem.category}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-slate-400">{catItem.totalPOs} POs</span>
-                    <strong className="text-emerald-400 font-bold">{catItem.leadTime} Days</strong>
+            {categoryLeadTimeData.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-500 bg-slate-950 rounded-xl border border-slate-800">
+                Category lead time matrix populates once suppliers fulfill purchase orders.
+              </div>
+            ) : (
+              categoryLeadTimeData.map((catItem) => (
+                <div key={catItem.category} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-200">{catItem.category}</span>
+                    <div className="flex items-center gap-2">
+                      {catItem.totalPOs > 0 && (
+                        <span className="text-[10px] text-slate-400">{catItem.totalPOs} POs</span>
+                      )}
+                      <strong className="text-emerald-400 font-bold">{catItem.leadTime} Days</strong>
+                    </div>
+                  </div>
+
+                  <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden flex">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        catItem.leadTime <= 1.0
+                          ? 'bg-emerald-500'
+                          : catItem.leadTime <= 1.8
+                          ? 'bg-teal-500'
+                          : 'bg-amber-500'
+                      }`}
+                      style={{ width: `${Math.min(100, (catItem.leadTime / 3) * 100)}%` }}
+                    />
                   </div>
                 </div>
-
-                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden flex">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      catItem.leadTime <= 1.0
-                        ? 'bg-emerald-500'
-                        : catItem.leadTime <= 1.8
-                        ? 'bg-teal-500'
-                        : 'bg-amber-500'
-                    }`}
-                    style={{ width: `${Math.min(100, (catItem.leadTime / 3) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-400 flex items-center justify-between mt-4">
-            <span>Fastest Category Delivery:</span>
-            <strong className="text-emerald-400 font-bold">Dairy & Eggs (0.8 Days)</strong>
-          </div>
+          {fastestCategory && (
+            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-400 flex items-center justify-between mt-4">
+              <span>Fastest Category Delivery:</span>
+              <strong className="text-emerald-400 font-bold">
+                {fastestCategory.category} ({fastestCategory.leadTime} Days)
+              </strong>
+            </div>
+          )}
         </div>
 
       </div>
@@ -408,13 +512,13 @@ export const SupplierPerformanceDashboard: React.FC = () => {
               <span>Connected Wholesaler Performance Scorecard</span>
             </h3>
             <p className="text-xs text-slate-400">
-              Comparative Lead Times, OTIF Fulfillment Success Rates, and Tier Badges
+              Comparative lead times, OTIF fulfillment success rates, and tier badges
             </p>
           </div>
 
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
             <span>Total Orders Tracked:</span>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
+            <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
               {totalFulfilledOrders} Completed POs
             </span>
           </div>
@@ -435,20 +539,12 @@ export const SupplierPerformanceDashboard: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {filteredWholesalers.map(ws => {
-                const perf = ws.performance || {
-                  avgLeadTimeDays: 1.8,
-                  fulfillmentSuccessRate: 97.0,
-                  onTimeDispatchRate: 95.0,
-                  accuracyRate: 98.5,
-                  totalOrdersFulfilled: 80,
-                  qualityRating: 4.8,
-                  tierStatus: 'Gold'
-                };
+              {supplierSummaries.map(({ wholesaler: ws, computed }) => {
+                const perf = computed.metrics;
 
                 return (
                   <tr key={ws.id} className="hover:bg-slate-800/40 transition-colors">
-                    
+
                     {/* Wholesaler Name & GSTIN */}
                     <td className="py-3.5">
                       <div className="font-extrabold text-white text-xs">{ws.name}</div>
@@ -484,7 +580,7 @@ export const SupplierPerformanceDashboard: React.FC = () => {
                       <div className="w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
                         <div
                           className="h-full bg-emerald-500 rounded-full"
-                          style={{ width: `${perf.fulfillmentSuccessRate}%` }}
+                          style={{ width: `${Math.min(100, perf.fulfillmentSuccessRate)}%` }}
                         />
                       </div>
                     </td>
@@ -535,9 +631,9 @@ export const SupplierPerformanceDashboard: React.FC = () => {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-white">Automated SLA Guarantee & Dispute Mitigation</h4>
+            <h4 className="text-xs font-bold text-white">Automated SLA Guarantee &amp; Dispute Mitigation</h4>
             <p className="text-[11px] text-slate-400">
-              Orders failing to meet the 48-hour delivery lead time SLA trigger an automated dispatch review and vendor performance credit.
+              Orders failing to meet the 48-hour delivery lead time SLA trigger a dispatch review and vendor performance credit.
             </p>
           </div>
         </div>
@@ -545,7 +641,7 @@ export const SupplierPerformanceDashboard: React.FC = () => {
         <div className="flex items-center gap-2 text-xs font-bold shrink-0">
           <span className="px-3 py-1.5 rounded-xl bg-slate-800 text-emerald-400 border border-slate-700 flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>100% SLA Compliant</span>
+            <span>{avgFulfillmentRate >= 95 ? 'SLA Compliant' : 'SLA Monitoring Active'}</span>
           </span>
         </div>
       </div>
@@ -553,3 +649,4 @@ export const SupplierPerformanceDashboard: React.FC = () => {
     </div>
   );
 };
+

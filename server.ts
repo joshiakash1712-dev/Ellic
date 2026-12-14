@@ -466,7 +466,7 @@ function getFallbackSupportResponse(userQuery: string): string {
   const q = userQuery.toLowerCase();
 
   if (q.includes('printer') || q.includes('thermal') || q.includes('print')) {
-    return `### 🖨️ Thermal Printer Setup & Troubleshooting
+    return `### Thermal Printer Setup & Troubleshooting
 Ellic supports standard ESC/POS thermal receipt printers (both **58mm** and **80mm** width) across USB and Bluetooth connections.
 
 **Steps to Configure:**
@@ -479,7 +479,7 @@ Ellic supports standard ESC/POS thermal receipt printers (both **58mm** and **80
   }
 
   if (q.includes('scanner') || q.includes('barcode') || q.includes('scan')) {
-    return `### 🔍 Barcode Scanner Setup & Management
+    return `### Barcode Scanner Setup & Management
 Ellic works out-of-the-box with any USB or Wireless 1D/2D Barcode Scanner in **HID Keyboard Emulation Mode**.
 
 **Tips for Fast Scanning:**
@@ -490,7 +490,7 @@ Ellic works out-of-the-box with any USB or Wireless 1D/2D Barcode Scanner in **H
   }
 
   if (q.includes('khata') || q.includes('credit') || q.includes('due') || q.includes('customer')) {
-    return `### 💳 Digital Customer Khata & Credit Ledger
+    return `### Digital Customer Khata & Credit Ledger
 Ellic provides a built-in zero-paper credit book with automated payment recovery.
 
 **How to Use Khata:**
@@ -501,7 +501,7 @@ Ellic provides a built-in zero-paper credit book with automated payment recovery
   }
 
   if (q.includes('gst') || q.includes('tax') || q.includes('report') || q.includes('gstr')) {
-    return `### 📊 Statutory GST Reports & Tax Accounting
+    return `### Statutory GST Reports & Tax Accounting
 Ellic automates tax accounting according to Indian GST standards (CGST, SGST, IGST, and HSN/SAC codes).
 
 **Exporting Tax Reports:**
@@ -513,7 +513,7 @@ Ellic automates tax accounting according to Indian GST standards (CGST, SGST, IG
   }
 
   if (q.includes('inventory') || q.includes('stock') || q.includes('batch') || q.includes('expiry') || q.includes('dead')) {
-    return `### 📦 Real-Time Inventory & Batch Tracking
+    return `### Real-Time Inventory & Batch Tracking
 Ellic keeps inventory synchronized across all registers and warehouses.
 
 **Key Features:**
@@ -524,7 +524,7 @@ Ellic keeps inventory synchronized across all registers and warehouses.
   }
 
   if (q.includes('offline') || q.includes('sync') || q.includes('internet') || q.includes('cloud')) {
-    return `### ⚡ Offline-First Architecture & Cloud Sync
+    return `### Offline-First Architecture & Cloud Sync
 Ellic is engineered to operate seamlessly even when internet connectivity drops completely.
 
 **How Offline Mode Works:**
@@ -535,7 +535,7 @@ Ellic is engineered to operate seamlessly even when internet connectivity drops 
   }
 
   if (q.includes('staff') || q.includes('role') || q.includes('pin') || q.includes('cashier') || q.includes('shift')) {
-    return `### 👥 Staff Roles, Security PINs & Shift Handover
+    return `### Staff Roles, Security PINs & Shift Handover
 Protect financial margins, discount thresholds, and cash drawers with role-based access control.
 
 **Managing Staff & Shifts:**
@@ -546,7 +546,7 @@ Protect financial margins, discount thresholds, and cash drawers with role-based
   }
 
   if (q.includes('contact') || q.includes('human') || q.includes('call') || q.includes('agent') || q.includes('phone') || q.includes('help')) {
-    return `### 📞 Reach Ellic Human Support Team
+    return `### Reach Ellic Human Support Team
 Our dedicated customer success and hardware engineering team is available to assist you 7 days a week.
 
 - **WhatsApp Live Chat:** [+91 98765 43210](https://wa.me/919876543210) *(Fastest response, 9 AM - 9 PM IST)*
@@ -557,7 +557,7 @@ Our dedicated customer success and hardware engineering team is available to ass
 *We typically respond within 5-15 minutes on WhatsApp during business hours.*`;
   }
 
-  return `### 👋 Welcome to Ellic Support!
+  return `### Welcome to Ellic Support!
 I am your 24/7 AI assistant for **Ellic**. I can assist you with:
 
 - **Billing & POS:** Barcode scanners, thermal printer setup (58mm/80mm), split payments, WhatsApp digital receipts.
@@ -1282,8 +1282,16 @@ registerSubscriptionAndAdminRoutes(app);
 // ==========================================
 // TELEMETRY & VISITOR ANALYTICS
 // ==========================================
-let totalPlatformVisits = 14380;
+let totalPlatformVisits = 0;
 const sessionMap = new Map<string, number>();
+const dailyVisitCounts = new Map<string, number>();
+
+function getLocalDayKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function getCleanActiveSessions(): number {
   const now = Date.now();
@@ -1292,51 +1300,40 @@ function getCleanActiveSessions(): number {
       sessionMap.delete(id);
     }
   }
-  return Math.max(sessionMap.size, 24);
+  return sessionMap.size;
 }
 
 app.post('/api/telemetry/visit', (req, res) => {
   const sessionId = String(req.body?.sessionId || req.headers['x-forwarded-for'] || `anon-${Math.random()}`);
   sessionMap.set(sessionId, Date.now());
   totalPlatformVisits += 1;
+  const dayKey = getLocalDayKey(new Date());
+  dailyVisitCounts.set(dayKey, (dailyVisitCounts.get(dayKey) || 0) + 1);
   const activeNow = getCleanActiveSessions();
   return res.status(200).json({ status: 'ok', activeNow, totalVisits: totalPlatformVisits });
 });
 
-app.get('/api/telemetry/stats', async (req, res) => {
+app.get('/api/telemetry/stats', async (_req, res) => {
   const activeNow = getCleanActiveSessions();
   const today = new Date();
-
-  // Generate 14-day trailing visitor trends
-  const dailyTrends = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const baseVisits = 650 + ((i * 37) % 240);
-    const visitors = i === 0 ? 842 : baseVisits;
-    const pageViews = Math.round(visitors * 3.4);
-    const conversions = Math.round(visitors * 0.048);
-    dailyTrends.push({
-      date: dateStr,
-      visitors,
-      pageViews,
-      conversions
-    });
-  }
+  const todayKey = getLocalDayKey(today);
+  const todayVisitors = dailyVisitCounts.get(todayKey) || 0;
 
   let dbStats = {
-    clientCount: 42,
-    customerCount: 389,
-    onlineStores: 38,
-    pausedStores: 4,
-    totalReviews: 1280,
-    averageRating: 4.88
+    clientCount: 0,
+    customerCount: 0,
+    onlineStores: 0,
+    pausedStores: 0,
+    totalReviews: 0,
+    averageRating: 0
   };
 
   if (adminDb) {
     try {
-      const usersSnap = await adminDb.collection('users').get();
+      const [usersSnap, storesSnap] = await Promise.all([
+        adminDb.collection('users').get(),
+        adminDb.collection('stores').get()
+      ]);
       let clients = 0;
       let customers = 0;
       usersSnap.docs.forEach(doc => {
@@ -1345,19 +1342,62 @@ app.get('/api/telemetry/stats', async (req, res) => {
         if (role === 'client') clients++;
         else if (role === 'customer') customers++;
       });
-      if (usersSnap.size > 0) {
-        dbStats.clientCount = Math.max(clients, 1);
-        dbStats.customerCount = Math.max(customers, 1);
-      }
+      let online = 0;
+      let paused = 0;
+      let reviewCountSum = 0;
+      let ratingSum = 0;
+      let ratedStores = 0;
+      storesSnap.docs.forEach(doc => {
+        const st = doc.data();
+        if (st.status === 'paused') paused++;
+        else online++;
+        if (typeof st.reviewCount === 'number') reviewCountSum += st.reviewCount;
+        if (typeof st.rating === 'number' && st.rating > 0) {
+          ratingSum += st.rating;
+          ratedStores += 1;
+        }
+      });
+      dbStats = {
+        clientCount: clients,
+        customerCount: customers,
+        onlineStores: online,
+        pausedStores: paused,
+        totalReviews: reviewCountSum,
+        averageRating: ratedStores > 0 ? Number((ratingSum / ratedStores).toFixed(2)) : 0
+      };
     } catch {
       // ignore lookup error
     }
   }
 
+  // 14-day trailing real visitor trends
+  const dailyTrends = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = getLocalDayKey(d);
+    const dateStr = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const visitors = dailyVisitCounts.get(key) || 0;
+    dailyTrends.push({
+      date: dateStr,
+      visitors,
+      pageViews: visitors,
+      conversions: 0
+    });
+  }
+
+  const conversionRate =
+    totalPlatformVisits > 0
+      ? Number(((dbStats.customerCount / totalPlatformVisits) * 100).toFixed(1))
+      : 0;
+
   return res.status(200).json({
     activeVisitors: activeNow,
     totalVisitors: totalPlatformVisits,
+    todayVisitors,
     dailyTrends,
+    conversionRate,
+    lastUpdated: new Date().toISOString(),
     ...dbStats
   });
 });

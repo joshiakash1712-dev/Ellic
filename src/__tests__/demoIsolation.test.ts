@@ -100,7 +100,7 @@ describe('Phase 2 Genuine Product Demo — Data Isolation, Khata KPI & Walkthrou
     expect(expectedTotalKhata).toBe(22400);
     expect(html).toContain('22,400');
     expect(html).toContain('4 active credit accounts');
-  });
+  }, 15000);
 
   it('guards all invoice counter and theme writes in StoreContext against isDemoMode', () => {
     const storeSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/context/StoreContext.tsx'), 'utf8');

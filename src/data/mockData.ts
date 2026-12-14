@@ -15,8 +15,42 @@ import {
   AppNotification,
   AuditLog,
   SubscriptionPlan,
-  InvoiceTemplate
+  InvoiceTemplate,
+  PaymentMethod
 } from '../types';
+import { calculateLineItemAndBillTotals } from '../utils/analyticsMetrics';
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+const relDateStamp = (daysAgo: number, hour = 12, minute = 0): string => {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  d.setHours(hour, minute, 0, 0);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+const relIsoDate = (daysAgo: number): string => {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+};
+
+const relMonthDate = (monthsAgo: number, day = 14, hour = 14, minute = 30): string => {
+  const d = new Date();
+  d.setMonth(d.getMonth() - monthsAgo);
+  d.setDate(Math.min(day, 26));
+  d.setHours(hour, minute, 0, 0);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+const relMonthOnlyDate = (monthsAgo: number, day = 14): string => {
+  const d = new Date();
+  d.setMonth(d.getMonth() - monthsAgo);
+  d.setDate(Math.min(day, 26));
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+};
+
+const relCompactDate = (daysAgo: number): string => relIsoDate(daysAgo).replace(/-/g, '');
 
 export const mockStores: Store[] = [
   {
@@ -89,6 +123,7 @@ export const mockStores: Store[] = [
 ];
 
 export const mockProducts: Product[] = [
+  // Store 1 (Downtown Flagship)
   {
     id: 'prod-101',
     name: 'Organic Whole Milk 1L',
@@ -102,14 +137,16 @@ export const mockProducts: Product[] = [
     minThreshold: 15,
     barcode: '8901234567890',
     qrCode: 'ELLIC-P101-MILK',
-    expiryDate: '2026-08-12',
+    expiryDate: relMonthOnlyDate(-2, 18),
     batchNumber: 'BT-2026-08A',
     warehouseLocation: 'Shelf A-01 (Cold Storage)',
     sharedWithWholesalers: true,
     image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&q=80&w=300',
     description: 'Pasteurized, homogenized whole cow milk rich in calcium and vitamin D.',
     taxRate: 5,
-    storeId: 'store-1'
+    storeId: 'store-1',
+    supplierId: 'sup-1',
+    supplierName: 'Maharashtra Agro & Dairy Ltd'
   },
   {
     id: 'prod-102',
@@ -124,14 +161,16 @@ export const mockProducts: Product[] = [
     minThreshold: 12,
     barcode: '8902345678901',
     qrCode: 'ELLIC-P102-RICE',
-    expiryDate: '2027-06-30',
+    expiryDate: relMonthOnlyDate(-10, 20),
     batchNumber: 'BT-GR-9921',
     warehouseLocation: 'Bay B - Grain Rack 4',
     sharedWithWholesalers: true,
     image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=300',
     description: 'Long grain aromatic basmati rice aged for 12 months.',
     taxRate: 5,
-    storeId: 'store-1'
+    storeId: 'store-1',
+    supplierId: 'sup-1',
+    supplierName: 'Maharashtra Agro & Dairy Ltd'
   },
   {
     id: 'prod-103',
@@ -146,14 +185,16 @@ export const mockProducts: Product[] = [
     minThreshold: 5,
     barcode: '8903456789012',
     qrCode: 'ELLIC-P103-OIL',
-    expiryDate: '2027-12-31',
+    expiryDate: relMonthOnlyDate(-14, 15),
     batchNumber: 'BT-OL-3011',
     warehouseLocation: 'Shelf C-03',
     sharedWithWholesalers: true,
     image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&q=80&w=300',
     description: 'First cold pressed olive oil ideal for dressing and cooking.',
     taxRate: 12,
-    storeId: 'store-1'
+    storeId: 'store-1',
+    supplierId: 'sup-2',
+    supplierName: 'Hindustan Fast Consumer Goods'
   },
   {
     id: 'prod-104',
@@ -168,14 +209,16 @@ export const mockProducts: Product[] = [
     minThreshold: 10,
     barcode: '8904567890123',
     qrCode: 'ELLIC-P104-COFFEE',
-    expiryDate: '2026-11-15',
+    expiryDate: relMonthOnlyDate(-5, 10),
     batchNumber: 'BT-CF-8812',
     warehouseLocation: 'Shelf D-02',
     sharedWithWholesalers: true,
     image: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&q=80&w=300',
     description: 'Artisanal 100% Arabica roasted whole coffee beans with chocolate notes.',
     taxRate: 12,
-    storeId: 'store-1'
+    storeId: 'store-1',
+    supplierId: 'sup-2',
+    supplierName: 'Hindustan Fast Consumer Goods'
   },
   {
     id: 'prod-105',
@@ -210,14 +253,280 @@ export const mockProducts: Product[] = [
     minThreshold: 8,
     barcode: '8906789012345',
     qrCode: 'ELLIC-P106-ALMOND',
-    expiryDate: '2027-04-20',
+    expiryDate: relMonthOnlyDate(-8, 22),
     batchNumber: 'BT-NT-1002',
     warehouseLocation: 'Shelf A-04',
     sharedWithWholesalers: true,
     image: 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&q=80&w=300',
     description: 'Raw California almonds packed with protein and dietary fiber.',
     taxRate: 5,
-    storeId: 'store-1'
+    storeId: 'store-1',
+    supplierId: 'sup-2',
+    supplierName: 'Hindustan Fast Consumer Goods'
+  },
+  {
+    id: 'prod-107',
+    name: 'Cold Pressed Mustard Oil 1L',
+    category: 'Oils & Spices',
+    brand: 'Fortune',
+    unit: 'ltr',
+    purchasePrice: 158,
+    sellingPrice: 205,
+    mrp: 225,
+    stock: 28,
+    minThreshold: 10,
+    barcode: '8907890123456',
+    qrCode: 'ELLIC-P107-MUSTARD',
+    expiryDate: relMonthOnlyDate(-9, 12),
+    batchNumber: 'BT-OL-4410',
+    warehouseLocation: 'Shelf C-01',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&q=80&w=300',
+    description: 'Kachi Ghani pure cold pressed mustard oil.',
+    taxRate: 5,
+    storeId: 'store-1',
+    supplierId: 'sup-1',
+    supplierName: 'Maharashtra Agro & Dairy Ltd'
+  },
+  {
+    id: 'prod-108',
+    name: 'Herbal Green Tea 25 Bags',
+    category: 'Beverages',
+    brand: 'Organic India',
+    unit: 'box',
+    purchasePrice: 145,
+    sellingPrice: 210,
+    mrp: 230,
+    stock: 30,
+    minThreshold: 8,
+    barcode: '8908901234567',
+    qrCode: 'ELLIC-P108-TEA',
+    expiryDate: relMonthOnlyDate(-11, 5),
+    batchNumber: 'BT-BV-2091',
+    warehouseLocation: 'Shelf D-04',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&q=80&w=300',
+    description: 'Tulsi green tea infusion bags for daily wellness.',
+    taxRate: 12,
+    storeId: 'store-1',
+    supplierId: 'sup-2',
+    supplierName: 'Hindustan Fast Consumer Goods'
+  },
+
+  // Store 2 (Westside Express)
+  {
+    id: 'prod-201',
+    name: 'A2 Gir Cow Ghee 500ml',
+    category: 'Dairy & Eggs',
+    brand: 'Kapiva',
+    unit: 'pcs',
+    purchasePrice: 680,
+    sellingPrice: 920,
+    mrp: 999,
+    stock: 19,
+    minThreshold: 6,
+    barcode: '8909111222331',
+    qrCode: 'ELLIC-P201-GHEE',
+    expiryDate: relMonthOnlyDate(-8, 10),
+    batchNumber: 'BT-WS-101',
+    warehouseLocation: 'Bandra Shelf A-2',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&q=80&w=300',
+    description: 'Cultured bilona A2 cow ghee in glass jar.',
+    taxRate: 12,
+    storeId: 'store-2',
+    supplierId: 'sup-3',
+    supplierName: 'Bandra Organic Farms Co.'
+  },
+  {
+    id: 'prod-202',
+    name: 'Sourdough Multigrain Loaf',
+    category: 'Bakery & Fresh',
+    brand: 'Artisan Bakehouse',
+    unit: 'pack',
+    purchasePrice: 95,
+    sellingPrice: 145,
+    mrp: 160,
+    stock: 22,
+    minThreshold: 8,
+    barcode: '8909111222332',
+    qrCode: 'ELLIC-P202-BREAD',
+    expiryDate: relIsoDate(-4),
+    batchNumber: 'BT-WS-102',
+    warehouseLocation: 'Bakery Rack 1',
+    sharedWithWholesalers: false,
+    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&q=80&w=300',
+    description: 'Naturally fermented slow-rise multigrain sourdough.',
+    taxRate: 5,
+    storeId: 'store-2',
+    supplierId: 'sup-3',
+    supplierName: 'Bandra Organic Farms Co.'
+  },
+  {
+    id: 'prod-203',
+    name: 'Cold Brew Concentrate 250ml',
+    category: 'Beverages',
+    brand: 'Sleepy Owl',
+    unit: 'pcs',
+    purchasePrice: 195,
+    sellingPrice: 280,
+    mrp: 300,
+    stock: 5, // Low stock on Store 2!
+    minThreshold: 12,
+    barcode: '8909111222333',
+    qrCode: 'ELLIC-P203-BREW',
+    expiryDate: relMonthOnlyDate(-4, 15),
+    batchNumber: 'BT-WS-103',
+    warehouseLocation: 'Chiller 2',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&q=80&w=300',
+    description: 'Ready-to-pour smooth Arabica cold brew bottle.',
+    taxRate: 12,
+    storeId: 'store-2',
+    supplierId: 'sup-4',
+    supplierName: 'West Coast Gourmet Supply'
+  },
+  {
+    id: 'prod-204',
+    name: 'Roasted Pistachios 250g',
+    category: 'Snacks & Nuts',
+    brand: 'Nutraj',
+    unit: 'pack',
+    purchasePrice: 270,
+    sellingPrice: 375,
+    mrp: 410,
+    stock: 30,
+    minThreshold: 8,
+    barcode: '8909111222334',
+    qrCode: 'ELLIC-P204-PISTA',
+    expiryDate: relMonthOnlyDate(-9, 1),
+    batchNumber: 'BT-WS-104',
+    warehouseLocation: 'Shelf B-03',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&q=80&w=300',
+    description: 'Lightly salted California pistachios.',
+    taxRate: 5,
+    storeId: 'store-2',
+    supplierId: 'sup-4',
+    supplierName: 'West Coast Gourmet Supply'
+  },
+  {
+    id: 'prod-205',
+    name: 'Organic Quinoa 1kg',
+    category: 'Grains & Pulses',
+    brand: '24 Mantra',
+    unit: 'pack',
+    purchasePrice: 230,
+    sellingPrice: 325,
+    mrp: 350,
+    stock: 16,
+    minThreshold: 6,
+    barcode: '8909111222335',
+    qrCode: 'ELLIC-P205-QUINOA',
+    expiryDate: relMonthOnlyDate(-10, 5),
+    batchNumber: 'BT-WS-105',
+    warehouseLocation: 'Shelf C-02',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=300',
+    description: 'Pre-washed white organic quinoa grains.',
+    taxRate: 5,
+    storeId: 'store-2',
+    supplierId: 'sup-3',
+    supplierName: 'Bandra Organic Farms Co.'
+  },
+
+  // Store 3 (Phoenix Hyper)
+  {
+    id: 'prod-301',
+    name: 'USB-C 65W GaN Fast Charger',
+    category: 'Electronics',
+    brand: 'Anker',
+    unit: 'pcs',
+    purchasePrice: 1650,
+    sellingPrice: 2499,
+    mrp: 2999,
+    stock: 14,
+    minThreshold: 5,
+    barcode: '8909222333441',
+    qrCode: 'ELLIC-P301-GAN',
+    warehouseLocation: 'Hyper Tech Isle 1',
+    sharedWithWholesalers: false,
+    image: 'https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?auto=format&fit=crop&q=80&w=300',
+    description: 'Dual-port compact 65W PD laptop & smartphone charger.',
+    taxRate: 18,
+    storeId: 'store-3',
+    supplierId: 'sup-5',
+    supplierName: 'Lower Parel Bulk Distributors'
+  },
+  {
+    id: 'prod-302',
+    name: 'Himalayan Wildflower Honey 1kg',
+    category: 'Oils & Spices',
+    brand: 'Zandu Pure',
+    unit: 'pcs',
+    purchasePrice: 340,
+    sellingPrice: 485,
+    mrp: 540,
+    stock: 22,
+    minThreshold: 6,
+    barcode: '8909222333442',
+    qrCode: 'ELLIC-P302-HONEY',
+    expiryDate: relMonthOnlyDate(-12, 1),
+    batchNumber: 'BT-PH-201',
+    warehouseLocation: 'Gourmet Rack A',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&q=80&w=300',
+    description: 'Unprocessed raw multiflora Himalayan honey.',
+    taxRate: 5,
+    storeId: 'store-3',
+    supplierId: 'sup-5',
+    supplierName: 'Lower Parel Bulk Distributors'
+  },
+  {
+    id: 'prod-303',
+    name: 'Espresso Machine Descaler 500ml',
+    category: 'Beverages',
+    brand: 'DeLonghi',
+    unit: 'pcs',
+    purchasePrice: 540,
+    sellingPrice: 790,
+    mrp: 850,
+    stock: 4, // Low stock on Store 3
+    minThreshold: 8,
+    barcode: '8909222333443',
+    qrCode: 'ELLIC-P303-DESCALE',
+    warehouseLocation: 'Beverage Hardware Shelf 3',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&q=80&w=300',
+    description: 'Plant-derived descaling solution for espresso brewers.',
+    taxRate: 18,
+    storeId: 'store-3',
+    supplierId: 'sup-5',
+    supplierName: 'Lower Parel Bulk Distributors'
+  },
+  {
+    id: 'prod-304',
+    name: 'Bulk Basmati Reserve 10kg',
+    category: 'Grains & Pulses',
+    brand: 'Daawat Heritage',
+    unit: 'pack',
+    purchasePrice: 820,
+    sellingPrice: 1120,
+    mrp: 1250,
+    stock: 15,
+    minThreshold: 6,
+    barcode: '8909222333444',
+    qrCode: 'ELLIC-P304-RICE10',
+    expiryDate: relMonthOnlyDate(-11, 25),
+    batchNumber: 'BT-PH-204',
+    warehouseLocation: 'Bulk Pallet Zone B',
+    sharedWithWholesalers: true,
+    image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=300',
+    description: 'Aged extra-long basmati rice family bulk sack.',
+    taxRate: 5,
+    storeId: 'store-3',
+    supplierId: 'sup-5',
+    supplierName: 'Lower Parel Bulk Distributors'
   }
 ];
 
@@ -233,6 +542,8 @@ export const mockWholesalers: Wholesaler[] = [
     rating: 4.9,
     categories: ['Dairy & Eggs', 'Grains & Pulses', 'Oils & Spices', 'Beverages', 'Snacks & Nuts'],
     minimumOrderValue: 5000,
+    deliveryDays: 2,
+    isVerified: true,
     performance: {
       avgLeadTimeDays: 1.4,
       fulfillmentSuccessRate: 98.6,
@@ -260,6 +571,8 @@ export const mockWholesalers: Wholesaler[] = [
     rating: 4.7,
     categories: ['Beverages', 'Electronics', 'Personal Care'],
     minimumOrderValue: 3000,
+    deliveryDays: 3,
+    isVerified: true,
     performance: {
       avgLeadTimeDays: 2.1,
       fulfillmentSuccessRate: 95.8,
@@ -285,7 +598,7 @@ export const mockWholesalerProducts: WholesalerProduct[] = [
     category: 'Grains & Pulses',
     brand: 'India Gate',
     unit: 'box',
-    wholesalePrice: 3900, // 390 per pack
+    wholesalePrice: 3900,
     mrp: 5900,
     stockAvailable: 450,
     moq: 2,
@@ -302,7 +615,7 @@ export const mockWholesalerProducts: WholesalerProduct[] = [
     category: 'Beverages',
     brand: 'Blue Tokai',
     unit: 'box',
-    wholesalePrice: 4200, // 350 per pack
+    wholesalePrice: 4200,
     mrp: 6600,
     stockAvailable: 200,
     moq: 1,
@@ -319,7 +632,7 @@ export const mockWholesalerProducts: WholesalerProduct[] = [
     category: 'Dairy & Eggs',
     brand: 'Amul Pure',
     unit: 'box',
-    wholesalePrice: 980, // 49 per ltr
+    wholesalePrice: 980,
     mrp: 1360,
     stockAvailable: 600,
     moq: 5,
@@ -336,7 +649,7 @@ export const mockConnections: RetailerWholesalerConnection[] = [
     wholesalerName: 'Metro Mega Distribution Pvt Ltd',
     status: 'connected',
     sharedProductIds: ['prod-101', 'prod-102', 'prod-103', 'prod-104', 'prod-106'],
-    connectedSince: '2026-01-15'
+    connectedSince: relMonthOnlyDate(6, 15)
   },
   {
     id: 'conn-2',
@@ -346,13 +659,35 @@ export const mockConnections: RetailerWholesalerConnection[] = [
     wholesalerName: 'Apex FMCG Supply Chain',
     status: 'pending',
     sharedProductIds: ['prod-104', 'prod-105'],
-    connectedSince: '2026-08-01'
+    connectedSince: relMonthOnlyDate(1, 5)
+  },
+  {
+    id: 'conn-3',
+    retailerStoreId: 'store-2',
+    retailerName: 'Ellic Express - Westside (Store B)',
+    wholesalerId: 'ws-101',
+    wholesalerName: 'Metro Mega Distribution Pvt Ltd',
+    status: 'connected',
+    sharedProductIds: ['prod-201', 'prod-203', 'prod-204', 'prod-205'],
+    connectedSince: relMonthOnlyDate(4, 10)
+  },
+  {
+    id: 'conn-4',
+    retailerStoreId: 'store-3',
+    retailerName: 'Ellic Hyper - Phoenix Mall (Store C)',
+    wholesalerId: 'ws-102',
+    wholesalerName: 'Apex FMCG Supply Chain',
+    status: 'connected',
+    sharedProductIds: ['prod-301', 'prod-302', 'prod-303', 'prod-304'],
+    connectedSince: relMonthOnlyDate(3, 12)
   }
 ];
 
+// Keep Store 1's 4 active credit accounts strictly summing to ₹22,400 (verified by demoIsolation.test.ts)
 export const mockCustomers: CustomerProfile[] = [
   {
     id: 'cust-1',
+    storeId: 'store-1',
     name: 'Rahul Deshmukh',
     phone: '+91 98211 22334',
     email: 'rahul.d@gmail.com',
@@ -363,10 +698,11 @@ export const mockCustomers: CustomerProfile[] = [
     totalPurchases: 28400,
     savedAddresses: ['14 Sea View Towers, Worli', 'Office: BKC Financial Center Floor 8'],
     segment: 'VIP / Corporate',
-    assignedTemplateId: 'tpl-1'
+    assignedTemplateId: 'tpl-luxury-gold-a4'
   },
   {
     id: 'cust-2',
+    storeId: 'store-1',
     name: 'Pooja Iyer',
     phone: '+91 98999 77665',
     email: 'pooja.iyer@yahoo.com',
@@ -377,10 +713,11 @@ export const mockCustomers: CustomerProfile[] = [
     totalPurchases: 41200,
     savedAddresses: ['88 Blue Crest Road, Juhu'],
     segment: 'VIP / Corporate',
-    assignedTemplateId: 'tpl-1'
+    assignedTemplateId: 'tpl-luxury-gold-a4'
   },
   {
     id: 'cust-3',
+    storeId: 'store-1',
     name: 'Amit Patel',
     phone: '+91 97654 32109',
     email: 'apatel@gmail.com',
@@ -390,10 +727,11 @@ export const mockCustomers: CustomerProfile[] = [
     phoneVerified: false,
     totalPurchases: 9500,
     segment: 'Regular Retail',
-    assignedTemplateId: 'tpl-2'
+    assignedTemplateId: 'tpl-thermal-3inch'
   },
   {
     id: 'cust-4',
+    storeId: 'store-1',
     name: 'Reliance Fresh Procurement',
     phone: '+91 98111 88776',
     email: 'b2b@reliancefresh.com',
@@ -403,10 +741,11 @@ export const mockCustomers: CustomerProfile[] = [
     phoneVerified: true,
     totalPurchases: 185000,
     segment: 'B2B Clients',
-    assignedTemplateId: 'tpl-3'
+    assignedTemplateId: 'tpl-a5-balaji-hardware'
   },
   {
     id: 'cust-5',
+    storeId: 'store-1',
     name: 'Vikram Enterprise Wholesalers',
     phone: '+91 98333 44556',
     email: 'orders@vikramwholesale.in',
@@ -416,10 +755,11 @@ export const mockCustomers: CustomerProfile[] = [
     phoneVerified: true,
     totalPurchases: 94000,
     segment: 'Wholesale Buyers',
-    assignedTemplateId: 'tpl-3'
+    assignedTemplateId: 'tpl-a5-raju-supply'
   },
   {
     id: 'cust-6',
+    storeId: 'store-1',
     name: 'Sneha Kulkarni',
     phone: '+91 98700 11223',
     email: 'sneha.k@hotmail.com',
@@ -429,88 +769,509 @@ export const mockCustomers: CustomerProfile[] = [
     phoneVerified: true,
     totalPurchases: 14800,
     segment: 'Regular Retail',
-    assignedTemplateId: 'tpl-2'
+    assignedTemplateId: 'tpl-thermal-3inch'
+  },
+  // Store 2 customers
+  {
+    id: 'cust-201',
+    storeId: 'store-2',
+    name: 'Karan Johar Studio Pantry',
+    phone: '+91 98201 55661',
+    email: 'pantry@kjstudios.in',
+    address: 'Pali Hill, Bandra West',
+    creditBalance: 0,
+    loyaltyPoints: 410,
+    phoneVerified: true,
+    totalPurchases: 32500,
+    segment: 'VIP / Corporate',
+    assignedTemplateId: 'tpl-luxury-gold-a4'
+  },
+  {
+    id: 'cust-202',
+    storeId: 'store-2',
+    name: 'Neha Kapoor',
+    phone: '+91 98202 66772',
+    email: 'neha.k@gmail.com',
+    address: 'Carter Road, Bandra West',
+    creditBalance: 0,
+    loyaltyPoints: 180,
+    phoneVerified: true,
+    totalPurchases: 11400,
+    segment: 'Regular Retail',
+    assignedTemplateId: 'tpl-thermal-3inch'
+  },
+  {
+    id: 'cust-203',
+    storeId: 'store-2',
+    name: 'Bandra Cafe Collective',
+    phone: '+91 98203 77883',
+    email: 'supply@bandracafe.in',
+    address: 'Chapel Road, Bandra West',
+    creditBalance: 0,
+    loyaltyPoints: 620,
+    phoneVerified: true,
+    totalPurchases: 54200,
+    segment: 'B2B Clients',
+    assignedTemplateId: 'tpl-a5-raju-supply'
+  },
+  // Store 3 customers
+  {
+    id: 'cust-301',
+    storeId: 'store-3',
+    name: 'Sonia Merchant',
+    phone: '+91 98204 88994',
+    email: 'sonia.m@gmail.com',
+    address: 'Imperial Towers, Tardeo',
+    creditBalance: 0,
+    loyaltyPoints: 290,
+    phoneVerified: true,
+    totalPurchases: 24800,
+    segment: 'VIP / Corporate',
+    assignedTemplateId: 'tpl-luxury-gold-a4'
+  },
+  {
+    id: 'cust-302',
+    storeId: 'store-3',
+    name: 'TechPark Admin Desk',
+    phone: '+91 98205 99005',
+    email: 'procurement@techparkmumbai.com',
+    address: 'Lower Parel Peninsula Park',
+    creditBalance: 0,
+    loyaltyPoints: 740,
+    phoneVerified: true,
+    totalPurchases: 68900,
+    segment: 'B2B Clients',
+    assignedTemplateId: 'tpl-a5-balaji-hardware'
   }
 ];
 
+const productLookup = new Map(mockProducts.map(p => [p.id, p]));
+const storeLookup = new Map(mockStores.map(s => [s.id, s]));
+
+interface SeedInvoiceSpec {
+  id: string;
+  invoiceNumber: string;
+  storeId: string;
+  customerId?: string;
+  customerName: string;
+  customerPhone: string;
+  cashierId: string;
+  cashierName: string;
+  date: string;
+  paymentMethod: PaymentMethod;
+  upiTxnRef?: string;
+  billDiscountPercent?: number;
+  lines: { productId: string; quantity: number; discountFlat?: number }[];
+}
+
+const buildReconciledMockInvoice = (spec: SeedInvoiceSpec): POSInvoice => {
+  const store = storeLookup.get(spec.storeId) || mockStores[0];
+  const cartItems = spec.lines.map(l => {
+    const product = productLookup.get(l.productId)!;
+    return {
+      product,
+      quantity: l.quantity,
+      discountPercentage: 0,
+      discountFlat: l.discountFlat || 0
+    };
+  });
+
+  const totals = calculateLineItemAndBillTotals({
+    items: cartItems,
+    billDiscountPercent: spec.billDiscountPercent || 0,
+    isGSTInvoice: true,
+    isCrew: false
+  });
+
+  return {
+    id: spec.id,
+    invoiceNumber: spec.invoiceNumber,
+    storeId: store.id,
+    clientId: store.clientId,
+    storeName: store.name,
+    storeGSTIN: store.gstin,
+    storeAddress: `${store.address}, ${store.city}`,
+    customerId: spec.customerId,
+    customerName: spec.customerName,
+    customerPhone: spec.customerPhone,
+    createdBy: spec.cashierName,
+    createdById: spec.cashierId,
+    cashierName: spec.cashierName,
+    cashierId: spec.cashierId,
+    date: spec.date,
+    isGSTInvoice: true,
+    status: 'paid',
+    items: totals.computedItems,
+    subtotal: totals.subtotal,
+    discountTotal: totals.discountTotal,
+    cgst: totals.cgst,
+    sgst: totals.sgst,
+    igst: totals.igst,
+    grandTotal: totals.grandTotal,
+    totalTax: totals.totalTax,
+    paymentMethod: spec.paymentMethod,
+    paymentStatus: spec.paymentMethod === 'credit' ? 'pending' : 'paid',
+    upiTxnRef: spec.upiTxnRef,
+    loyaltyPointsEarned: totals.loyaltyPointsEarned,
+    loyaltyPointsRedeemed: 0
+  };
+};
+
+const TODAY_COMPACT = relCompactDate(0);
+const YESTERDAY_COMPACT = relCompactDate(1);
+
 export const mockInvoices: POSInvoice[] = [
-  {
+  // ================= STORE 1 — TODAY =================
+  buildReconciledMockInvoice({
     id: 'inv-1001',
-    invoiceNumber: 'INV-2026-0805-01',
+    invoiceNumber: `INV-${TODAY_COMPACT}-01`,
     storeId: 'store-1',
-    storeName: 'Ellic Mart - Downtown Flagship',
-    storeGSTIN: '27AAAAA0000A1Z5',
-    storeAddress: '42 MG Road, Commercial Hub, Mumbai',
+    customerId: 'cust-1',
     customerName: 'Rahul Deshmukh',
     customerPhone: '+91 98211 22334',
-    date: '2026-08-05 14:32',
-    isGSTInvoice: true,
-    items: [
-      {
-        productId: 'prod-101',
-        productName: 'Organic Whole Milk 1L',
-        quantity: 2,
-        unitPrice: 66,
-        discount: 0,
-        taxRate: 5,
-        taxAmount: 6.28,
-        total: 132
-      },
-      {
-        productId: 'prod-106',
-        productName: 'Natural Almonds 500g',
-        quantity: 1,
-        unitPrice: 420,
-        discount: 20,
-        taxRate: 5,
-        taxAmount: 19.05,
-        total: 400
-      }
-    ],
-    subtotal: 552,
-    discountTotal: 20,
-    cgst: 12.66,
-    sgst: 12.66,
-    igst: 0,
-    grandTotal: 532,
+    cashierId: 'emp-3',
+    cashierName: 'Rahul Sharma',
+    date: relDateStamp(0, 9, 42),
     paymentMethod: 'upi',
     upiTxnRef: 'UPI/981273912/OKAXIS',
-    loyaltyPointsEarned: 15,
-    loyaltyPointsRedeemed: 0
-  },
-  {
+    lines: [
+      { productId: 'prod-101', quantity: 4 },
+      { productId: 'prod-106', quantity: 2, discountFlat: 40 }
+    ]
+  }),
+  buildReconciledMockInvoice({
     id: 'inv-1002',
-    invoiceNumber: 'INV-2026-0805-02',
+    invoiceNumber: `INV-${TODAY_COMPACT}-02`,
     storeId: 'store-1',
-    storeName: 'Ellic Mart - Downtown Flagship',
-    storeGSTIN: '27AAAAA0000A1Z5',
-    storeAddress: '42 MG Road, Commercial Hub, Mumbai',
+    customerId: 'cust-2',
     customerName: 'Pooja Iyer',
     customerPhone: '+91 98999 77665',
-    date: '2026-08-05 16:10',
-    isGSTInvoice: true,
-    items: [
-      {
-        productId: 'prod-103',
-        productName: 'Extra Virgin Olive Oil 1L',
-        quantity: 1,
-        unitPrice: 1150,
-        discount: 50,
-        taxRate: 12,
-        taxAmount: 117.85,
-        total: 1100
-      }
-    ],
-    subtotal: 1150,
-    discountTotal: 50,
-    cgst: 58.92,
-    sgst: 58.92,
-    igst: 0,
-    grandTotal: 1100,
+    cashierId: 'emp-1',
+    cashierName: 'Vikram Malhotra',
+    date: relDateStamp(0, 11, 25),
     paymentMethod: 'card',
-    loyaltyPointsEarned: 33,
-    loyaltyPointsRedeemed: 0
-  }
+    lines: [
+      { productId: 'prod-103', quantity: 2, discountFlat: 100 },
+      { productId: 'prod-104', quantity: 2 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-1003',
+    invoiceNumber: `INV-${TODAY_COMPACT}-03`,
+    storeId: 'store-1',
+    customerId: 'cust-4',
+    customerName: 'Reliance Fresh Procurement',
+    customerPhone: '+91 98111 88776',
+    cashierId: 'emp-2',
+    cashierName: 'Siddharth Rao',
+    date: relDateStamp(0, 13, 48),
+    paymentMethod: 'bank_transfer',
+    lines: [
+      { productId: 'prod-102', quantity: 6 },
+      { productId: 'prod-105', quantity: 1 },
+      { productId: 'prod-107', quantity: 5 }
+    ]
+  }),
+  // ================= STORE 1 — YESTERDAY =================
+  buildReconciledMockInvoice({
+    id: 'inv-1004',
+    invoiceNumber: `INV-${YESTERDAY_COMPACT}-01`,
+    storeId: 'store-1',
+    customerId: 'cust-6',
+    customerName: 'Sneha Kulkarni',
+    customerPhone: '+91 98700 11223',
+    cashierId: 'emp-3',
+    cashierName: 'Rahul Sharma',
+    date: relDateStamp(1, 10, 15),
+    paymentMethod: 'cash',
+    lines: [
+      { productId: 'prod-101', quantity: 3 },
+      { productId: 'prod-108', quantity: 2 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-1005',
+    invoiceNumber: `INV-${YESTERDAY_COMPACT}-02`,
+    storeId: 'store-1',
+    customerId: 'cust-5',
+    customerName: 'Vikram Enterprise Wholesalers',
+    customerPhone: '+91 98333 44556',
+    cashierId: 'emp-1',
+    cashierName: 'Vikram Malhotra',
+    date: relDateStamp(1, 16, 30),
+    paymentMethod: 'credit',
+    lines: [
+      { productId: 'prod-102', quantity: 5 },
+      { productId: 'prod-103', quantity: 3 }
+    ]
+  }),
+  // ================= STORE 1 — LAST 7 DAYS & THIS MONTH =================
+  buildReconciledMockInvoice({
+    id: 'inv-1006',
+    invoiceNumber: `INV-${relCompactDate(3)}-01`,
+    storeId: 'store-1',
+    customerId: 'cust-3',
+    customerName: 'Amit Patel',
+    customerPhone: '+91 97654 32109',
+    cashierId: 'emp-3',
+    cashierName: 'Rahul Sharma',
+    date: relDateStamp(3, 15, 10),
+    paymentMethod: 'upi',
+    upiTxnRef: 'UPI/994827110/ICICI',
+    lines: [
+      { productId: 'prod-104', quantity: 3 },
+      { productId: 'prod-106', quantity: 2 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-1007',
+    invoiceNumber: `INV-${relCompactDate(5)}-01`,
+    storeId: 'store-1',
+    customerId: 'cust-1',
+    customerName: 'Rahul Deshmukh',
+    customerPhone: '+91 98211 22334',
+    cashierId: 'emp-1',
+    cashierName: 'Vikram Malhotra',
+    date: relDateStamp(5, 18, 20),
+    paymentMethod: 'card',
+    lines: [
+      { productId: 'prod-105', quantity: 2 },
+      { productId: 'prod-108', quantity: 3 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-1008',
+    invoiceNumber: `INV-${relCompactDate(12)}-01`,
+    storeId: 'store-1',
+    customerId: 'cust-4',
+    customerName: 'Reliance Fresh Procurement',
+    customerPhone: '+91 98111 88776',
+    cashierId: 'emp-2',
+    cashierName: 'Siddharth Rao',
+    date: relDateStamp(12, 12, 45),
+    paymentMethod: 'bank_transfer',
+    lines: [
+      { productId: 'prod-102', quantity: 8 },
+      { productId: 'prod-103', quantity: 4 },
+      { productId: 'prod-107', quantity: 6 }
+    ]
+  }),
+  // ================= STORE 1 — TRAILING 5 MONTHS =================
+  buildReconciledMockInvoice({
+    id: 'inv-1009',
+    invoiceNumber: 'INV-HIST-M1-01',
+    storeId: 'store-1',
+    customerId: 'cust-2',
+    customerName: 'Pooja Iyer',
+    customerPhone: '+91 98999 77665',
+    cashierId: 'emp-1',
+    cashierName: 'Vikram Malhotra',
+    date: relMonthDate(1, 18, 14, 15),
+    paymentMethod: 'card',
+    lines: [
+      { productId: 'prod-103', quantity: 4 },
+      { productId: 'prod-106', quantity: 5 },
+      { productId: 'prod-105', quantity: 1 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-1010',
+    invoiceNumber: 'INV-HIST-M2-01',
+    storeId: 'store-1',
+    customerId: 'cust-4',
+    customerName: 'Reliance Fresh Procurement',
+    customerPhone: '+91 98111 88776',
+    cashierId: 'emp-2',
+    cashierName: 'Siddharth Rao',
+    date: relMonthDate(2, 16, 11, 40),
+    paymentMethod: 'bank_transfer',
+    lines: [
+      { productId: 'prod-102', quantity: 10 },
+      { productId: 'prod-107', quantity: 8 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-1011',
+    invoiceNumber: 'INV-HIST-M3-01',
+    storeId: 'store-1',
+    customerId: 'cust-5',
+    customerName: 'Vikram Enterprise Wholesalers',
+    customerPhone: '+91 98333 44556',
+    cashierId: 'emp-1',
+    cashierName: 'Vikram Malhotra',
+    date: relMonthDate(3, 12, 17, 5),
+    paymentMethod: 'split',
+    lines: [
+      { productId: 'prod-104', quantity: 6 },
+      { productId: 'prod-106', quantity: 6 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-1012',
+    invoiceNumber: 'INV-HIST-M4-01',
+    storeId: 'store-1',
+    customerId: 'cust-1',
+    customerName: 'Rahul Deshmukh',
+    customerPhone: '+91 98211 22334',
+    cashierId: 'emp-3',
+    cashierName: 'Rahul Sharma',
+    date: relMonthDate(4, 20, 13, 30),
+    paymentMethod: 'upi',
+    lines: [
+      { productId: 'prod-101', quantity: 10 },
+      { productId: 'prod-103', quantity: 2 },
+      { productId: 'prod-108', quantity: 4 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-1013',
+    invoiceNumber: 'INV-HIST-M5-01',
+    storeId: 'store-1',
+    customerId: 'cust-6',
+    customerName: 'Sneha Kulkarni',
+    customerPhone: '+91 98700 11223',
+    cashierId: 'emp-1',
+    cashierName: 'Vikram Malhotra',
+    date: relMonthDate(5, 11, 15, 45),
+    paymentMethod: 'cash',
+    lines: [
+      { productId: 'prod-102', quantity: 4 },
+      { productId: 'prod-106', quantity: 3 }
+    ]
+  }),
+
+  // ================= STORE 2 (WESTSIDE EXPRESS) =================
+  buildReconciledMockInvoice({
+    id: 'inv-2001',
+    invoiceNumber: `INV-${TODAY_COMPACT}-21`,
+    storeId: 'store-2',
+    customerId: 'cust-201',
+    customerName: 'Karan Johar Studio Pantry',
+    customerPhone: '+91 98201 55661',
+    cashierId: 'emp-4',
+    cashierName: 'Ramesh Patel',
+    date: relDateStamp(0, 10, 35),
+    paymentMethod: 'upi',
+    upiTxnRef: 'UPI/882910311/HDFC',
+    lines: [
+      { productId: 'prod-201', quantity: 2 },
+      { productId: 'prod-203', quantity: 4 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-2002',
+    invoiceNumber: `INV-${TODAY_COMPACT}-22`,
+    storeId: 'store-2',
+    customerId: 'cust-202',
+    customerName: 'Neha Kapoor',
+    customerPhone: '+91 98202 66772',
+    cashierId: 'emp-4',
+    cashierName: 'Ramesh Patel',
+    date: relDateStamp(0, 13, 12),
+    paymentMethod: 'card',
+    lines: [
+      { productId: 'prod-202', quantity: 3 },
+      { productId: 'prod-204', quantity: 2 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-2003',
+    invoiceNumber: `INV-${YESTERDAY_COMPACT}-21`,
+    storeId: 'store-2',
+    customerId: 'cust-203',
+    customerName: 'Bandra Cafe Collective',
+    customerPhone: '+91 98203 77883',
+    cashierId: 'emp-1',
+    cashierName: 'Vikram Malhotra',
+    date: relDateStamp(1, 15, 20),
+    paymentMethod: 'bank_transfer',
+    lines: [
+      { productId: 'prod-203', quantity: 6 },
+      { productId: 'prod-205', quantity: 4 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-2004',
+    invoiceNumber: 'INV-WS-HIST-M1',
+    storeId: 'store-2',
+    customerId: 'cust-201',
+    customerName: 'Karan Johar Studio Pantry',
+    customerPhone: '+91 98201 55661',
+    cashierId: 'emp-4',
+    cashierName: 'Ramesh Patel',
+    date: relMonthDate(1, 15, 16, 10),
+    paymentMethod: 'card',
+    lines: [
+      { productId: 'prod-201', quantity: 4 },
+      { productId: 'prod-204', quantity: 5 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-2005',
+    invoiceNumber: 'INV-WS-HIST-M2',
+    storeId: 'store-2',
+    customerId: 'cust-203',
+    customerName: 'Bandra Cafe Collective',
+    customerPhone: '+91 98203 77883',
+    cashierId: 'emp-2',
+    cashierName: 'Siddharth Rao',
+    date: relMonthDate(2, 12, 11, 5),
+    paymentMethod: 'upi',
+    lines: [
+      { productId: 'prod-202', quantity: 10 },
+      { productId: 'prod-205', quantity: 6 }
+    ]
+  }),
+
+  // ================= STORE 3 (PHOENIX HYPER) =================
+  buildReconciledMockInvoice({
+    id: 'inv-3001',
+    invoiceNumber: `INV-${TODAY_COMPACT}-31`,
+    storeId: 'store-3',
+    customerId: 'cust-301',
+    customerName: 'Sonia Merchant',
+    customerPhone: '+91 98204 88994',
+    cashierId: 'emp-5',
+    cashierName: 'Anjali Verma',
+    date: relDateStamp(0, 11, 50),
+    paymentMethod: 'card',
+    lines: [
+      { productId: 'prod-301', quantity: 1 },
+      { productId: 'prod-302', quantity: 2 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-3002',
+    invoiceNumber: `INV-${YESTERDAY_COMPACT}-31`,
+    storeId: 'store-3',
+    customerId: 'cust-302',
+    customerName: 'TechPark Admin Desk',
+    customerPhone: '+91 98205 99005',
+    cashierId: 'emp-5',
+    cashierName: 'Anjali Verma',
+    date: relDateStamp(1, 17, 15),
+    paymentMethod: 'bank_transfer',
+    lines: [
+      { productId: 'prod-303', quantity: 3 },
+      { productId: 'prod-304', quantity: 4 }
+    ]
+  }),
+  buildReconciledMockInvoice({
+    id: 'inv-3003',
+    invoiceNumber: 'INV-PH-HIST-M1',
+    storeId: 'store-3',
+    customerId: 'cust-302',
+    customerName: 'TechPark Admin Desk',
+    customerPhone: '+91 98205 99005',
+    cashierId: 'emp-1',
+    cashierName: 'Vikram Malhotra',
+    date: relMonthDate(1, 21, 14, 0),
+    paymentMethod: 'bank_transfer',
+    lines: [
+      { productId: 'prod-301', quantity: 3 },
+      { productId: 'prod-304', quantity: 5 }
+    ]
+  })
 ];
 
 export const mockRestockOrders: RestockOrder[] = [
@@ -527,7 +1288,7 @@ export const mockRestockOrders: RestockOrder[] = [
     quotedUnitPrice: 390,
     totalQuotedAmount: 7800,
     status: 'quotation_sent',
-    createdAt: '2026-08-05 10:15',
+    createdAt: relDateStamp(0, 9, 15),
     notes: 'Auto-triggered low stock alert (Stock: 8 / Threshold: 12).'
   },
   {
@@ -543,10 +1304,120 @@ export const mockRestockOrders: RestockOrder[] = [
     quotedUnitPrice: 350,
     totalQuotedAmount: 5250,
     status: 'dispatched',
-    createdAt: '2026-08-04 18:30',
-    deliveryDate: '2026-08-06',
+    createdAt: relDateStamp(1, 16, 30),
+    deliveryDate: relIsoDate(-1),
     trackingNumber: 'LOGX-998812',
     notes: 'Order confirmed and in transit via express dispatch.'
+  },
+  {
+    id: 'ro-503',
+    retailerStoreId: 'store-1',
+    retailerName: 'Ellic Mart - Downtown Flagship',
+    wholesalerId: 'ws-101',
+    wholesalerName: 'Metro Mega Distribution Pvt Ltd',
+    productId: 'prod-101',
+    productName: 'Organic Whole Milk 1L',
+    suggestedQty: 40,
+    quotedQty: 40,
+    quotedUnitPrice: 49,
+    totalQuotedAmount: 1960,
+    status: 'delivered',
+    createdAt: relDateStamp(8, 9, 0),
+    deliveryDate: relIsoDate(7),
+    trackingNumber: 'LOGX-994102',
+    stockAppliedOnDelivery: true,
+    notes: 'Delivered ahead of 24h cold-chain SLA.'
+  },
+  {
+    id: 'ro-504',
+    retailerStoreId: 'store-1',
+    retailerName: 'Ellic Mart - Downtown Flagship',
+    wholesalerId: 'ws-101',
+    wholesalerName: 'Metro Mega Distribution Pvt Ltd',
+    productId: 'prod-103',
+    productName: 'Extra Virgin Olive Oil 1L',
+    suggestedQty: 18,
+    quotedQty: 18,
+    quotedUnitPrice: 825,
+    totalQuotedAmount: 14850,
+    status: 'delivered',
+    createdAt: relMonthDate(1, 10, 10, 0),
+    deliveryDate: relMonthOnlyDate(1, 12),
+    trackingNumber: 'LOGX-887210',
+    stockAppliedOnDelivery: true,
+    notes: 'Delivered intact with batch seal verification.'
+  },
+  {
+    id: 'ro-505',
+    retailerStoreId: 'store-1',
+    retailerName: 'Ellic Mart - Downtown Flagship',
+    wholesalerId: 'ws-102',
+    wholesalerName: 'Apex FMCG Supply Chain',
+    productId: 'prod-108',
+    productName: 'Herbal Green Tea 25 Bags',
+    suggestedQty: 25,
+    quotedQty: 25,
+    quotedUnitPrice: 140,
+    totalQuotedAmount: 3500,
+    status: 'delivered',
+    createdAt: relMonthDate(2, 14, 11, 20),
+    deliveryDate: relMonthOnlyDate(2, 16),
+    trackingNumber: 'APEX-771034',
+    stockAppliedOnDelivery: true,
+    notes: 'Delivered in full.'
+  },
+  // Store 2 restock orders
+  {
+    id: 'ro-506',
+    retailerStoreId: 'store-2',
+    retailerName: 'Ellic Express - Westside (Store B)',
+    wholesalerId: 'ws-101',
+    wholesalerName: 'Metro Mega Distribution Pvt Ltd',
+    productId: 'prod-203',
+    productName: 'Cold Brew Concentrate 250ml',
+    suggestedQty: 24,
+    quotedQty: 24,
+    quotedUnitPrice: 190,
+    totalQuotedAmount: 4560,
+    status: 'quotation_sent',
+    createdAt: relDateStamp(0, 10, 0),
+    notes: 'Bandra West chiller threshold alert.'
+  },
+  {
+    id: 'ro-507',
+    retailerStoreId: 'store-2',
+    retailerName: 'Ellic Express - Westside (Store B)',
+    wholesalerId: 'ws-101',
+    wholesalerName: 'Metro Mega Distribution Pvt Ltd',
+    productId: 'prod-201',
+    productName: 'A2 Gir Cow Ghee 500ml',
+    suggestedQty: 15,
+    quotedQty: 15,
+    quotedUnitPrice: 660,
+    totalQuotedAmount: 9900,
+    status: 'delivered',
+    createdAt: relDateStamp(15, 11, 0),
+    deliveryDate: relIsoDate(13),
+    trackingNumber: 'LOGX-995500',
+    stockAppliedOnDelivery: true,
+    notes: 'Delivered to Bandra West dock.'
+  },
+  // Store 3 restock orders
+  {
+    id: 'ro-508',
+    retailerStoreId: 'store-3',
+    retailerName: 'Ellic Hyper - Phoenix Mall (Store C)',
+    wholesalerId: 'ws-102',
+    wholesalerName: 'Apex FMCG Supply Chain',
+    productId: 'prod-303',
+    productName: 'Espresso Machine Descaler 500ml',
+    suggestedQty: 20,
+    quotedQty: 20,
+    quotedUnitPrice: 520,
+    totalQuotedAmount: 10400,
+    status: 'po_created',
+    createdAt: relDateStamp(1, 14, 0),
+    notes: 'Awaiting dispatch confirmation for Lower Parel bay.'
   }
 ];
 
@@ -580,8 +1451,34 @@ export const mockCustomerOrders: CustomerOrder[] = [
     paymentStatus: 'paid_online',
     paymentMethod: 'UPI',
     orderStatus: 'ready_for_pickup',
-    createdAt: '2026-08-05 18:45',
+    createdAt: relDateStamp(0, 12, 45),
     pickupQrCode: 'QR-PICKUP-ORD-7711'
+  },
+  {
+    id: 'co-902',
+    orderNumber: 'ORD-ELLIC-7724',
+    customerId: 'cust-202',
+    customerName: 'Neha Kapoor',
+    customerPhone: '+91 98202 66772',
+    storeId: 'store-2',
+    storeName: 'Ellic Express - Westside (Store B)',
+    orderType: 'delivery',
+    deliveryAddress: 'Carter Road, Bandra West',
+    items: [
+      {
+        productId: 'prod-202',
+        productName: 'Sourdough Multigrain Loaf',
+        quantity: 2,
+        unitPrice: 145,
+        image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&q=80&w=300'
+      }
+    ],
+    totalAmount: 290,
+    paymentStatus: 'paid_online',
+    paymentMethod: 'UPI',
+    orderStatus: 'confirmed',
+    createdAt: relDateStamp(0, 13, 20),
+    pickupQrCode: 'QR-PICKUP-ORD-7724'
   }
 ];
 
@@ -597,7 +1494,7 @@ export const mockSuppliers: Supplier[] = [
     gstin: '27AABCM8821K1Z4',
     categories: ['Dairy & Eggs', 'Grains & Pulses'],
     rating: 4.8,
-    createdAt: '2026-01-10'
+    createdAt: relMonthOnlyDate(6, 10)
   },
   {
     id: 'sup-2',
@@ -608,9 +1505,9 @@ export const mockSuppliers: Supplier[] = [
     email: 'b2b@hfcg-distributors.com',
     address: 'Warehouse Complex #4, Bhiwandi',
     gstin: '27AABCH1092Q1Z9',
-    categories: ['Snacks & Beverages', 'Instant Food'],
+    categories: ['Snacks & Nuts', 'Beverages', 'Oils & Spices'],
     rating: 4.6,
-    createdAt: '2026-02-15'
+    createdAt: relMonthOnlyDate(5, 15)
   },
   {
     id: 'sup-3',
@@ -621,9 +1518,35 @@ export const mockSuppliers: Supplier[] = [
     email: 'priya@bandraorganic.com',
     address: 'Linking Road, Bandra West, Mumbai',
     gstin: '27AAECB4491J1ZT',
-    categories: ['Dairy & Eggs', 'Organic Staples'],
+    categories: ['Dairy & Eggs', 'Bakery & Fresh', 'Grains & Pulses'],
     rating: 4.9,
-    createdAt: '2026-03-01'
+    createdAt: relMonthOnlyDate(4, 1)
+  },
+  {
+    id: 'sup-4',
+    storeId: 'store-2',
+    name: 'West Coast Gourmet Supply',
+    contactPerson: 'Arjun Shetty',
+    phone: '+91 98450 33112',
+    email: 'dispatch@westcoastgourmet.in',
+    address: 'Andheri West Industrial Estate, Mumbai',
+    gstin: '27AAECW9912R1Z1',
+    categories: ['Beverages', 'Snacks & Nuts'],
+    rating: 4.7,
+    createdAt: relMonthOnlyDate(3, 18)
+  },
+  {
+    id: 'sup-5',
+    storeId: 'store-3',
+    name: 'Lower Parel Bulk Distributors',
+    contactPerson: 'Kishore Desai',
+    phone: '+91 98550 88221',
+    email: 'orders@lpbulk.in',
+    address: 'Senapati Bapat Marg, Lower Parel',
+    gstin: '27AAECL2201M1Z5',
+    categories: ['Electronics', 'Oils & Spices', 'Grains & Pulses'],
+    rating: 4.8,
+    createdAt: relMonthOnlyDate(4, 12)
   }
 ];
 
@@ -636,7 +1559,7 @@ export const mockRestockLogs: RestockLog[] = [
     quantityAdded: 50,
     previousStock: 10,
     newStock: 60,
-    date: '2026-08-04 10:30',
+    date: relDateStamp(1, 10, 30),
     addedBy: 'Rahul Sharma',
     addedById: 'emp-3',
     supplierId: 'sup-1',
@@ -651,12 +1574,42 @@ export const mockRestockLogs: RestockLog[] = [
     quantityAdded: 25,
     previousStock: 8,
     newStock: 33,
-    date: '2026-08-05 14:15',
+    date: relDateStamp(3, 14, 15),
     addedBy: 'Rahul Sharma',
     addedById: 'emp-3',
     supplierId: 'sup-1',
     supplierName: 'Maharashtra Agro & Dairy Ltd',
     notes: 'Bulk sack restock received'
+  },
+  {
+    id: 'rst-log-03',
+    storeId: 'store-2',
+    productId: 'prod-201',
+    productName: 'A2 Gir Cow Ghee 500ml',
+    quantityAdded: 15,
+    previousStock: 4,
+    newStock: 19,
+    date: relDateStamp(2, 11, 45),
+    addedBy: 'Ramesh Patel',
+    addedById: 'emp-4',
+    supplierId: 'sup-3',
+    supplierName: 'Bandra Organic Farms Co.',
+    notes: 'Glass jar batch inspection passed'
+  },
+  {
+    id: 'rst-log-04',
+    storeId: 'store-3',
+    productId: 'prod-304',
+    productName: 'Bulk Basmati Reserve 10kg',
+    quantityAdded: 12,
+    previousStock: 3,
+    newStock: 15,
+    date: relDateStamp(4, 15, 20),
+    addedBy: 'Anjali Verma',
+    addedById: 'emp-5',
+    supplierId: 'sup-5',
+    supplierName: 'Lower Parel Bulk Distributors',
+    notes: 'Pallet unloaded at Phoenix loading bay'
   }
 ];
 
@@ -669,7 +1622,7 @@ export const mockBusinessApplications: BusinessApplication[] = [
     phone: '+91 98760 12345',
     city: 'Pune',
     gstin: '27AABCA9912K1Z8',
-    appliedAt: '2026-08-05 09:20',
+    appliedAt: relDateStamp(0, 9, 20),
     status: 'pending_review',
     assignedAdminId: 'admin-01',
     assignedAdminName: 'Siddharth Admin',
@@ -684,7 +1637,7 @@ export const mockBusinessApplications: BusinessApplication[] = [
     phone: '+91 98111 55667',
     city: 'Ahmedabad',
     gstin: '24AAACD4421M1ZX',
-    appliedAt: '2026-08-05 11:45',
+    appliedAt: relDateStamp(0, 11, 45),
     status: 'pending_review',
     assignedAdminId: 'admin-01',
     assignedAdminName: 'Siddharth Admin',
@@ -699,11 +1652,11 @@ export const mockBusinessApplications: BusinessApplication[] = [
     phone: '+91 98222 88990',
     city: 'Jaipur',
     gstin: '08AABCH7712N1ZY',
-    appliedAt: '2026-08-04 16:10',
+    appliedAt: relDateStamp(1, 16, 10),
     status: 'approved',
     assignedAdminId: 'admin-01',
     assignedAdminName: 'Siddharth Admin',
-    reviewedAt: '2026-08-05 08:30',
+    reviewedAt: relDateStamp(0, 8, 30),
     reviewedBy: 'Siddharth Admin',
     selectedPlanId: 'plan-growth',
     notes: 'Approved after verification of GSTIN and trade license.'
@@ -829,7 +1782,7 @@ export const mockEmployees: Employee[] = [
     email: 'crew@ellic.com',
     phone: '+91 98222 33344',
     permissions: {
-      canApplyDiscount: false, // Strict Rule: Crew cannot apply or approve discounts
+      canApplyDiscount: false,
       inventoryEdit: true,
       reports: false,
       employeeManagement: false,
@@ -847,7 +1800,25 @@ export const mockEmployees: Employee[] = [
     email: 'ramesh@ellicmart.com',
     phone: '+91 98333 44455',
     permissions: {
-      canApplyDiscount: false, // Strict Rule: Crew cannot apply or approve discounts
+      canApplyDiscount: false,
+      inventoryEdit: true,
+      reports: false,
+      employeeManagement: false,
+      restockOrders: true
+    },
+    status: 'active'
+  },
+  {
+    id: 'emp-5',
+    storeId: 'store-3',
+    clientId: 'client-001',
+    assignedStoreIds: ['store-3'],
+    name: 'Anjali Verma',
+    role: 'crew',
+    email: 'anjali@ellicmart.com',
+    phone: '+91 98444 55566',
+    permissions: {
+      canApplyDiscount: false,
       inventoryEdit: true,
       reports: false,
       employeeManagement: false,
@@ -870,7 +1841,7 @@ export const mockNotifications: AppNotification[] = [
   {
     id: 'notif-2',
     title: 'New Quotation Received',
-    message: 'Maharashtra Agro & Dairy prepared quotation for 20x Basmati Rice @ ₹390/unit.',
+    message: 'Metro Mega Distribution prepared quotation for 20x Basmati Rice @ ₹390/unit.',
     category: 'restock',
     timestamp: '25 mins ago',
     read: false,
@@ -888,7 +1859,7 @@ export const mockNotifications: AppNotification[] = [
   {
     id: 'notif-4',
     title: 'UPI Payment Confirmed',
-    message: 'Invoice #INV-2026-0805-01 ₹532 paid via UPI.',
+    message: 'Invoice #' + `INV-${TODAY_COMPACT}-01` + ' paid via UPI.',
     category: 'payment',
     timestamp: '2 hours ago',
     read: true,
@@ -899,21 +1870,21 @@ export const mockNotifications: AppNotification[] = [
 export const mockAuditLogs: AuditLog[] = [
   {
     id: 'log-1',
-    user: 'Vikram Malhotra',
-    role: 'owner',
+    user: 'Rahul Sharma',
+    role: 'crew',
     action: 'POS Sale Executed',
-    details: 'Generated GST Invoice #INV-2026-0805-01 for ₹532',
-    timestamp: '2026-08-05 14:32:10',
+    details: `Generated GST Invoice #INV-${TODAY_COMPACT}-01 for Rahul Deshmukh`,
+    timestamp: `${relDateStamp(0, 9, 42)}:10`,
     ipAddress: '103.22.141.5',
     status: 'success'
   },
   {
     id: 'log-2',
-    user: 'Metro Mega Wholesaler',
+    user: 'Metro Mega Distribution Pvt Ltd',
     role: 'wholesaler_admin',
     action: 'Quotation Generated',
     details: 'Submitted Restock Quote for PO #ro-501 (20 units Basmati Rice)',
-    timestamp: '2026-08-05 10:15:22',
+    timestamp: `${relDateStamp(0, 9, 15)}:22`,
     ipAddress: '115.98.201.12',
     status: 'success'
   },
@@ -923,7 +1894,7 @@ export const mockAuditLogs: AuditLog[] = [
     role: 'customer',
     action: 'Pickup Order Placed',
     details: 'Placed Pickup Order #ORD-ELLIC-7711 online for ₹1,360',
-    timestamp: '2026-08-05 18:45:00',
+    timestamp: `${relDateStamp(0, 12, 45)}:00`,
     ipAddress: '49.207.50.88',
     status: 'success'
   }
@@ -942,7 +1913,7 @@ export const mockSubscriptions: SubscriptionPlan[] = [
     maxStores: 5,
     maxProducts: 10000,
     status: 'active',
-    renewalDate: '2026-10-01',
+    renewalDate: relMonthOnlyDate(-2, 1),
     gracePeriodDays: 7
   }
 ];
@@ -1378,4 +2349,3 @@ export const mockInvoiceTemplates: InvoiceTemplate[] = [
     createdAt: '2026-08-05'
   }
 ];
-

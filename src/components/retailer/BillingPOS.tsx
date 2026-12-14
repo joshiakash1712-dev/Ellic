@@ -36,8 +36,12 @@ import {
   Building2,
   BookOpen,
   AlertCircle,
+  AlertTriangle,
+  Banknote,
+  Landmark,
   Clock
 } from 'lucide-react';
+import { calculateLineItemAndBillTotals, round2 } from '../../utils/analyticsMetrics';
 import { StockStatusBadge } from '../common/StockStatusBadge';
 
 export interface BillingPOSProps {
@@ -159,14 +163,14 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
   const addToCart = (product: Product) => {
     const liveProduct = products.find(p => p.id === product.id) || product;
     if (liveProduct.stock <= 0) {
-      triggerShortcutNotice(`⚠️ "${liveProduct.name}" is out of stock.`);
+      triggerShortcutNotice(`"${liveProduct.name}" is out of stock.`);
       return;
     }
     setCart(prev => {
       const existing = prev.find(item => item.product.id === liveProduct.id);
       if (existing) {
         if (existing.quantity >= liveProduct.stock) {
-          triggerShortcutNotice(`⚠️ Only ${liveProduct.stock} units of "${liveProduct.name}" available in stock.`);
+          triggerShortcutNotice(`Only ${liveProduct.stock} units of "${liveProduct.name}" available in stock.`);
           return prev; // Limit to stock
         }
         return prev.map(item =>
@@ -187,7 +191,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
             const newQty = item.quantity + delta;
             if (newQty <= 0) return null;
             if (delta > 0 && newQty > maxStock) {
-              triggerShortcutNotice(`⚠️ Only ${maxStock} units of "${item.product.name}" available in stock.`);
+              triggerShortcutNotice(`Only ${maxStock} units of "${item.product.name}" available in stock.`);
               return item;
             }
             return { ...item, product: liveProduct || item.product, quantity: newQty };
@@ -200,7 +204,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
 
   const updateItemDiscount = (productId: string, discountAmount: number) => {
     if (isCrew) {
-      triggerShortcutNotice('🔒 Discounts are available to the Store Owner only.');
+      triggerShortcutNotice('Discounts are available to the Store Owner only.');
       return;
     }
     setCart(prev =>
@@ -241,99 +245,33 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
     setFlatDiscountInput('');
   };
 
-  // Subtotal, Discounts & Per-Line GST Calculations
-  const subtotal = Number(
-    cart.reduce((acc, item) => acc + item.product.sellingPrice * item.quantity, 0).toFixed(2)
-  );
-  const itemDiscountsTotal = isCrew
-    ? 0
-    : Number(
-        cart
-          .reduce(
-            (acc, item) =>
-              acc + Math.min(item.product.sellingPrice * item.quantity, Math.max(0, item.discount)),
-            0
-          )
-          .toFixed(2)
-      );
-  const flatDiscountVal = isCrew ? 0 : (parseFloat(flatDiscountInput) || 0);
-  const percentDiscountAmount = isCrew ? 0 : Number(((subtotal * billDiscountPercent) / 100).toFixed(2));
-  const billDiscountAmount = isCrew
-    ? 0
-    : billDiscountPercent > 0
-    ? percentDiscountAmount
-    : Math.min(subtotal, flatDiscountVal);
-  const loyaltyDiscount =
-    !isCrew && redeemPoints && selectedCustomer
-      ? Math.min(subtotal, selectedCustomer.loyaltyPoints)
-      : 0;
-  const totalDiscount = isCrew
-    ? 0
-    : Number(Math.min(subtotal, itemDiscountsTotal + billDiscountAmount + loyaltyDiscount).toFixed(2));
-
-  const taxableAmount = Number(Math.max(0, subtotal - totalDiscount).toFixed(2));
-  const netAfterItemDiscounts = Number(Math.max(0, subtotal - itemDiscountsTotal).toFixed(2));
-  const extraBillDiscount = Number(Math.max(0, totalDiscount - itemDiscountsTotal).toFixed(2));
-
-  // Calculate GST separately for each cart line using that product's own taxRate
-  let allocatedBillDiscount = 0;
-  const lineCalculations = cart.map((item, idx) => {
-    const lineGross = Number((item.product.sellingPrice * item.quantity).toFixed(2));
-    const lineItemDiscount = isCrew
-      ? 0
-      : Number(Math.min(lineGross, Math.max(0, item.discount)).toFixed(2));
-    const lineAfterItemDiscount = Number(Math.max(0, lineGross - lineItemDiscount).toFixed(2));
-
-    let lineBillDiscountShare = 0;
-    if (extraBillDiscount > 0 && netAfterItemDiscounts > 0) {
-      if (idx === cart.length - 1) {
-        lineBillDiscountShare = Number(
-          Math.max(0, extraBillDiscount - allocatedBillDiscount).toFixed(2)
-        );
-      } else {
-        lineBillDiscountShare = Number(
-          ((lineAfterItemDiscount / netAfterItemDiscounts) * extraBillDiscount).toFixed(2)
-        );
-        allocatedBillDiscount = Number((allocatedBillDiscount + lineBillDiscountShare).toFixed(2));
-      }
-    }
-
-    const effectiveLineDiscount = Number(
-      Math.min(lineGross, lineItemDiscount + lineBillDiscountShare).toFixed(2)
-    );
-    const lineTaxable = Number(Math.max(0, lineGross - effectiveLineDiscount).toFixed(2));
-    const rate = Number(item.product.taxRate) || 0;
-    const rawLineTax = isGSTInvoice ? (lineTaxable * rate) / 100 : 0;
-    const lineCgst = isGSTInvoice ? Number((rawLineTax / 2).toFixed(2)) : 0;
-    const lineSgst = isGSTInvoice ? Number((rawLineTax / 2).toFixed(2)) : 0;
-    const lineTax = isGSTInvoice ? Number((lineCgst + lineSgst).toFixed(2)) : 0;
-    const lineTotal = Number((lineTaxable + lineTax).toFixed(2));
-
-    return {
-      productId: item.product.id,
-      productName: item.product.name,
+  // Subtotal, Discounts & Canonical Per-Line GST Calculations
+  const flatDiscountVal = isCrew ? 0 : Math.max(0, parseFloat(flatDiscountInput) || 0);
+  const billingTotals = calculateLineItemAndBillTotals({
+    items: cart.map(item => ({
+      product: item.product,
       quantity: item.quantity,
-      unitPrice: item.product.sellingPrice,
-      discount: effectiveLineDiscount,
-      taxRate: rate,
-      cgstAmount: lineCgst,
-      sgstAmount: lineSgst,
-      taxAmount: lineTax,
-      total: lineTotal
-    };
+      discountPercentage: 0,
+      discountFlat: isCrew ? 0 : Math.max(0, item.discount)
+    })),
+    billDiscountPercent: isCrew ? 0 : billDiscountPercent,
+    flatDiscountAmount: billDiscountPercent > 0 ? 0 : flatDiscountVal,
+    loyaltyPointsToRedeem: !isCrew && redeemPoints && selectedCustomer ? selectedCustomer.loyaltyPoints : 0,
+    isGSTInvoice,
+    isCrew
   });
 
-  const cgst = isGSTInvoice
-    ? Number(lineCalculations.reduce((acc, item) => acc + item.cgstAmount, 0).toFixed(2))
-    : 0;
-  const sgst = isGSTInvoice
-    ? Number(lineCalculations.reduce((acc, item) => acc + item.sgstAmount, 0).toFixed(2))
-    : 0;
-  const igst = 0;
-  const totalTaxAmount = isGSTInvoice ? Number((cgst + sgst + igst).toFixed(2)) : 0;
-  const grandTotal = Number(
-    lineCalculations.reduce((acc, item) => acc + item.total, 0).toFixed(2)
-  );
+  const subtotal = billingTotals.subtotal;
+  const itemDiscountsTotal = billingTotals.itemDiscountSum;
+  const billDiscountAmount = billingTotals.billDiscountAmount;
+  const loyaltyDiscount = billingTotals.loyaltyCreditDiscount;
+  const totalDiscount = billingTotals.discountTotal;
+  const lineCalculations = billingTotals.computedItems;
+  const cgst = billingTotals.cgst;
+  const sgst = billingTotals.sgst;
+  const igst = billingTotals.igst;
+  const totalTaxAmount = billingTotals.totalTax;
+  const grandTotal = billingTotals.grandTotal;
 
   const distinctTaxRates = Array.from(
     new Set<number>(cart.map(i => Number(i.product.taxRate) || 0))
@@ -402,39 +340,37 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
       const available = liveProd ? Number(liveProd.stock ?? 0) : 0;
       if (!liveProd || item.quantity <= 0 || available < item.quantity) {
         triggerShortcutNotice(
-          `⚠️ Insufficient stock for "${item.product.name}" (Available: ${Math.max(0, available)}, Requested: ${item.quantity}).`
+          `Insufficient stock for "${item.product.name}" (Available: ${Math.max(0, available)}, Requested: ${item.quantity}).`
         );
         return;
       }
     }
 
-    const itemsData = lineCalculations.map(
-      ({ cgstAmount: _cgst, sgstAmount: _sgst, ...lineItem }) => lineItem
-    );
+    const itemsData = lineCalculations;
 
     if (paymentMethod === 'credit') {
       if (!selectedCustomer) {
-        triggerShortcutNotice('⚠️ Customer Required: A customer profile must be selected for Credit / Khata sales.');
+        triggerShortcutNotice('Customer Required: A customer profile must be selected for Credit / Khata sales.');
         return;
       }
     }
 
     if (paymentMethod === 'split') {
       if (totalSplitTendered > grandTotal) {
-        triggerShortcutNotice(`⚠️ Payment exceeds bill total by ₹${totalSplitTendered - grandTotal}.`);
+        triggerShortcutNotice(`Payment exceeds bill total by ₹${round2(totalSplitTendered - grandTotal)}.`);
         return;
       }
       if (totalSplitTendered < grandTotal) {
-        triggerShortcutNotice(`⚠️ Incomplete split payment: ₹${grandTotal - totalSplitTendered} remaining.`);
+        triggerShortcutNotice(`Incomplete split payment: ₹${round2(grandTotal - totalSplitTendered)} remaining.`);
         return;
       }
       if (totalSplitTendered === 0 && grandTotal > 0) {
-        triggerShortcutNotice('⚠️ Please enter split payment amounts.');
+        triggerShortcutNotice('Please enter split payment amounts.');
         return;
       }
     }
 
-    const earnedPoints = Math.round(grandTotal * 0.05);
+    const earnedPoints = billingTotals.loyaltyPointsEarned;
     const redeemedPoints = isCrew ? 0 : (redeemPoints ? loyaltyDiscount : 0);
 
     isCheckingOutRef.current = true;
@@ -511,7 +447,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
         const pdfInvoiceUrl = `https://ellic.com/invoices/pdf/${inv.invoiceNumber}.pdf`;
 
         const cashierName = inv.cashierName || userProfile?.name || 'Staff Cashier';
-        const whatsappText = `*TAX INVOICE / OFFICIAL BILL* 🧾
+        const whatsappText = `*TAX INVOICE / OFFICIAL BILL*
 *Store:* ${inv.storeName}
 *Cashier / Billed by:* ${cashierName}
 --------------------------------
@@ -543,7 +479,7 @@ Thank you for shopping with ${inv.storeName}!`;
         }
       }
     } catch (err: any) {
-      triggerShortcutNotice(`⚠️ ${err?.message || 'Sale rejected due to insufficient stock.'}`);
+      triggerShortcutNotice(`${err?.message || 'Sale rejected due to insufficient stock.'}`);
     } finally {
       isCheckingOutRef.current = false;
       setIsCheckingOut(false);
@@ -586,12 +522,12 @@ Thank you for shopping with ${inv.storeName}!`;
         const available = Math.max(0, Number(liveProd.stock ?? 0));
         if (available <= 0) {
           changed = true;
-          clampedMessage = `⚠️ "${liveProd.name}" went out of stock remotely and was removed from cart.`;
+          clampedMessage = `"${liveProd.name}" went out of stock remotely and was removed from cart.`;
           return null;
         }
         if (item.quantity > available) {
           changed = true;
-          clampedMessage = `⚠️ Stock for "${liveProd.name}" changed to ${available}; cart quantity adjusted.`;
+          clampedMessage = `Stock for "${liveProd.name}" changed to ${available}; cart quantity adjusted.`;
           return { ...item, product: liveProd, quantity: available };
         }
         if (item.product.stock !== liveProd.stock || item.product.sellingPrice !== liveProd.sellingPrice) {
@@ -803,7 +739,7 @@ Thank you for shopping with ${inv.storeName}!`;
       {/* Active Store Visibility Header (FIX 3: Immediate Active Store Identification) */}
       <div className="bg-[#121826] border border-emerald-500/25 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
           <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="text-slate-400 font-medium">Active Store:</span>
           <span className="font-extrabold text-white truncate">
@@ -1002,6 +938,11 @@ Thank you for shopping with ${inv.storeName}!`;
                           'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=300'
                         }
                         alt={prod.name}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96"><rect width="160" height="96" fill="#1e293b"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="11" font-weight="bold">NO IMAGE</text></svg>');
+                        }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <span className="absolute bottom-1.5 left-1.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#0A0E1A]/85 text-slate-300 backdrop-blur-sm border border-slate-700">
@@ -1492,13 +1433,14 @@ Thank you for shopping with ${inv.storeName}!`;
                   )}
                 </div>
                 {!selectedCustomer ? (
-                  <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px]">
-                    ⚠️ Customer profile required. Please select or register a customer above for Credit / Khata billing.
+                  <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px] flex items-start gap-2">
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                    <span>Customer profile required. Please select or register a customer above for Credit / Khata billing.</span>
                   </div>
                 ) : (
-                  <div className="text-[11px] text-slate-300">
+                  <div className="text-[11px] text-slate-300 tabular-nums">
                     Grand total (₹{grandTotal}) will be added to <strong>{selectedCustomer.name}</strong>'s credit ledger.
-                    New balance: <strong className="text-amber-400 font-mono">₹{(Number(selectedCustomer.creditBalance) || 0) + grandTotal}</strong>
+                    New balance: <strong className="text-amber-400 font-mono">₹{round2((Number(selectedCustomer.creditBalance) || 0) + grandTotal)}</strong>
                   </div>
                 )}
               </div>
@@ -1556,7 +1498,8 @@ Thank you for shopping with ${inv.storeName}!`;
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
                         <label htmlFor="input-split-cash" className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                          <span>💵 Cash</span>
+                          <Banknote className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>Cash</span>
                           <span className="text-[10px] text-slate-500 font-normal">₹</span>
                         </label>
                         {splitRemaining > 0 && (
@@ -1590,7 +1533,8 @@ Thank you for shopping with ${inv.storeName}!`;
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
                         <label htmlFor="input-split-card" className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                          <span>💳 Card</span>
+                          <CreditCard className="w-3.5 h-3.5 text-blue-400" />
+                          <span>Card</span>
                           <span className="text-[10px] text-slate-500 font-normal">₹</span>
                         </label>
                         {splitRemaining > 0 && (
@@ -1623,7 +1567,8 @@ Thank you for shopping with ${inv.storeName}!`;
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
                         <label htmlFor="input-split-upi" className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                          <span>📱 UPI / QR</span>
+                          <QrCode className="w-3.5 h-3.5 text-teal-400" />
+                          <span>UPI / QR</span>
                           <span className="text-[10px] text-slate-500 font-normal">₹</span>
                         </label>
                         {splitRemaining > 0 && (
@@ -1656,7 +1601,8 @@ Thank you for shopping with ${inv.storeName}!`;
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
                         <label htmlFor="input-split-bank" className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                          <span>🏛️ Bank Transfer</span>
+                          <Landmark className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Bank Transfer</span>
                           <span className="text-[10px] text-slate-500 font-normal">₹</span>
                         </label>
                         {splitRemaining > 0 && (
@@ -1797,7 +1743,7 @@ Thank you for shopping with ${inv.storeName}!`;
       {/* Transient Keyboard Shortcut Feedback Toast */}
       {shortcutNotice && (
         <div className="fixed top-20 right-6 z-50 bg-slate-900/95 backdrop-blur-md text-white font-bold text-xs px-3.5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 border border-emerald-500/60 animate-in slide-in-from-top-2 duration-150 pointer-events-none">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
           <Zap className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="text-slate-200">{shortcutNotice}</span>
         </div>

@@ -635,7 +635,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         onOpenSignIn={handleOpenSignIn}
         onOpenGetStarted={handleOpenGetStarted}
         onOpenContact={() => setIsContactOpen(true)}
-        onOpenAppPreview={onLaunchDemo}
+        onOpenAppPreview={onLaunchApp}
         onOpenGuide={() => handleOpenGuide()}
         onOpenKnowledgePage={handleNavigateToKnowledgePage}
         guideProgressStep={guideProgressState.currentStep}
@@ -648,10 +648,6 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         {/* 1. Hero */}
         <HeroSection
           onOpenGetStarted={handleOpenGetStarted}
-          onLaunchApp={onLaunchDemo}
-          onOpenGuide={(step) => handleOpenGuide(step)}
-          guideProgressStep={guideProgressState.currentStep}
-          guideCompleted={guideProgressState.completed}
         />
 
         {/* 2. Problem */}

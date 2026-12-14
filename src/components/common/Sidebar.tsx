@@ -258,8 +258,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-label="Sidebar Navigation"
         className="hidden md:flex w-[240px] shrink-0 h-[100dvh] max-h-[100dvh] glass-panel border-r border-slate-800 text-slate-300 p-2.5 flex-col min-h-0 relative overflow-hidden outline-none select-none z-30"
       >
-        {/* Subtle brand gradient backdrop BEHIND the glass sidebar */}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-blue-600/10 via-sky-500/5 to-transparent pointer-events-none" />
         
         {/* ============================================================= */}
         {/* REGION 1: BRANDING & STORE SELECTOR (Fixed Header, shrink-0)   */}
@@ -288,8 +286,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Active Store / Executive Admin Profile Pill */}
           {activeModule === 'admin' ? (
-            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-gradient-to-r from-blue-950/60 to-[#161D2C] border border-sky-500/30 shadow-sm shrink-0">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center font-black text-xs shadow-md shrink-0">
+            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#161D2C] border border-sky-500/30 shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-black text-xs shrink-0">
                 <ShieldAlert className="w-3.5 h-3.5 text-white" />
               </div>
               <div className="min-w-0 flex-1">
@@ -297,14 +295,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {isSuperAdmin ? 'Superadmin Hub' : 'Platform Operations'}
                 </div>
                 <div className="text-[10px] text-sky-400 font-semibold truncate flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
                   <span>Root Governance · {stores.length} Outlets</span>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#161D2C] border border-slate-800 shadow-sm shrink-0">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-sky-500 text-white flex items-center justify-center font-bold text-xs shadow-md shrink-0">
+            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#161D2C] border border-slate-800 shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                 {activeStore?.name?.slice(0, 2).toUpperCase() || '--'}
               </div>
               <div className="min-w-0 flex-1">
@@ -372,9 +370,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onKeyDown={(e) => handleNavKeyDown(e, index, items)}
                 aria-current={isActive ? 'page' : undefined}
                 aria-selected={isActive}
-                className={`w-full min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                className={`w-full min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                   isActive
-                    ? 'bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/20 font-bold'
+                    ? 'bg-blue-600 text-white shadow-xs font-bold'
                     : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
                 }`}
               >
@@ -568,9 +566,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               className="relative w-[310px] max-w-[85vw] glass-panel border-r border-slate-800 text-slate-100 shadow-2xl flex flex-col justify-between z-10 overflow-y-auto touch-pan-y"
             >
-              {/* Subtle brand gradient backdrop BEHIND mobile glass drawer */}
-              <div className="absolute inset-0 -z-10 bg-gradient-to-b from-blue-600/10 via-sky-500/5 to-transparent pointer-events-none" />
-
               {/* Swipe Left Handle Affordance on drawer edge */}
               <div className="absolute right-1.5 top-1/2 -translate-y-1/2 w-1 h-12 rounded-full bg-slate-700/60 pointer-events-none" />
 
@@ -594,9 +589,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 {/* Active Store & Role Summary Card */}
                 {activeModule === 'admin' ? (
-                  <div className="p-3.5 rounded-xl bg-gradient-to-r from-blue-950/60 to-[#161D2C] border border-sky-500/30 shadow-md space-y-2">
+                  <div className="p-3.5 rounded-xl bg-[#161D2C] border border-sky-500/30 space-y-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center font-black text-xs shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-black text-xs shrink-0">
                         <ShieldAlert className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -604,7 +599,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           {isSuperAdmin ? 'Superadmin Control Hub' : 'Platform Operations'}
                         </div>
                         <div className="text-[10px] text-sky-400 font-semibold truncate flex items-center gap-1 mt-0.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse shrink-0" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
                           <span>Root Governance · {stores.length} Outlets</span>
                         </div>
                       </div>
@@ -721,9 +716,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           onSelectView(item.id);
                           onCloseMobileDrawer();
                         }}
-                        className={`w-full min-h-[48px] flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all ${
+                        className={`w-full min-h-[48px] flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-colors ${
                           isActive
-                            ? 'bg-gradient-to-r from-blue-600 to-sky-600 text-white font-bold shadow-md shadow-blue-500/20'
+                            ? 'bg-blue-600 text-white font-bold shadow-xs'
                             : 'text-slate-300 hover:bg-slate-800/80 active:bg-slate-800'
                         }`}
                       >

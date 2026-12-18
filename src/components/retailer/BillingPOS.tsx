@@ -46,9 +46,10 @@ import { StockStatusBadge } from '../common/StockStatusBadge';
 
 export interface BillingPOSProps {
   isLoading?: boolean;
+  onNavigateToInventory?: () => void;
 }
 
-export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
+export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToInventory }) => {
   const {
     isDemoMode,
     products,
@@ -333,6 +334,10 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
 
   const handleCheckout = async () => {
     if (cart.length === 0 || isCheckingOutRef.current) return;
+    if (!activeStore) {
+      triggerShortcutNotice('No active store selected. Create or select a store first.');
+      return;
+    }
 
     // Validate live stock availability for all items in cart before checkout
     for (const item of cart) {
@@ -390,7 +395,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
         storeAddress: activeStore.address,
         customerId: selectedCustomer ? selectedCustomer.id : undefined,
         customerName: selectedCustomer ? selectedCustomer.name : 'Walk-in Retail Customer',
-        customerPhone: selectedCustomer ? selectedCustomer.phone : '+91 99999 00000',
+        customerPhone: selectedCustomer ? selectedCustomer.phone : '',
         date: new Date().toISOString().replace('T', ' ').slice(0, 16),
         isGSTInvoice,
         items: itemsData,
@@ -440,43 +445,14 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading }) => {
       setSplitUpi(0);
       setSplitBank(0);
 
-      if (autoWhatsAppShare) {
-        const targetPhone = inv.customerPhone || '+91 99999 00000';
-        const cleanDigits = targetPhone.replace(/[^0-9]/g, '');
-        const formattedPhone = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
-        const pdfInvoiceUrl = `https://ellic.com/invoices/pdf/${inv.invoiceNumber}.pdf`;
-
-        const cashierName = inv.cashierName || userProfile?.name || 'Staff Cashier';
-        const whatsappText = `*TAX INVOICE / OFFICIAL BILL*
-*Store:* ${inv.storeName}
-*Cashier / Billed by:* ${cashierName}
---------------------------------
-*Invoice No:* #${inv.invoiceNumber}
-*Date & Time:* ${inv.date}
-*Customer:* ${inv.customerName}
-
-*Items:*
-${inv.items.map(it => `• ${it.productName} (${it.quantity}x @ ₹${it.unitPrice}) = ₹${it.total}`).join('\n')}
-
---------------------------------
-*Subtotal:* ₹${inv.subtotal}
-${inv.cgst ? `*GST:* ₹${(inv.cgst + inv.sgst).toFixed(2)}\n` : ''}*Grand Total:* ₹${inv.grandTotal} (${inv.paymentMethod.toUpperCase()})
-
-*Download Official PDF Invoice:*
-${pdfInvoiceUrl}
-
-Thank you for shopping with ${inv.storeName}!`;
-
-        if (isDemoMode) {
-          triggerShortcutNotice('Invoice generated in Demo Sandbox (external WhatsApp redirect disabled)');
-        } else {
-          const waApiUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(whatsappText)}`;
-          try {
-            window.open(waApiUrl, '_blank');
-          } catch (err) {
-            console.warn('Unable to launch WhatsApp window in sandbox:', err);
-          }
-        }
+      if (autoWhatsAppShare && isDemoMode) {
+        triggerShortcutNotice('Demo Mode: invoice created (external WhatsApp redirect disabled).');
+      } else if (autoWhatsAppShare) {
+        triggerShortcutNotice(
+          inv.customerPhone
+            ? `Invoice #${inv.invoiceNumber} ready — click "Share on WhatsApp" in the bill preview.`
+            : `Invoice #${inv.invoiceNumber} ready — use Download PDF or Copy Bill Text in the preview.`
+        );
       }
     } catch (err: any) {
       triggerShortcutNotice(`${err?.message || 'Sale rejected due to insufficient stock.'}`);
@@ -499,7 +475,7 @@ Thank you for shopping with ${inv.storeName}!`;
 
   useEffect(() => {
     checkoutAttemptIdRef.current = null;
-  }, [cart, activeStore.id, selectedCustomer?.id, paymentMethod, isGSTInvoice, totalDiscount]);
+  }, [cart, activeStore?.id, selectedCustomer?.id, paymentMethod, isGSTInvoice, totalDiscount]);
 
   const latestCartRef = useRef(cart);
   latestCartRef.current = cart;
@@ -743,7 +719,7 @@ Thank you for shopping with ${inv.storeName}!`;
           <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="text-slate-400 font-medium">Active Store:</span>
           <span className="font-extrabold text-white truncate">
-            {activeStore.name}{activeStore.city ? ` · ${activeStore.city}` : ''}
+            {activeStore?.name || 'Retail Store'}{activeStore?.city ? ` · ${activeStore.city}` : ''}
           </span>
         </div>
         <div className="flex items-center gap-2 text-[11px] text-slate-400">
@@ -854,6 +830,12 @@ Thank you for shopping with ${inv.storeName}!`;
         >
           {/* Search & Barcode Scan Bar */}
           <div className="p-4 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold uppercase tracking-wider text-emerald-400">
+                1. Pick or Scan Products
+              </span>
+              <span className="text-slate-400">Tap any item card below to add it to the bill</span>
+            </div>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -909,7 +891,50 @@ Thank you for shopping with ${inv.storeName}!`;
           </div>
 
           {/* Product Grid */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2.5 sm:gap-3">
+          {filteredProducts.length === 0 ? (
+            <div className="p-8 rounded-xl bg-[#121826] border border-slate-800 text-center space-y-3">
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                <ShoppingBag className="w-6 h-6" />
+              </div>
+              {products.length === 0 ? (
+                <>
+                  <h4 className="text-sm font-bold text-white">Your store catalog has no products yet</h4>
+                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                    Add your first item in Inventory &amp; Stock so you can tap or scan its barcode to create bills here.
+                  </p>
+                  {onNavigateToInventory && (
+                    <button
+                      type="button"
+                      onClick={onNavigateToInventory}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Products in Inventory</span>
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <h4 className="text-sm font-bold text-white">No matching items found</h4>
+                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                    No products matched &ldquo;{searchQuery || selectedCategory}&rdquo;. Clear your search or switch back to All Categories.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedCategory('All');
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Clear Search &amp; Filters</span>
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,140px),1fr))] gap-2.5 sm:gap-3">
             {filteredProducts.map(prod => {
               const inCartItem = cart.find(i => i.product.id === prod.id);
               const isLowStock = prod.stock <= prod.minThreshold;
@@ -918,19 +943,19 @@ Thank you for shopping with ${inv.storeName}!`;
                 <div
                   key={prod.id}
                   onClick={() => addToCart(prod)}
-                  className={`p-3 rounded-xl bg-[#121826] border transition-all cursor-pointer flex flex-col justify-between relative group active:scale-[0.98] ${
+                  className={`p-3 rounded-xl bg-[#121826] border transition-all cursor-pointer flex flex-col justify-between relative group active:scale-[0.98] min-w-0 overflow-hidden ${
                     inCartItem
                       ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-[#161D2C]'
                       : 'border-slate-800 hover:border-slate-700 hover:bg-[#161D2C]'
                   }`}
                 >
                   {inCartItem && (
-                    <span className="absolute top-2 right-2 w-6 h-6 rounded-lg bg-emerald-500 text-xs font-black text-white flex items-center justify-center shadow-md tabular-nums">
+                    <span className="absolute top-2 right-2 z-10 w-6 h-6 rounded-lg bg-emerald-500 text-xs font-black text-white flex items-center justify-center shadow-md tabular-nums">
                       {inCartItem.quantity}
                     </span>
                   )}
 
-                  <div className="space-y-2">
+                  <div className="space-y-2 min-w-0">
                     <div className="h-24 w-full rounded-lg overflow-hidden bg-slate-800 relative">
                       <img
                         src={
@@ -945,21 +970,21 @@ Thank you for shopping with ${inv.storeName}!`;
                         }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <span className="absolute bottom-1.5 left-1.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#0A0E1A]/85 text-slate-300 backdrop-blur-sm border border-slate-700">
+                      <span className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#0A0E1A]/85 text-slate-300 backdrop-blur-sm border border-slate-700">
                         {prod.category}
                       </span>
                     </div>
 
-                    <div>
-                      <h4 className="text-xs font-bold text-white line-clamp-1 group-hover:text-emerald-300 transition-colors">
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-bold text-white line-clamp-2 sm:line-clamp-1 break-words group-hover:text-emerald-300 transition-colors">
                         {prod.name}
                       </h4>
-                      <span className="text-[10px] text-slate-400 font-medium">{prod.brand}</span>
+                      <span className="text-[10px] text-slate-400 font-medium block truncate">{prod.brand}</span>
                     </div>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between tabular-nums">
-                    <div>
+                  <div className="mt-3 pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-1.5 tabular-nums min-w-0">
+                    <div className="min-w-0 shrink-0">
                       <div className="text-sm font-black text-emerald-400">₹{prod.sellingPrice}</div>
                       <div className="text-[9px] text-slate-500 line-through">MRP ₹{prod.mrp}</div>
                     </div>
@@ -969,6 +994,7 @@ Thank you for shopping with ${inv.storeName}!`;
               );
             })}
           </div>
+          )}
         </div>
 
         {/* Right Column: POS Billing Cart & Checkout Terminal */}
@@ -1021,9 +1047,9 @@ Thank you for shopping with ${inv.storeName}!`;
           {/* Customer Selector / Quick Add */}
           <div className="p-3 rounded-xl bg-[#161D2C] border border-slate-800 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-300 flex items-center gap-1">
+              <span className="font-semibold text-slate-300 flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Customer Link</span>
+                <span>2. Customer (Optional)</span>
               </span>
               <div className="flex items-center gap-2">
                 {selectedCustomer && (
@@ -1155,15 +1181,15 @@ Thank you for shopping with ${inv.storeName}!`;
               cart.map(item => (
                 <div
                   key={item.product.id}
-                  className="p-3 rounded-xl bg-[#161D2C] border border-slate-800 flex items-center justify-between gap-2 tabular-nums"
+                  className="p-3 rounded-xl bg-[#161D2C] border border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 tabular-nums min-w-0 overflow-hidden"
                 >
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-bold text-white truncate">{item.product.name}</div>
-                    <div className="text-[10px] text-slate-400">
+                  <div className="flex-1 min-w-[140px] max-w-full">
+                    <div className="text-xs font-bold text-white break-words line-clamp-2 sm:truncate">{item.product.name}</div>
+                    <div className="text-[10px] text-slate-400 break-words">
                       ₹{item.product.sellingPrice} x {item.quantity} | Tax: {item.product.taxRate}%
                     </div>
                     {!isCrew ? (
-                      <div className="flex items-center gap-1.5 mt-1">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         <span className="text-[10px] text-slate-400">Disc:</span>
                         <div className="relative">
                           <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">₹</span>
@@ -1186,7 +1212,7 @@ Thank you for shopping with ${inv.storeName}!`;
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0 ml-auto">
                     <div className="flex items-center bg-[#0A0E1A] rounded-lg border border-slate-700 overflow-hidden">
                       <button
                         onClick={() => updateQuantity(item.product.id, -1)}
@@ -1203,7 +1229,7 @@ Thank you for shopping with ${inv.storeName}!`;
                       </button>
                     </div>
 
-                    <div className="text-right min-w-[60px]">
+                    <div className="text-right min-w-[56px]">
                       <div className="text-xs font-black text-white">
                         ₹{item.product.sellingPrice * item.quantity - item.discount}
                       </div>
@@ -1370,8 +1396,13 @@ Thank you for shopping with ${inv.storeName}!`;
         {/* Payment Method Selector */}
         {cart.length > 0 && (
           <div className="space-y-2 tabular-nums">
-            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Payment Method
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-slate-400 uppercase tracking-wider">
+                3. Choose Payment Method
+              </span>
+              <span className="text-[10px] text-slate-400">
+                Use Khata / Credit for pay-later Udhar
+              </span>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
               {[
@@ -1379,7 +1410,7 @@ Thank you for shopping with ${inv.storeName}!`;
                 { id: 'cash', label: 'Cash', icon: <DollarSign className="w-3.5 h-3.5" />, shortcut: 'F4' },
                 { id: 'card', label: 'Card', icon: <CreditCard className="w-3.5 h-3.5" />, shortcut: 'F10' },
                 { id: 'bank_transfer', label: 'Bank / NEFT', icon: <Building2 className="w-3.5 h-3.5" /> },
-                { id: 'credit', label: 'Khata / Credit', icon: <BookOpen className="w-3.5 h-3.5" /> },
+                { id: 'credit', label: 'Khata (Udhar)', icon: <BookOpen className="w-3.5 h-3.5" /> },
                 { id: 'split', label: 'Split', icon: <Layers className="w-3.5 h-3.5" /> }
               ].map(m => (
                 <button
@@ -1643,7 +1674,7 @@ Thank you for shopping with ${inv.storeName}!`;
 
         {/* WhatsApp Share Control Toggle */}
         {cart.length > 0 && (
-          <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 flex items-center justify-between text-xs">
+          <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 flex items-center justify-between gap-2 text-xs">
             <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 font-bold select-none">
               <input
                 type="checkbox"
@@ -1653,12 +1684,12 @@ Thank you for shopping with ${inv.storeName}!`;
               />
               <span className="flex items-center gap-1.5">
                 <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Auto-Share PDF Invoice on WhatsApp</span>
+                <span>Show WhatsApp Share Prompt After Billing</span>
               </span>
             </label>
 
             <span className="text-[10px] text-slate-400 font-mono font-semibold tabular-nums">
-              {selectedCustomer ? selectedCustomer.phone : '+91 Registered Mobile'}
+              {selectedCustomer ? selectedCustomer.phone : 'Walk-in Bill'}
             </span>
           </div>
         )}

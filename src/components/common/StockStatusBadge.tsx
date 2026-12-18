@@ -166,12 +166,12 @@ export const SystemStatusBadge: React.FC<{
   const info = getSystemStatusInfo(status);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-bold rounded-lg border transition-colors select-none ${
+      className={`inline-flex max-w-full flex-wrap items-center gap-1.5 font-bold rounded-lg border transition-colors select-none ${
         size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs'
       } ${info.badgeClass} ${className}`}
     >
       {info.icon}
-      <span className="tracking-tight">{customLabel || info.label}</span>
+      <span className="tracking-tight break-words">{customLabel || info.label}</span>
     </span>
   );
 };
@@ -248,18 +248,18 @@ export const StockStatusBadge: React.FC<StockStatusBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-bold rounded-lg border transition-colors select-none ${
+      className={`inline-flex max-w-full flex-wrap items-center gap-1.5 font-bold rounded-lg border transition-colors select-none ${
         size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs'
       } ${status.badgeClass} ${className}`}
       title={`Stock: ${stock} ${unit || 'units'} (${status.label})`}
     >
       {status.icon}
       {showQuantity && (
-        <span className="font-mono font-extrabold mr-0.5">
+        <span className="font-mono font-extrabold mr-0.5 break-words">
           {stock} {unit ? unit : ''}
         </span>
       )}
-      <span className="tracking-tight">{status.label}</span>
+      <span className="tracking-tight break-words">{status.label}</span>
     </span>
   );
 };

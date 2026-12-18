@@ -59,12 +59,10 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
   const hasGstin = isConfiguredLegalValue(LEGAL_CONFIG.gstin);
 
   return (
-    <footer className="bg-slate-100/90 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 md:py-16">
-        
+    <footer className="bg-white dark:bg-[#070B14] border-t border-slate-200 dark:border-slate-800/80 text-slate-600 dark:text-slate-400 text-xs transition-colors duration-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         {/* Main Footer Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-8 sm:gap-6 lg:gap-8 xl:gap-10">
-          
           {/* Col 1 & 2: Brand & Tagline */}
           <div className="sm:col-span-2 space-y-3 sm:space-y-4">
             <div className="flex items-center gap-3">
@@ -72,7 +70,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </div>
 
             <div className="space-y-1 sm:space-y-1.5">
-              <div className="font-bold text-slate-950 dark:text-white text-sm">
+              <div className="font-bold text-slate-950 dark:text-white text-sm tracking-tight">
                 {LEGAL_CONFIG.brandName}
               </div>
               <p className="text-slate-600 dark:text-slate-400 max-w-sm leading-relaxed text-xs sm:text-sm">
@@ -81,14 +79,14 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </div>
 
             <div className="flex items-start sm:items-center gap-2 text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs pt-1">
-              <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5 sm:mt-0" />
+              <ShieldCheck aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5 sm:mt-0" />
               <span>Designed for retail stores, supermarkets &amp; wholesalers in India (excluding restaurants).</span>
             </div>
           </div>
 
           {/* Col 3: Product */}
           <div className="space-y-3">
-            <div className="font-bold text-slate-950 dark:text-white uppercase tracking-wider text-[11px]">
+            <div className="font-semibold text-slate-950 dark:text-white text-xs tracking-wide">
               Product
             </div>
             <ul className="space-y-2 text-slate-600 dark:text-slate-400">
@@ -96,7 +94,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/features/billing-pos"
                   onClick={(e) => handleKnowledgeClick(e, 'features/billing-pos')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Billing &amp; GST POS
                 </a>
@@ -105,7 +103,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/features/inventory-management"
                   onClick={(e) => handleKnowledgeClick(e, 'features/inventory-management')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Inventory &amp; Stock
                 </a>
@@ -114,7 +112,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/features/customer-khata"
                   onClick={(e) => handleKnowledgeClick(e, 'features/customer-khata')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Customer Khata CRM
                 </a>
@@ -123,7 +121,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/features/payments-reports"
                   onClick={(e) => handleKnowledgeClick(e, 'features/payments-reports')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Payments &amp; Reports
                 </a>
@@ -132,7 +130,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/guides/store-management"
                   onClick={(e) => handleKnowledgeClick(e, 'guides/store-management')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Store Management Guide
                 </a>
@@ -141,13 +139,16 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/faq"
                   onClick={(e) => handleKnowledgeClick(e, 'faq')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Frequently Asked Questions
                 </a>
               </li>
               <li>
-                <a href="/#pricing" className="hover:text-slate-950 dark:hover:text-white transition-colors">
+                <a
+                  href="/#pricing"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
                   Pricing Plans
                 </a>
               </li>
@@ -160,7 +161,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                       onOpenGuide();
                     }
                   }}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Interactive Tour
                 </a>
@@ -170,7 +171,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   <button
                     type="button"
                     onClick={onOpenSignIn}
-                    className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                    className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors text-left cursor-pointer py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     Sign In
                   </button>
@@ -181,7 +182,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
 
           {/* Col 4: Legal */}
           <div className="space-y-3">
-            <div className="font-bold text-slate-950 dark:text-white uppercase tracking-wider text-[11px]">
+            <div className="font-semibold text-slate-950 dark:text-white text-xs">
               Legal
             </div>
             <ul className="space-y-2 text-slate-600 dark:text-slate-400">
@@ -189,7 +190,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href={LEGAL_PAGE_ROUTES['privacy-policy'].path}
                   onClick={(e) => handleLegalClick(e, 'privacy-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Privacy Policy
                 </a>
@@ -198,7 +199,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href={LEGAL_PAGE_ROUTES['terms-of-service'].path}
                   onClick={(e) => handleLegalClick(e, 'terms-of-service')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Terms of Service
                 </a>
@@ -207,7 +208,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href={LEGAL_PAGE_ROUTES['cancellation-refund-policy'].path}
                   onClick={(e) => handleLegalClick(e, 'cancellation-refund-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Cancellation &amp; Refund Policy
                 </a>
@@ -216,7 +217,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href={LEGAL_PAGE_ROUTES['cookie-policy'].path}
                   onClick={(e) => handleLegalClick(e, 'cookie-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Cookie Policy
                 </a>
@@ -225,7 +226,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href={LEGAL_PAGE_ROUTES['data-privacy-rights'].path}
                   onClick={(e) => handleLegalClick(e, 'data-privacy-rights')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Data &amp; Privacy Rights
                 </a>
@@ -234,7 +235,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href={LEGAL_PAGE_ROUTES['security'].path}
                   onClick={(e) => handleLegalClick(e, 'security')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Security
                 </a>
@@ -244,7 +245,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
 
           {/* Col 5: Support */}
           <div className="space-y-3">
-            <div className="font-bold text-slate-950 dark:text-white uppercase tracking-wider text-[11px]">
+            <div className="font-semibold text-slate-950 dark:text-white text-xs">
               Support
             </div>
             <ul className="space-y-2 text-slate-600 dark:text-slate-400">
@@ -252,7 +253,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href={LEGAL_PAGE_ROUTES['support'].path}
                   onClick={(e) => handleLegalClick(e, 'support')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Help / Support
                 </a>
@@ -261,7 +262,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <button
                   type="button"
                   onClick={onOpenContact}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors text-left cursor-pointer py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Contact Support
                 </button>
@@ -270,7 +271,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href={LEGAL_PAGE_ROUTES['grievance-redressal'].path}
                   onClick={(e) => handleLegalClick(e, 'grievance-redressal')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-block"
+                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Grievance Redressal
                 </a>
@@ -280,7 +281,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   <button
                     type="button"
                     onClick={onOpenAiMetadata}
-                    className="text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 font-medium transition-colors text-left cursor-pointer"
+                    className="text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 hover:underline underline-offset-4 font-medium transition-colors text-left cursor-pointer py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     AI &amp; Crawler Spec
                   </button>
@@ -291,7 +292,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
 
           {/* Col 6: Business Information (Dynamically rendered with clean fallbacks) */}
           <div className="space-y-3">
-            <div className="font-bold text-slate-950 dark:text-white uppercase tracking-wider text-[11px]">
+            <div className="font-semibold text-slate-950 dark:text-white text-xs">
               Business Information
             </div>
             <ul className="space-y-2 text-slate-600 dark:text-slate-400">
@@ -347,7 +348,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
               href={LEGAL_PAGE_ROUTES['privacy-policy'].path}
               data-cursor="hover"
               onClick={(e) => handleLegalClick(e, 'privacy-policy')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               Privacy Policy
             </a>
@@ -355,7 +356,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
               href={LEGAL_PAGE_ROUTES['terms-of-service'].path}
               data-cursor="hover"
               onClick={(e) => handleLegalClick(e, 'terms-of-service')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               Terms of Service
             </a>
@@ -363,7 +364,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
               href={LEGAL_PAGE_ROUTES['data-privacy-rights'].path}
               data-cursor="hover"
               onClick={(e) => handleLegalClick(e, 'data-privacy-rights')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               Data &amp; Privacy Rights
             </a>
@@ -371,14 +372,14 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
               href={LEGAL_PAGE_ROUTES['grievance-redressal'].path}
               data-cursor="hover"
               onClick={(e) => handleLegalClick(e, 'grievance-redressal')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               Grievance Redressal
             </a>
             <a
               href="/llms.txt"
               data-cursor="hover"
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               llms.txt
             </a>
@@ -386,7 +387,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
               type="button"
               data-cursor="hover"
               onClick={onOpenContact}
-              className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               Contact
             </button>

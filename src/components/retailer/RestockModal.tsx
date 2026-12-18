@@ -43,7 +43,7 @@ export const RestockModal: React.FC<RestockModalProps> = ({
 
   // Current store suppliers only
   const storeSuppliers = suppliers.filter(
-    s => !s.storeId || s.storeId === activeStore.id
+    s => !s.storeId || (activeStore && s.storeId === activeStore.id)
   );
 
   const [quantityToAdd, setQuantityToAdd] = useState<number>(10);
@@ -100,7 +100,7 @@ export const RestockModal: React.FC<RestockModalProps> = ({
 
   const handleCreateSupplier = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isCrew) return;
+    if (isCrew || !activeStore) return;
 
     if (!validateQuickSupplier()) return;
 
@@ -157,6 +157,12 @@ export const RestockModal: React.FC<RestockModalProps> = ({
       // 2. Authenticated user recording
       const actorName = userProfile?.name || currentUser?.name || authUser?.displayName || 'Crew Member';
       const actorId = authUser?.uid || currentUser?.id || 'staff';
+
+      if (!activeStore) {
+        setErrorMsg('No active store selected.');
+        setIsSubmitting(false);
+        return;
+      }
 
       // 3. Atomically record restock log and update product stock via WebSocket & Firestore
       addRestockLog({
@@ -266,7 +272,7 @@ export const RestockModal: React.FC<RestockModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-slate-300 font-semibold block">
-                Select Supplier ({activeStore.name})
+                Select Supplier ({activeStore?.name || 'Store'})
               </label>
               {!isCrew && (
                 <button
@@ -362,7 +368,7 @@ export const RestockModal: React.FC<RestockModalProps> = ({
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-white">Add Store Supplier</h4>
-                    <p className="text-[10px] text-slate-400">Saving to: {activeStore.name}</p>
+                    <p className="text-[10px] text-slate-400">Saving to: {activeStore?.name || 'Store'}</p>
                   </div>
                 </div>
                 <button

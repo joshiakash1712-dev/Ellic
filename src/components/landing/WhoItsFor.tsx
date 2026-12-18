@@ -9,6 +9,7 @@ import {
   ArrowRight,
   ArrowLeft,
   ShieldCheck,
+  Building2,
 } from 'lucide-react';
 import { UnifiedSpiralShowcase } from './UnifiedSpiralShowcase';
 import type { SpiralDialItemDef } from './SpiralDialPanel';
@@ -35,13 +36,13 @@ const rawVerticals = [
     name: 'Supermarkets & Grocery',
     icon: ShoppingBag,
     tagline: 'High Volume & Quick Queues',
-    summary: 'Speed through evening counter rushes with sub-second optical scanning and automated batch expiry monitoring.',
+    summary: 'Speed through evening counter rushes with optical scanning and automated batch expiry monitoring.',
     keyFeatures: [
-      'Sub-0.2s barcode scanning for long counter queues',
+      'Keyboard shortcuts & barcode scanning for busy counter queues',
       'First-in-first-out (FIFO) batch tracking with expiry alerts',
       'Dynamic UPI QR codes for instant contactless payments',
     ],
-    preset: 'Pre-loaded with 4,000+ FMCG grocery barcodes & tax slabs',
+    preset: 'Pre-configured FMCG unit templates & statutory GST tax slabs',
   },
   {
     id: 'fashion',
@@ -77,7 +78,7 @@ const rawVerticals = [
     name: 'Pharmacies & Wellness',
     icon: Pill,
     tagline: 'Batch Numbers & Regulation',
-    summary: 'Track medication batches, expiry alerts, and maintain 100% compliant statutory GST records.',
+    summary: 'Track medication batches, expiry alerts, and maintain HSN-mapped GST invoice records.',
     keyFeatures: [
       'Batch-wise stock tracking with automated 30-day expiry flags',
       'Accurate HSN codes and GST slab mapping',
@@ -135,80 +136,80 @@ export const WhoItsFor: React.FC = () => {
         const pal = getSpiralSimulatorPalette(isDark, isActive);
         return (
           <div
-            className="p-4 sm:p-5 rounded-2xl border flex flex-col justify-between h-full transition-colors duration-200"
+            className="rounded-2xl border overflow-hidden flex flex-col justify-between h-full transition-colors duration-200"
             style={{
               backgroundColor: pal.cardBg,
               borderColor: pal.cardBorder,
               boxShadow: pal.cardShadow,
             }}
           >
-            {/* Header Badge */}
+            {/* Header Chrome */}
             <div
-              className="flex items-center justify-between pb-2.5 mb-2.5 border-b gap-2 shrink-0"
-              style={{ borderColor: pal.chromeBorder }}
+              className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0"
+              style={{
+                backgroundColor: pal.chromeBg,
+                borderColor: pal.chromeBorder,
+              }}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-                </div>
+                <Building2
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="w-3.5 h-3.5 shrink-0"
+                  style={{ color: pal.accentStrong }}
+                />
                 <span
-                  className="ml-1 text-[11px] font-mono uppercase tracking-wider font-bold truncate"
+                  className="text-xs font-semibold leading-snug"
                   style={{ color: pal.headerTitle }}
                 >
                   Live Industry Profile
                 </span>
               </div>
               <span
-                className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border shrink-0"
-                style={{
-                  backgroundColor: pal.badgeBg,
-                  borderColor: pal.badgeBorder,
-                  color: pal.badgeText,
-                }}
+                className="text-[11px] font-mono font-semibold shrink-0 tabular-nums"
+                style={{ color: pal.accentText }}
               >
                 Sector {vertical.number}
               </span>
             </div>
 
             {/* Vertical Details */}
-            <div className="flex-1 space-y-3">
+            <div className="flex-1 p-4 sm:p-5 space-y-3.5">
               <div>
                 <div
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold"
                   style={{ color: pal.accentStrong }}
                 >
-                  <VertIcon className="w-3.5 h-3.5" />
+                  <VertIcon aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5" />
                   <span>{vertical.tagline}</span>
                 </div>
                 <h3
-                  className="text-lg sm:text-xl font-extrabold mt-0.5"
+                  className="text-lg sm:text-xl font-bold mt-1 tracking-tight"
                   style={{ color: pal.headingText }}
                 >
                   {vertical.name}
                 </h3>
                 <p
-                  className="mt-1 text-xs leading-relaxed"
+                  className="mt-1 text-xs sm:text-[13px] leading-relaxed"
                   style={{ color: pal.bodyText }}
                 >
                   {vertical.summary}
                 </p>
               </div>
 
-              {/* Pre-Configured Preset Card */}
+              {/* Preset Block */}
               <div
-                className="p-3 rounded-xl border"
+                className="py-2.5 px-3 rounded-xl border"
                 style={{
                   backgroundColor: pal.insetBg,
                   borderColor: pal.insetBorder,
                 }}
               >
                 <div
-                  className="text-[10px] font-mono uppercase tracking-wider font-bold mb-1 flex items-center gap-1.5"
+                  className="text-[11px] font-semibold mb-1 flex items-center gap-1.5"
                   style={{ color: pal.mutedText }}
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" style={{ color: pal.accentStrong }} />
+                  <ShieldCheck aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5" style={{ color: pal.accentStrong }} />
                   <span>Pre-Configured Out of the Box</span>
                 </div>
                 <div className="text-xs font-semibold" style={{ color: pal.headingText }}>
@@ -219,7 +220,7 @@ export const WhoItsFor: React.FC = () => {
               {/* Key Features Checklist */}
               <div className="pt-1 space-y-2">
                 <div
-                  className="text-[10px] font-mono uppercase tracking-wider font-bold"
+                  className="text-xs font-semibold"
                   style={{ color: pal.mutedText }}
                 >
                   Specialized Workflows
@@ -231,6 +232,8 @@ export const WhoItsFor: React.FC = () => {
                     style={{ color: pal.listText }}
                   >
                     <CheckCircle2
+                      aria-hidden="true"
+                      strokeWidth={1.75}
                       className="w-3.5 h-3.5 shrink-0 mt-0.5"
                       style={{ color: pal.accentStrong }}
                     />
@@ -242,15 +245,18 @@ export const WhoItsFor: React.FC = () => {
 
             {/* Bottom Controls */}
             <div
-              className="pt-2.5 mt-2.5 border-t flex items-center justify-between gap-2 shrink-0"
-              style={{ borderColor: pal.chromeBorder }}
+              className="px-4 py-2.5 border-t flex items-center justify-between gap-2 shrink-0"
+              style={{
+                backgroundColor: pal.chromeBg,
+                borderColor: pal.chromeBorder,
+              }}
             >
               <button
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 disabled={index === 0}
                 onClick={onPrev}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
                   isDark ? 'hover:bg-slate-800/80' : 'hover:bg-slate-100'
                 }`}
                 style={{
@@ -259,11 +265,11 @@ export const WhoItsFor: React.FC = () => {
                   color: pal.secondaryBtnText,
                 }}
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Prev Sector</span>
               </button>
 
-              <div className="text-[11px] font-mono font-medium" style={{ color: pal.mutedText }}>
+              <div className="text-[11px] font-mono font-medium whitespace-nowrap tabular-nums" style={{ color: pal.mutedText }}>
                 {index + 1} / {total}
               </div>
 
@@ -271,12 +277,12 @@ export const WhoItsFor: React.FC = () => {
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 onClick={onNext}
-                className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors border ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors border ${
                   isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
                 }`}
               >
                 <span>{index === total - 1 ? 'Next Section' : 'Next Sector'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </div>

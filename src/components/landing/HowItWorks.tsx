@@ -35,15 +35,15 @@ const rawSteps = [
     id: 'products',
     step: '01',
     title: 'Add your products',
-    time: '< 5 Minutes',
-    description: 'Import your catalog via spreadsheet or scan items on your counter. Set selling prices and GST slabs once.',
+    time: 'Catalog Setup',
+    description: 'Import your catalog via spreadsheet or scan items at the counter. Set selling prices and GST slabs once.',
     icon: Store,
     preview: {
       heading: 'Catalog Ready',
       items: [
         'Scan EAN/UPC barcodes directly at the counter',
-        'Auto-calculate margin (+26%) and retail markup',
-        'Assign 5/12/18% statutory GST tax slabs',
+        'Set purchase cost, retail price, and margin rules',
+        'Assign 0/5/12/18/28% statutory GST tax slabs',
       ],
     },
     impact: 'Ready for instant optical laser barcode checkout',
@@ -56,14 +56,14 @@ const rawSteps = [
     description: 'Cashiers scan items with any USB/Bluetooth scanner. Print thermal receipts or send digital bills via WhatsApp.',
     icon: Receipt,
     preview: {
-      heading: 'Sub-0.2s POS',
+      heading: 'Counter POS Checkout',
       items: [
         'Plug-and-play USB & Bluetooth barcode scanner input',
         'Dynamic exact-amount UPI QR code checkout',
-        'Split tender across cash, cards, & credit Khata',
+        'Split tender across cash, cards, and credit Khata',
       ],
     },
-    impact: 'Cuts checkout queue times by over 70%',
+    impact: 'Keyboard shortcuts & instant thermal receipts',
   },
   {
     id: 'records',
@@ -76,8 +76,8 @@ const rawSteps = [
       heading: 'Auto-Reconciliation',
       items: [
         'Live inventory count deducted across registers',
-        'Zero-paper customer credit balances logged instantly',
-        '60-second end-of-shift cash drawer balancing',
+        'Digital customer credit balances logged automatically',
+        'End-of-shift cash drawer and tender balancing',
       ],
     },
     impact: 'Zero night-time bookkeeping or spreadsheet tallies',
@@ -104,89 +104,89 @@ export const HowItWorks: React.FC = () => {
       sectionId="how-it-works"
       eyebrow="Rapid Store Onboarding"
       heading="Up and running in minutes."
-      description="Go from unboxing to billing customers in under five minutes—no IT specialist or manual server setup required."
+      description="Set up your catalog and counter register directly in the browser, with no IT specialist or local server setup required."
       items={stepItems}
       activeIndex={activeStepIndex}
       onActiveChange={setActiveStepIndex}
-      dialLabel="Steps '26"
-      dialSublabel="Fast Setup"
+      dialLabel="3-Step Setup"
+      dialSublabel="Fast Onboarding"
       prevLabel="Prev Step"
       nextLabel="Next Step"
       renderSimulator={(step, { index, total, isActive, isInteractive, onPrev, onNext }) => {
         const pal = getSpiralSimulatorPalette(isDark, isActive);
         return (
           <div
-            className="p-4 sm:p-5 rounded-2xl border flex flex-col justify-between h-full transition-colors duration-200"
+            className="rounded-2xl border overflow-hidden flex flex-col justify-between h-full transition-colors duration-200"
             style={{
               backgroundColor: pal.cardBg,
               borderColor: pal.cardBorder,
               boxShadow: pal.cardShadow,
             }}
           >
-            {/* Header Badge */}
+            {/* Header Chrome */}
             <div
-              className="flex items-center justify-between pb-2.5 mb-2.5 border-b gap-2 shrink-0"
-              style={{ borderColor: pal.chromeBorder }}
+              className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0"
+              style={{
+                backgroundColor: pal.chromeBg,
+                borderColor: pal.chromeBorder,
+              }}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-                </div>
+                <Clock
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="w-3.5 h-3.5 shrink-0"
+                  style={{ color: pal.accentStrong }}
+                />
                 <span
-                  className="ml-1 text-[11px] font-mono uppercase tracking-wider font-bold truncate"
+                  className="text-xs font-semibold leading-snug"
                   style={{ color: pal.headerTitle }}
                 >
                   Live Implementation Monitor
                 </span>
               </div>
               <span
-                className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border shrink-0"
-                style={{
-                  backgroundColor: pal.badgeBg,
-                  borderColor: pal.badgeBorder,
-                  color: pal.badgeText,
-                }}
+                className="text-[11px] font-mono font-semibold shrink-0"
+                style={{ color: pal.accentText }}
               >
                 {step.time}
               </span>
             </div>
 
             {/* Step Details */}
-            <div className="flex-1 space-y-3">
+            <div className="flex-1 p-4 sm:p-5 space-y-3.5">
               <div>
                 <div
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums"
                   style={{ color: pal.accentStrong }}
                 >
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>STEP {step.step} · Setup Time: {step.time}</span>
+                  <Clock aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <span>Step {step.step} · {step.time}</span>
                 </div>
                 <h3
-                  className="text-lg sm:text-xl font-extrabold mt-0.5"
+                  className="text-lg sm:text-xl font-bold mt-1 tracking-tight"
                   style={{ color: pal.headingText }}
                 >
                   {step.title}
                 </h3>
                 <p
-                  className="mt-1 text-xs leading-relaxed"
+                  className="mt-1 text-xs sm:text-[13px] leading-relaxed"
                   style={{ color: pal.bodyText }}
                 >
                   {step.description}
                 </p>
               </div>
 
-              {/* Operational Impact Card */}
+              {/* Operational Impact Block */}
               <div
-                className="p-3 rounded-xl border"
+                className="py-2.5 px-3 rounded-xl border"
                 style={{
                   backgroundColor: pal.insetBg,
                   borderColor: pal.insetBorder,
                 }}
               >
                 <div
-                  className="text-[10px] font-mono uppercase tracking-wider font-bold mb-1"
+                  className="text-[11px] font-semibold mb-1"
                   style={{ color: pal.mutedText }}
                 >
                   Operational Impact
@@ -195,7 +195,7 @@ export const HowItWorks: React.FC = () => {
                   className="text-xs font-semibold flex items-center gap-1.5"
                   style={{ color: pal.headingText }}
                 >
-                  <Zap className="w-3.5 h-3.5 shrink-0" style={{ color: pal.accentStrong }} />
+                  <Zap aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" style={{ color: pal.accentStrong }} />
                   <span>{step.impact}</span>
                 </div>
               </div>
@@ -203,7 +203,7 @@ export const HowItWorks: React.FC = () => {
               {/* Execution Checklist */}
               <div className="pt-1 space-y-2">
                 <div
-                  className="text-[10px] font-mono uppercase tracking-wider font-bold"
+                  className="text-xs font-semibold"
                   style={{ color: pal.mutedText }}
                 >
                   {step.preview.heading}
@@ -215,6 +215,8 @@ export const HowItWorks: React.FC = () => {
                     style={{ color: pal.listText }}
                   >
                     <CheckCircle2
+                      aria-hidden="true"
+                      strokeWidth={1.75}
                       className="w-3.5 h-3.5 shrink-0 mt-0.5"
                       style={{ color: pal.accentStrong }}
                     />
@@ -226,15 +228,18 @@ export const HowItWorks: React.FC = () => {
 
             {/* Bottom Controls */}
             <div
-              className="pt-2.5 mt-2.5 border-t flex items-center justify-between gap-2 shrink-0"
-              style={{ borderColor: pal.chromeBorder }}
+              className="px-4 py-2.5 border-t flex items-center justify-between gap-2 shrink-0"
+              style={{
+                backgroundColor: pal.chromeBg,
+                borderColor: pal.chromeBorder,
+              }}
             >
               <button
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 disabled={index === 0}
                 onClick={onPrev}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
                   isDark ? 'hover:bg-slate-800/80' : 'hover:bg-slate-100'
                 }`}
                 style={{
@@ -243,11 +248,11 @@ export const HowItWorks: React.FC = () => {
                   color: pal.secondaryBtnText,
                 }}
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Prev Step</span>
               </button>
 
-              <div className="text-[11px] font-mono font-medium" style={{ color: pal.mutedText }}>
+              <div className="text-[11px] font-mono font-medium whitespace-nowrap tabular-nums" style={{ color: pal.mutedText }}>
                 {index + 1} / {total}
               </div>
 
@@ -255,12 +260,12 @@ export const HowItWorks: React.FC = () => {
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 onClick={onNext}
-                className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors border ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors border ${
                   isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
                 }`}
               >
                 <span>{index === total - 1 ? 'Next Section' : 'Next Step'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </div>

@@ -236,7 +236,7 @@ export const InvoiceTemplates: React.FC = () => {
       setTargetSegment('VIP / Corporate');
       setPaperSize('a4');
       setIsDefault(false);
-      setStoreDisplayName(activeStore.name);
+      setStoreDisplayName(activeStore?.name || 'My Retail Store');
       setHeaderTagline('Curated Excellence & Premium Convenience');
       setLogoUrl(LOGO_PRESETS[0].url);
       setPrimaryColor('#0f172a');
@@ -276,7 +276,7 @@ export const InvoiceTemplates: React.FC = () => {
     setTargetSegment(tpl.targetSegment);
     setPaperSize(tpl.paperSize);
     setIsDefault(tpl.isDefault);
-    setStoreDisplayName(tpl.branding.storeDisplayName || activeStore.name);
+    setStoreDisplayName(tpl.branding.storeDisplayName || activeStore?.name || 'My Retail Store');
     setHeaderTagline(tpl.branding.headerTagline || '');
     setLogoUrl(tpl.branding.logoUrl || '');
     setPrimaryColor(tpl.branding.primaryColor || '#0f172a');
@@ -1208,7 +1208,7 @@ export const InvoiceTemplates: React.FC = () => {
                           />
                         )}
                         <div className="font-bold text-xs uppercase" style={{ color: primaryColor }}>
-                          {storeDisplayName || activeStore.name}
+                          {storeDisplayName || activeStore?.name || 'My Retail Store'}
                         </div>
                         {headerTagline && (
                           <div className="text-[9px] text-slate-500 italic">{headerTagline}</div>
@@ -1285,7 +1285,7 @@ export const InvoiceTemplates: React.FC = () => {
                           )}
                           <div>
                             <h2 className="text-base font-extrabold" style={{ color: primaryColor }}>
-                              {storeDisplayName || activeStore.name}
+                              {storeDisplayName || activeStore?.name || 'My Retail Store'}
                             </h2>
                             {headerTagline && (
                               <p className="text-[10px] text-slate-500 font-medium">{headerTagline}</p>
@@ -1527,7 +1527,7 @@ export const InvoiceTemplates: React.FC = () => {
                 <div className="flex justify-between items-start border-b pb-3 mb-3" style={{ borderColor: previewTemplate.branding.primaryColor }}>
                   <div>
                     <h2 className="text-base font-extrabold" style={{ color: previewTemplate.branding.primaryColor }}>
-                      {previewTemplate.branding.storeDisplayName || activeStore.name}
+                      {previewTemplate.branding.storeDisplayName || activeStore?.name || 'My Retail Store'}
                     </h2>
                     {previewTemplate.branding.headerTagline && (
                       <p className="text-[10px] text-slate-500 font-medium">{previewTemplate.branding.headerTagline}</p>

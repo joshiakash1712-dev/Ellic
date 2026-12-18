@@ -343,7 +343,7 @@ export const CriticalAlertsPanel: React.FC<CriticalAlertsPanelProps> = ({ onNavi
               return (
                 <div
                   key={p.id}
-                  className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
+                  className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 min-w-0 overflow-hidden ${
                     isCritical
                       ? 'bg-slate-950/90 border-red-500/40 hover:border-red-500/70 shadow-lg shadow-red-950/20'
                       : 'bg-slate-950/80 border-amber-500/30 hover:border-amber-500/60'
@@ -351,8 +351,8 @@ export const CriticalAlertsPanel: React.FC<CriticalAlertsPanelProps> = ({ onNavi
                 >
                   
                   {/* Top Product Header */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
                       {p.image ? (
                         <img
                           src={p.image}
@@ -370,35 +370,35 @@ export const CriticalAlertsPanel: React.FC<CriticalAlertsPanelProps> = ({ onNavi
                         </div>
                       )}
 
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
                             {p.category}
                           </span>
-                          <span className="text-[10px] text-slate-500 font-semibold">{p.brand}</span>
+                          <span className="text-[10px] text-slate-500 font-semibold break-words">{p.brand}</span>
                         </div>
 
-                        <h3 className="text-sm font-bold text-white mt-1 line-clamp-1">{p.name}</h3>
+                        <h3 className="text-sm font-bold text-white mt-1 break-words line-clamp-2 sm:line-clamp-1">{p.name}</h3>
 
-                        <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-2">
+                        <div className="text-[10px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
                           <span>Unit Price: ₹{p.purchasePrice}</span>
                           <span>•</span>
-                          <span>SKU: {p.barcode}</span>
+                          <span className="break-all">SKU: {p.barcode}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Stock Status Pill */}
-                    <div className="text-right shrink-0">
-                      <span className={`text-[11px] font-black px-2.5 py-1 rounded-lg border uppercase inline-flex items-center gap-1 tabular-nums ${
+                    <div className="text-right shrink-0 max-w-full ml-auto">
+                      <span className={`text-[11px] font-black px-2.5 py-1 rounded-lg border uppercase inline-flex max-w-full flex-wrap items-center gap-1 tabular-nums ${
                         isCritical
                           ? 'bg-red-500/20 text-red-300 border-red-500/40'
                           : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                       }`}>
-                        <TrendingDown className="w-3 h-3" />
+                        <TrendingDown className="w-3 h-3 shrink-0" />
                         <span>{p.stock} {p.unit}</span>
                       </span>
-                      <div className="text-[10px] text-slate-400 mt-1">
+                      <div className="text-[10px] text-slate-400 mt-1 tabular-nums">
                         Min Threshold: <strong className="text-slate-200">{p.minThreshold} {p.unit}</strong>
                       </div>
                     </div>
@@ -406,7 +406,7 @@ export const CriticalAlertsPanel: React.FC<CriticalAlertsPanelProps> = ({ onNavi
 
                   {/* Stock Level Progress Gauge */}
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
                       <span className="text-slate-400">Stock Safety Gauge</span>
                       <span className={isCritical ? 'text-red-400 font-bold' : 'text-amber-400 font-bold'}>
                         {isCritical ? `Deficit: -${p.minThreshold - p.stock} ${p.unit}` : `${stockPercent}% of Min Threshold`}

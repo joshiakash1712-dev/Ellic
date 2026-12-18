@@ -9,6 +9,7 @@ import { ProductPreview } from '../components/landing/ProductPreview';
 import { computeThreeTickPose } from '../components/landing/UnifiedSpiralShowcase';
 import { TICKS_PER_STAGE, getTransitionStateFromTick } from '../hooks/useSpiralScroll';
 import { HeroSection } from '../components/landing/HeroSection';
+import { ProblemSection } from '../components/landing/ProblemSection';
 import { FinalCTA } from '../components/landing/FinalCTA';
 import { FAQSection } from '../components/landing/FAQSection';
 import { LandingFooter } from '../components/landing/LandingFooter';
@@ -485,7 +486,110 @@ describe('Theme Separation — Light Theme has no Dark blocks & Dark Theme has n
     expect(guideBannerSource).toContain('bg-white/95 dark:bg-[#121826]/95');
     expect(kbSource).toContain('bg-slate-50 dark:bg-slate-800/80');
   });
+
+  it('Mobile showcase layout wraps all stage pills cleanly without horizontal clipping or truncated simulator titles', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+
+    const unifiedSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/landing/UnifiedSpiralShowcase.tsx'),
+      'utf8'
+    );
+    expect(unifiedSource).toContain('flex-wrap items-center justify-center gap-1.5 sm:gap-2');
+    expect(unifiedSource).not.toContain('overflow-x-auto gap-2 pb-1 scrollbar-none');
+
+    const simulatorFiles = [
+      { file: 'ConnectedWorkflow.tsx', title: 'Connected Module Preview' },
+      { file: 'CoreCapabilities.tsx', title: 'Live Capability Monitor' },
+      { file: 'HowItWorks.tsx', title: 'Live Implementation Monitor' },
+      { file: 'WhoItsFor.tsx', title: 'Live Industry Profile' },
+      { file: 'ProductPreview.tsx', title: 'Ellic Enterprise · {tab.label}' },
+    ];
+
+    for (const { file, title } of simulatorFiles) {
+      const src = fs.readFileSync(
+        path.resolve(process.cwd(), 'src/components/landing', file),
+        'utf8'
+      );
+      expect(src).toContain(title);
+      expect(src).not.toContain('truncate"\n                  style={{ color: pal.headerTitle }}');
+    }
+  });
 });
 
+describe('Website UI & UX Craft Improvements', () => {
+  it('HeroSection keeps centered headline, CTAs, and capability anchors without Counter Register box or verbose paragraph', () => {
+    const html = renderToStaticMarkup(React.createElement(HeroSection, {}));
+    expect(html).not.toContain('Counter Register #01');
+    expect(html).not.toContain('Ellic connects counter POS billing');
+    expect(html).toContain('Barcode &amp; 58/80mm Print');
+    expect(html).toContain('Live Stock Deduction');
+    expect(html).toContain('UPI QR &amp; Khata Book');
+  });
 
+  it('Showcase cards do not render decorative macOS traffic-light dots', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const showcaseFiles = [
+      'ConnectedWorkflow.tsx',
+      'CoreCapabilities.tsx',
+      'HowItWorks.tsx',
+      'WhoItsFor.tsx',
+      'ProductPreview.tsx',
+      'HeroSection.tsx',
+    ];
+    for (const file of showcaseFiles) {
+      const src = fs.readFileSync(
+        path.resolve(process.cwd(), 'src/components/landing', file),
+        'utf8'
+      );
+      expect(src).not.toContain('bg-rose-400/80');
+      expect(src).not.toContain('bg-amber-400/80');
+      expect(src).not.toContain('bg-emerald-400/80');
+    }
+  });
 
+  it('ProblemSection renders scannable Before Ellic / With Ellic cards without invented percentage claims', () => {
+    const html = renderToStaticMarkup(React.createElement(ProblemSection));
+    expect(html).toContain('Before Ellic');
+    expect(html).toContain('With Ellic');
+    expect(html).not.toContain('3-7%');
+    expect(html).not.toContain('94%');
+    expect(html).not.toContain('18%');
+  });
+
+  it('FAQSection renders accessible topic filter buttons with aria-pressed state', () => {
+    const html = renderToStaticMarkup(React.createElement(FAQSection, {}));
+    expect(html).toContain('Filter frequently asked questions by topic');
+    expect(html).toContain('All Topics');
+    expect(html).toContain('aria-pressed="true"');
+  });
+});
+
+describe('Anti-Slop & Unslop Craft Verification', () => {
+  it('Landing sections render without em-dashes, italic sample tags, or unverified marketing numbers', () => {
+    const sections = [
+      HeroSection,
+      ProblemSection,
+      ConnectedWorkflow,
+      CoreCapabilities,
+      HowItWorks,
+      WhoItsFor,
+      ProductPreview,
+      FinalCTA,
+      FAQSection,
+      LandingFooter,
+    ];
+
+    for (const Section of sections) {
+      const html = renderToStaticMarkup(React.createElement(Section as React.FC));
+      expect(html).not.toContain('—');
+      expect(html).not.toContain('Sub-0.2s');
+      expect(html).not.toContain('&lt; 0.18s');
+      expect(html).not.toContain('4,000+');
+      expect(html).not.toContain('+18.4% vs yday');
+      expect(html).not.toContain('Live 24/7');
+      expect(html).not.toContain('class="italic');
+    }
+  });
+});

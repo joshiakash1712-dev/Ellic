@@ -80,19 +80,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
     activeRole,
     currentUser: storeUser,
     products,
+    invoices,
     suppliers,
     employees,
     businessApplications,
     theme,
-    toggleTheme,
     setIsSettingsModalOpen
   } = useStore();
 
   const {
     currentUser: rawAuthUser,
     userProfile: rawUserProfile,
-    openAuthModal,
-    setIsSyncHubOpen
+    openAuthModal
   } = useAuth();
 
   const authUser = isDemoMode ? null : rawAuthUser;
@@ -112,7 +111,78 @@ export const Sidebar: React.FC<SidebarProps> = ({
     ? stores.filter(s => (storeUser?.assignedStoreIds || []).includes(s.id))
     : stores;
 
+  const validInvoices = React.useMemo(
+    () => invoices.filter(inv => inv.status !== 'voided'),
+    [invoices]
+  );
+
+  const outOfStockCount = products.filter(p => p.stock === 0).length;
   const lowStockCount = products.filter(p => p.stock <= p.minThreshold).length;
+
+  const checklistStorageKey = `ellic_setup_checklist_${activeStore?.id || 'default'}`;
+  const reportsVisitedKey = `ellic_setup_reports_${activeStore?.id || 'default'}`;
+  const [checklistDismissed, setChecklistDismissed] = React.useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(`ellic_setup_checklist_${activeStore?.id || 'default'}`) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [hasVisitedReports, setHasVisitedReports] = React.useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(`ellic_setup_reports_${activeStore?.id || 'default'}`) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  React.useEffect(() => {
+    if (activeView === 'reports' && !hasVisitedReports) {
+      setHasVisitedReports(true);
+      try {
+        window.localStorage.setItem(reportsVisitedKey, 'true');
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [activeView, hasVisitedReports, reportsVisitedKey]);
+
+  const handleDismissChecklist = () => {
+    setChecklistDismissed(true);
+    try {
+      window.localStorage.setItem(checklistStorageKey, 'true');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const setupSteps = [
+    {
+      id: 'inventory',
+      num: 1,
+      title: 'Add your products',
+      done: products.length > 0,
+      targetView: 'inventory'
+    },
+    {
+      id: 'pos',
+      num: 2,
+      title: 'Create your first bill',
+      done: validInvoices.length > 0,
+      targetView: 'pos'
+    },
+    {
+      id: 'reports',
+      num: 3,
+      title: 'Print, PDF & track GST',
+      done: validInvoices.length > 0 && hasVisitedReports,
+      targetView: 'reports'
+    }
+  ];
+  const completedStepsCount = setupSteps.filter(s => s.done).length;
+  const setupProgressPct = Math.round((completedStepsCount / setupSteps.length) * 100);
 
   const retailerItems: NavItem[] = isCrew ? [
     { id: 'pos', label: 'POS Billing', shortLabel: 'POS', icon: <Receipt className="w-5 h-5" /> },
@@ -127,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'reports', label: 'Reports & GST', shortLabel: 'Reports', icon: <BarChart3 className="w-5 h-5" /> },
     { id: 'templates', label: 'Invoice Templates', shortLabel: 'Templates', icon: <Palette className="w-5 h-5" /> },
     { id: 'employees', label: 'Store Crew & Roles', shortLabel: 'Crew', icon: <ShieldCheck className="w-5 h-5" /> },
-    { id: 'journey_map', label: 'Customer Journey Map', shortLabel: 'Journey', icon: <Compass className="w-5 h-5" />, badge: 'UX' }
+    { id: 'journey_map', label: 'Customer Journey Map', shortLabel: 'Journey', icon: <Compass className="w-5 h-5" /> }
   ];
 
   const wholesalerItems: NavItem[] = [
@@ -161,14 +231,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       { id: 'admin_security', label: 'Security & 2FA Governance', shortLabel: 'Security', icon: <Lock className="w-5 h-5" /> }
     ] : []),
     { id: 'admin_audit', label: 'Compliance Audit Trail', shortLabel: 'Audit', icon: <Activity className="w-5 h-5" /> },
-    { id: 'journey_map', label: 'Customer Journey Map', shortLabel: 'Journey', icon: <Compass className="w-5 h-5" />, badge: 'UX' }
+    { id: 'journey_map', label: 'Customer Journey Map', shortLabel: 'Journey', icon: <Compass className="w-5 h-5" /> }
   ];
 
   const customerItems: NavItem[] = [
     { id: 'customer_catalog', label: 'Product Catalog', shortLabel: 'Catalog', icon: <ShoppingBag className="w-5 h-5" />, count: products.length },
     { id: 'customer_stores', label: 'Nearby Stores', shortLabel: 'Stores', icon: <StoreIcon className="w-5 h-5" />, count: stores.length },
     { id: 'customer_orders', label: 'My Orders & QR', shortLabel: 'Orders', icon: <Receipt className="w-5 h-5" /> },
-    { id: 'journey_map', label: 'Customer Journey Map', shortLabel: 'Journey', icon: <Compass className="w-5 h-5" />, badge: 'UX' }
+    { id: 'journey_map', label: 'Customer Journey Map', shortLabel: 'Journey', icon: <Compass className="w-5 h-5" /> }
   ];
 
   const items =
@@ -263,8 +333,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* REGION 1: BRANDING & STORE SELECTOR (Fixed Header, shrink-0)   */}
         {/* ============================================================= */}
         <div className="shrink-0 flex flex-col space-y-1.5 pb-2 border-b border-slate-800/80">
-          {/* Ellic Brand Wordmark Header */}
-          <div className="flex items-center justify-between shrink-0">
+          {/* Ellic Brand Wordmark Header (only shown once in desktop sidebar) */}
+          <div className="flex items-center justify-between shrink-0 px-0.5 py-0.5">
             {onNavigateToWebsite ? (
               <button
                 type="button"
@@ -399,123 +469,176 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
 
         {/* ============================================================= */}
-        {/* REGION 3: BOTTOM-PINNED UTILITY PANELS (shrink-0, border-t)   */}
+        {/* REGION 3: STORE SETUP CHECKLIST & COMPACT UTILITY FOOTER      */}
         {/* ============================================================= */}
-        <div className="shrink-0 pt-2 border-t border-slate-800/80 space-y-1.5 max-h-[38vh] overflow-y-auto [scrollbar-width:none]">
-          {activeModule === 'retailer' && (
+        <div className="shrink-0 pt-2 border-t border-slate-800/80 space-y-2">
+          {/* Honest Inventory Stock Status (Only shown when catalog has items) */}
+          {activeModule === 'retailer' && products.length > 0 && (
             <button
               id="btn-sidebar-actions-required"
               onClick={() => onSelectView('inventory')}
-              className="w-full min-h-[38px] p-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/30 hover:border-amber-500/50 text-left transition-all group flex items-center justify-between"
-              title="View items requiring replenishment"
+              className={`w-full p-2 rounded-xl border text-left transition-all group flex items-center justify-between ${
+                lowStockCount > 0
+                  ? 'bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/30 hover:border-amber-500/50'
+                  : 'bg-slate-900/50 hover:bg-slate-800/80 border-slate-800'
+              }`}
+              title={lowStockCount > 0 ? 'View items requiring replenishment' : 'All catalog items stocked'}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <div className="p-1 rounded-md bg-amber-500/20 text-amber-400 shrink-0">
-                  <AlertTriangle className="w-3.5 h-3.5" />
+                <div
+                  className={`p-1 rounded-md shrink-0 ${
+                    lowStockCount > 0
+                      ? 'bg-amber-500/20 text-amber-400'
+                      : 'bg-emerald-500/15 text-emerald-400'
+                  }`}
+                >
+                  {lowStockCount > 0 ? (
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-amber-300 truncate">
-                    {lowStockCount > 0 ? `${lowStockCount} Actions Required` : 'Inventory Healthy'}
+                  <div
+                    className={`text-[11px] font-bold truncate ${
+                      lowStockCount > 0 ? 'text-amber-300' : 'text-slate-200'
+                    }`}
+                  >
+                    {lowStockCount > 0
+                      ? `${lowStockCount} Need Restock`
+                      : `${products.length} SKUs Stocked`}
                   </div>
-                  <div className="text-[9px] text-amber-200/80 truncate">
-                    {lowStockCount > 0 ? `${lowStockCount} items below threshold` : 'All stocks optimal'}
+                  <div className="text-[10px] text-slate-400 truncate">
+                    {lowStockCount > 0
+                      ? outOfStockCount > 0
+                        ? `${outOfStockCount} out of stock · review`
+                        : 'Below safety threshold'
+                      : 'All above min threshold'}
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 text-amber-400/60 group-hover:text-amber-300 shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             </button>
           )}
 
-          {/* Auth & Sync Hub Quick Card */}
-          <div>
-            {authUser ? (
-              <button
-                id="btn-sidebar-sync-hub"
-                onClick={() => setIsSyncHubOpen(true)}
-                className="w-full min-h-[38px] p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-emerald-500/30 hover:border-emerald-500/50 text-left transition-all group shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3" />
-                    Verified Identity
-                  </span>
-                  <span className="text-[9px] font-semibold text-emerald-400 group-hover:underline">
-                    Security &rarr;
+          {/* Store Setup To-Do Checklist (Bottom of Sidebar) */}
+          {activeModule === 'retailer' && !isCrew && !checklistDismissed && (
+            <div
+              id="sidebar-store-setup-checklist"
+              className="p-2.5 rounded-xl bg-[#121826] border border-slate-800 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="text-[11px] font-bold text-white flex items-center gap-1.5 min-w-0">
+                  <span className="truncate">Store Setup</span>
+                  <span className="text-[10px] font-mono text-sky-400 tabular-nums shrink-0">
+                    {completedStepsCount}/3
                   </span>
                 </div>
-                <div className="text-xs font-semibold text-white truncate mt-0.5">
-                  {authUser.displayName || 'Merchant Partner'}
-                </div>
-                <div className="text-[9px] text-slate-400 truncate flex items-center gap-1">
-                  <span>{authUser.email || authUser.phoneNumber}</span>
-                </div>
-              </button>
-            ) : isDemoMode ? (
-              <div className="p-2 rounded-xl bg-[#161D2C] border border-emerald-500/30 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400">
-                    App Demo Mode
-                  </span>
-                  <span className="text-[9px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded uppercase">
-                    Sample Data
-                  </span>
-                </div>
-                <div className="text-xs font-semibold text-white truncate">
-                  {storeUser?.name || 'Vikram Malhotra'}
-                </div>
-                {onNavigateToWebsite && (
-                  <button
-                    id="btn-sidebar-exit-demo"
-                    onClick={onNavigateToWebsite}
-                    className="w-full min-h-[34px] py-1 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-md shadow-rose-600/20"
-                  >
-                    <LogOut className="w-3 h-3" />
-                    <span>Exit Demo</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={handleDismissChecklist}
+                  className="p-0.5 rounded text-slate-500 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+                  title="Dismiss setup checklist"
+                  aria-label="Dismiss setup checklist"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-            ) : (
-              <button
-                id="btn-sidebar-sign-in"
-                onClick={() => openAuthModal('login')}
-                className="w-full min-h-[36px] py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-600/20"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Sign In</span>
-              </button>
-            )}
-          </div>
 
-          {/* Marketing Website Return Button */}
-          {onNavigateToWebsite && !isDemoMode && (
-            <div>
-              <button
-                id="btn-sidebar-website"
-                onClick={onNavigateToWebsite}
-                className="w-full min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900/40 hover:bg-slate-800/60 border border-slate-800 hover:border-slate-700 transition-all"
-                title="Return to Marketing Website"
-              >
-                <div className="flex items-center gap-2">
-                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Marketing Website</span>
-                </div>
-                <span className="text-[10px] text-slate-400">View &rarr;</span>
-              </button>
+              <div className="w-full h-1 rounded-full bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-blue-500 transition-all duration-300"
+                  style={{ width: `${setupProgressPct}%` }}
+                />
+              </div>
+
+              <div className="space-y-1">
+                {setupSteps.map((step) => {
+                  const isCurrent = activeView === step.targetView;
+                  return (
+                    <button
+                      key={step.id}
+                      id={`btn-setup-step-${step.id}`}
+                      type="button"
+                      onClick={() => {
+                        if (step.id === 'reports') {
+                          setHasVisitedReports(true);
+                          try {
+                            window.localStorage.setItem(reportsVisitedKey, 'true');
+                          } catch {
+                            // ignore
+                          }
+                        }
+                        onSelectView(step.targetView);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] text-left transition-colors ${
+                        isCurrent
+                          ? 'bg-slate-800/90 text-white font-semibold'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                            step.done
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                              : 'bg-slate-800 text-slate-400 border border-slate-700'
+                          }`}
+                        >
+                          {step.done ? <CheckCircle2 className="w-3 h-3" /> : step.num}
+                        </span>
+                        <span className={`truncate ${step.done ? 'line-through text-slate-400' : ''}`}>
+                          {step.title}
+                        </span>
+                      </span>
+                      <ChevronRight className="w-3 h-3 text-slate-500 shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          {/* Settings Menu Button */}
-          <div>
+          {/* Sign In button only when unauthenticated & not in demo */}
+          {!authUser && !isDemoMode && (
+            <button
+              id="btn-sidebar-sign-in"
+              onClick={() => openAuthModal('login')}
+              className="w-full min-h-[34px] py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign In</span>
+            </button>
+          )}
+
+          {/* Bottom Utility Row: Website / Exit Demo + Settings */}
+          <div className="flex items-center gap-1.5">
+            {onNavigateToWebsite && (
+              <button
+                id={isDemoMode ? 'btn-sidebar-exit-demo' : 'btn-sidebar-website'}
+                onClick={onNavigateToWebsite}
+                className={`flex-1 min-h-[34px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                  isDemoMode
+                    ? 'bg-rose-600/15 hover:bg-rose-600 border-rose-500/30 text-rose-300 hover:text-white'
+                    : 'bg-slate-900/50 hover:bg-slate-800/80 border-slate-800 text-slate-300 hover:text-white'
+                }`}
+                title={isDemoMode ? 'Exit Demo' : 'Return to Website'}
+              >
+                {isDemoMode ? <LogOut className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5 text-sky-400" />}
+                <span>{isDemoMode ? 'Exit Demo' : 'Website'}</span>
+              </button>
+            )}
+
             <button
               id="btn-sidebar-settings"
               onClick={() => setIsSettingsModalOpen(true)}
-              className="w-full min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/80 hover:border-slate-700/80 transition-all active:scale-[0.98]"
-              title="Open System Settings & Theme"
+              className="flex-1 min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/80 hover:border-slate-700/80 transition-all"
+              title="Open Settings (Profile, Theme, Language & Shortcuts)"
             >
-              <div className="flex items-center gap-2">
-                <Settings className="w-3.5 h-3.5 text-emerald-400" />
-                <span>System Settings</span>
-              </div>
+              <span className="flex items-center gap-1.5">
+                <Settings className="w-3.5 h-3.5 text-sky-400" />
+                <span>Settings</span>
+              </span>
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60">
                 {theme === 'dark' ? 'Dark' : 'Light'}
               </span>
@@ -743,34 +866,54 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
               </div>
 
-              {/* Drawer Bottom Utility & Info */}
+              {/* Drawer Bottom Utility & Store Setup Checklist */}
               <div className="p-4 border-t border-slate-800 bg-slate-950/60 space-y-3">
-                {/* Mobile Drawer Marketing Website / Exit Demo Return Button */}
-                {onNavigateToWebsite && (
-                  <button
-                    id="btn-drawer-website"
-                    onClick={() => {
-                      onCloseMobileDrawer();
-                      onNavigateToWebsite();
-                    }}
-                    className={`w-full min-h-[48px] py-3 px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between active:scale-[0.98] transition-all shadow-sm ${
-                      isDemoMode
-                        ? 'bg-rose-600 hover:bg-rose-500 border-rose-500 text-white font-bold'
-                        : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:text-white'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      {isDemoMode ? (
-                        <LogOut className="w-4 h-4 text-white" />
-                      ) : (
-                        <Globe className="w-4 h-4 text-emerald-400" />
-                      )}
-                      <span>{isDemoMode ? 'Exit Demo' : 'Marketing Website'}</span>
+                {activeModule === 'retailer' && !isCrew && !checklistDismissed && (
+                  <div className="p-3 rounded-xl bg-[#121826] border border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">Store Setup · {completedStepsCount}/3</span>
+                      <button
+                        type="button"
+                        onClick={handleDismissChecklist}
+                        className="p-1 rounded text-slate-400 hover:text-white"
+                        aria-label="Dismiss setup checklist"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                    <span className={`text-[10px] font-semibold ${isDemoMode ? 'text-rose-100' : 'text-emerald-400'}`}>
-                      {isDemoMode ? 'Back to Website →' : 'Exit App →'}
-                    </span>
-                  </button>
+                    <div className="space-y-1">
+                      {setupSteps.map((step) => (
+                        <button
+                          key={step.id}
+                          type="button"
+                          onClick={() => {
+                            if (step.id === 'reports') {
+                              setHasVisitedReports(true);
+                            }
+                            onSelectView(step.targetView);
+                            onCloseMobileDrawer();
+                          }}
+                          className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800/80 transition-colors"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                                step.done
+                                  ? 'bg-emerald-500/20 text-emerald-400'
+                                  : 'bg-slate-800 text-slate-400'
+                              }`}
+                            >
+                              {step.done ? <CheckCircle2 className="w-3 h-3" /> : step.num}
+                            </span>
+                            <span className={`truncate ${step.done ? 'line-through text-slate-400' : ''}`}>
+                              {step.title}
+                            </span>
+                          </span>
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
 
                 {/* Mobile Drawer Settings Menu Button */}
@@ -780,24 +923,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onCloseMobileDrawer();
                     setIsSettingsModalOpen(true);
                   }}
-                  className="w-full min-h-[48px] py-3 px-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-200 hover:text-white flex items-center justify-between active:scale-[0.98] transition-all shadow-sm"
+                  className="w-full min-h-[46px] py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-200 hover:text-white flex items-center justify-between active:scale-[0.98] transition-all shadow-sm"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Settings className="w-4 h-4 text-emerald-400" />
-                    <span>System Settings & Theme</span>
+                    <Settings className="w-4 h-4 text-sky-400" />
+                    <span>Settings (Profile, Theme, Language)</span>
                   </div>
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60">
                     {theme === 'dark' ? 'Dark' : 'Light'}
                   </span>
                 </button>
 
-                <div className="w-full flex items-center justify-between text-xs text-slate-300 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-                  <div className="flex items-center gap-2">
-                    <Wifi className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-300 font-semibold">Live Database Connected</span>
-                  </div>
-                  <span className="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">Online</span>
-                </div>
+                {/* Mobile Drawer Website / Exit Demo Return Button */}
+                {onNavigateToWebsite && (
+                  <button
+                    id="btn-drawer-website"
+                    onClick={() => {
+                      onCloseMobileDrawer();
+                      onNavigateToWebsite();
+                    }}
+                    className={`w-full min-h-[46px] py-2.5 px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between active:scale-[0.98] transition-all shadow-sm ${
+                      isDemoMode
+                        ? 'bg-rose-600 hover:bg-rose-500 border-rose-500 text-white font-bold'
+                        : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      {isDemoMode ? (
+                        <LogOut className="w-4 h-4 text-white" />
+                      ) : (
+                        <Globe className="w-4 h-4 text-sky-400" />
+                      )}
+                      <span>{isDemoMode ? 'Exit Demo' : 'Website'}</span>
+                    </div>
+                    <span className={`text-[10px] font-semibold ${isDemoMode ? 'text-rose-100' : 'text-sky-400'}`}>
+                      {isDemoMode ? 'Back →' : 'Open →'}
+                    </span>
+                  </button>
+                )}
 
                 <div className="text-[10px] font-mono text-slate-500 flex items-center justify-between">
                   <span className="flex items-center gap-1 text-slate-400">

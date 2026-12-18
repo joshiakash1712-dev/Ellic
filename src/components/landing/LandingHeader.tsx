@@ -3,7 +3,6 @@ import {
   Menu,
   X,
   ChevronDown,
-  ArrowRight,
   LayoutDashboard,
   Receipt,
   Boxes,
@@ -16,7 +15,6 @@ import {
   Shirt,
   Wrench,
   Truck,
-  Zap,
   HelpCircle,
   PhoneCall,
   Check,
@@ -267,14 +265,16 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               onClick={() => toggleDropdown('product')}
               aria-expanded={activeDropdown === 'product'}
               aria-haspopup="true"
-              className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl transition-all flex items-center gap-1 cursor-pointer select-none whitespace-nowrap ${
+              className={`px-2.5 xl:px-3 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
                 activeDropdown === 'product' || activeSection === 'features'
-                  ? 'text-blue-600 dark:text-sky-400 bg-blue-50/80 dark:bg-sky-950/40 font-semibold'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                  ? 'text-blue-600 dark:text-sky-400 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
               }`}
             >
               <span>Product</span>
               <ChevronDown
+                aria-hidden="true"
+                strokeWidth={1.75}
                 className={`w-3.5 h-3.5 transition-transform duration-200 ${
                   activeDropdown === 'product' ? 'rotate-180 text-blue-600 dark:text-sky-400' : 'text-slate-400'
                 }`}
@@ -288,15 +288,15 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.98 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute top-full left-0 mt-1.5 w-[380px] rounded-2xl bg-white/95 dark:bg-[#0c1222]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-800/90 shadow-xl p-2.5 z-50"
+                  className="absolute top-full left-0 mt-1.5 w-[380px] rounded-xl bg-white dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 shadow-lg p-2.5 z-50"
                   role="menu"
                 >
                   <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/70 flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Core Platform Modules
                     </span>
-                    <span className="text-[10px] font-semibold text-blue-600 dark:text-sky-400 flex items-center gap-1">
-                      <Zap className="w-3 h-3" /> Sub-0.2s POS
+                    <span className="text-[11px] font-medium text-blue-600 dark:text-sky-400">
+                      Counter &amp; Back-Office
                     </span>
                   </div>
 
@@ -307,15 +307,12 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                       onClick={(e) => scrollToSection(e, '#features')}
                       className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                     >
-                      <div className="w-9 h-9 rounded-lg bg-blue-500/10 dark:bg-blue-500/15 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
-                        <Receipt className="w-4 h-4" />
+                      <div className="w-9 h-9 rounded-lg bg-blue-500/10 dark:bg-blue-500/15 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <Receipt aria-hidden="true" strokeWidth={1.75} className="w-4 h-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span>Billing &amp; Thermal POS</span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.2 bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-sky-300 rounded font-normal">
-                            Fast Scan
-                          </span>
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                          Billing &amp; Thermal POS
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
                           Optical barcode scanning, instant 58/80mm receipts, and UPI QR codes.
@@ -388,7 +385,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                       onClick={(e) => scrollToSection(e, '#product')}
                       className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1"
                     >
-                      <LayoutDashboard className="w-3.5 h-3.5" />
+                      <LayoutDashboard aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5" />
                       <span>Live Counter Simulator</span>
                     </a>
                     <a
@@ -400,10 +397,9 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                           onOpenKnowledgePage('guides/store-management');
                         }
                       }}
-                      className="text-[11px] text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 flex items-center gap-0.5 font-medium"
+                      className="text-[11px] text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 font-medium"
                     >
                       <span>Product Guides</span>
-                      <ArrowRight className="w-3 h-3" />
                     </a>
                   </div>
                 </motion.div>
@@ -416,10 +412,10 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             href="#workflow"
             id="nav-link-how-it-works"
             onClick={(e) => scrollToSection(e, '#workflow')}
-            className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-2.5 xl:px-3 py-1.5 transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
               activeSection === 'workflow'
-                ? 'text-blue-600 dark:text-sky-400 bg-blue-50/80 dark:bg-sky-950/40 font-semibold'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                ? 'text-blue-600 dark:text-sky-400 font-semibold'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
             How It Works
@@ -437,14 +433,16 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               onClick={() => toggleDropdown('solutions')}
               aria-expanded={activeDropdown === 'solutions'}
               aria-haspopup="true"
-              className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl transition-all flex items-center gap-1 cursor-pointer select-none whitespace-nowrap ${
+              className={`px-2.5 xl:px-3 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
                 activeDropdown === 'solutions' || activeSection === 'solutions'
-                  ? 'text-blue-600 dark:text-sky-400 bg-blue-50/80 dark:bg-sky-950/40 font-semibold'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                  ? 'text-blue-600 dark:text-sky-400 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
               }`}
             >
               <span>Solutions</span>
               <ChevronDown
+                aria-hidden="true"
+                strokeWidth={1.75}
                 className={`w-3.5 h-3.5 transition-transform duration-200 ${
                   activeDropdown === 'solutions' ? 'rotate-180 text-blue-600 dark:text-sky-400' : 'text-slate-400'
                 }`}
@@ -458,11 +456,11 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.98 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute top-full left-0 mt-1.5 w-[360px] rounded-2xl bg-white/95 dark:bg-[#0c1222]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-800/90 shadow-xl p-2.5 z-50"
+                  className="absolute top-full left-0 mt-1.5 w-[360px] rounded-xl bg-white dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 shadow-lg p-2.5 z-50"
                   role="menu"
                 >
                   <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/70">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Retail Segments &amp; Industry Presets
                     </span>
                   </div>
@@ -474,15 +472,15 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                       onClick={(e) => scrollToSection(e, '#solutions')}
                       className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
-                        <ShoppingBag className="w-4 h-4" />
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <ShoppingBag aria-hidden="true" strokeWidth={1.75} className="w-4 h-4" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold text-slate-900 dark:text-white">
                           Supermarkets &amp; Kirana
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
-                          High-volume barcode queues, FIFO batch expiry &amp; 4,000+ FMCG SKUs.
+                          High-volume barcode queues, FIFO batch expiry &amp; multi-unit FMCG SKUs.
                         </p>
                       </div>
                     </a>
@@ -559,16 +557,16 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             href="#pricing"
             id="nav-link-pricing"
             onClick={(e) => scrollToSection(e, '#pricing')}
-            className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-2.5 xl:px-3 py-1.5 transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
               activeSection === 'pricing'
-                ? 'text-blue-600 dark:text-sky-400 bg-blue-50/80 dark:bg-sky-950/40 font-semibold'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                ? 'text-blue-600 dark:text-sky-400 font-semibold'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
             Pricing
           </a>
 
-          {/* 5. Support Dropdown (Houses Support 24/7, Help Desk, Guided Tour) */}
+          {/* 5. Support Dropdown */}
           <div
             className="relative"
             onMouseEnter={() => handleMouseEnter('support')}
@@ -580,10 +578,10 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               onClick={() => toggleDropdown('support')}
               aria-expanded={activeDropdown === 'support'}
               aria-haspopup="true"
-              className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl transition-all flex items-center gap-1 cursor-pointer select-none whitespace-nowrap ${
+              className={`px-2.5 xl:px-3 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
                 activeDropdown === 'support'
-                  ? 'text-blue-600 dark:text-sky-400 bg-blue-50/80 dark:bg-sky-950/40 font-semibold'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                  ? 'text-blue-600 dark:text-sky-400 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
               }`}
             >
               <span>Support</span>
@@ -601,20 +599,20 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.98 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute top-full right-0 mt-1.5 w-[330px] rounded-2xl bg-white/95 dark:bg-[#0c1222]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-800/90 shadow-xl p-2.5 z-50"
+                  className="absolute top-full right-0 mt-1.5 w-[330px] rounded-xl bg-white dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 shadow-lg p-2.5 z-50"
                   role="menu"
                 >
                   <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/70 flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Merchant Support
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-sky-400">
-                      Live 24/7
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-sky-400">
+                      Help Desk
                     </span>
                   </div>
 
                   <div className="py-1 space-y-0.5">
-                    {/* Integrated Support 24/7 Live Trigger */}
+                    {/* Integrated Support Desk Live Trigger */}
                     <button
                       type="button"
                       id="dropdown-item-support-chat"
@@ -622,18 +620,15 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                       onClick={handleTriggerSupportChat}
                       className="w-full text-left group flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
-                        <MessageSquare className="w-4 h-4" />
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <MessageSquare aria-hidden="true" strokeWidth={1.75} className="w-4 h-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span>Support 24/7</span>
-                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-500/20">
-                            Instant
-                          </span>
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                          Support Desk
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
-                          Direct live chat for hardware, bills, or software questions.
+                          Quick answers for hardware, bills, or store questions.
                         </p>
                       </div>
                     </button>
@@ -760,12 +755,10 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             ) : (
               <button
                 type="button"
-                data-cursor="hover"
                 onClick={onOpenGetStarted}
-                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition-colors flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <span>Get Started</span>
-                <ArrowRight className="w-3 h-3" />
               </button>
             )}
           </div>
@@ -834,9 +827,8 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                 <button
                   id="btn-nav-signin"
                   type="button"
-                  data-cursor="hover"
                   onClick={onOpenSignIn}
-                  className="px-2.5 xl:px-3.5 py-1.5 xl:py-2 text-[13px] xl:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 rounded-xl transition-all cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-2.5 xl:px-3.5 py-1.5 xl:py-2 text-[13px] xl:text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
                 >
                   Sign In
                 </button>
@@ -844,12 +836,10 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                 <button
                   id="btn-nav-getstarted"
                   type="button"
-                  data-cursor="hover"
                   onClick={onOpenGetStarted}
-                  className="px-3 xl:px-5 py-1.5 xl:py-2 text-[13px] xl:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 active:bg-blue-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5 group cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-3 xl:px-5 py-1.5 xl:py-2 text-[13px] xl:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 active:bg-blue-700 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                 >
                   <span>Get Started</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-sky-200 group-hover:translate-x-0.5 transition-transform" />
                 </button>
               </>
             )}
@@ -862,9 +852,9 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="min-w-[44px] min-h-[44px] p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden cursor-pointer shrink-0 flex items-center justify-center"
+            className="min-w-[44px] min-h-[44px] p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden cursor-pointer shrink-0 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? <X aria-hidden="true" strokeWidth={1.75} className="w-5 h-5" /> : <Menu aria-hidden="true" strokeWidth={1.75} className="w-5 h-5" />}
           </button>
         </div>
       </motion.div>
@@ -877,7 +867,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:hidden border-b border-slate-200 dark:border-slate-800 bg-white/98 dark:bg-[#070B14]/98 backdrop-blur-2xl px-4 pt-3 pb-6 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto"
+            className="lg:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#070B14] px-4 pt-3 pb-6 space-y-3 shadow-lg max-h-[85vh] overflow-y-auto"
           >
             {/* Mobile Navigation List */}
             <div className="flex flex-col space-y-1 text-sm font-semibold">
@@ -925,7 +915,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                       onClick={(e) => scrollToSection(e, '#product')}
                       className="block px-3 py-2 rounded-lg text-blue-600 dark:text-sky-400 font-medium"
                     >
-                      Live Counter Simulator →
+                      Live Counter Simulator
                     </a>
                   </div>
                 )}
@@ -942,7 +932,6 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                 }`}
               >
                 <span>How It Works</span>
-                <span className="text-xs text-slate-400">Workflow</span>
               </a>
 
               {/* Solutions Accordion */}
@@ -1006,7 +995,6 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                 }`}
               >
                 <span>Pricing</span>
-                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono">14-Day Free</span>
               </a>
 
               {/* Support Accordion */}
@@ -1034,8 +1022,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                       onClick={handleTriggerSupportChat}
                       className="w-full text-left px-3 py-2 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center justify-between"
                     >
-                      <span>Support 24/7 Live Chat</span>
-                      <span className="text-[10px] font-mono">Active</span>
+                      <span>Support Desk Live Chat</span>
                     </button>
                     {onOpenContact && (
                       <button
@@ -1139,7 +1126,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   setMobileMenuOpen(false);
                   onOpenSignIn?.();
                 }}
-                className="w-full py-2.5 text-center text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
+                className="w-full min-h-[44px] py-2.5 text-center text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 {currentUser ? 'Manage Account Credentials' : 'Sign In'}
               </button>
@@ -1151,10 +1138,9 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                     setMobileMenuOpen(false);
                     onOpenGetStarted?.();
                   }}
-                  className="w-full py-2.5 text-center text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-md shadow-blue-500/20 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[44px] py-2.5 text-center text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <span>Get Started</span>
-                  <ArrowRight className="w-4 h-4 text-sky-200" />
                 </button>
               )}
             </div>

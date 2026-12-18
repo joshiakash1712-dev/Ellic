@@ -27,37 +27,102 @@ import {
   Trash2,
   Lock,
   AlertTriangle,
-  Globe
+  Globe,
+  User,
+  Keyboard,
+  Store as StoreIcon,
+  ShieldCheck,
+  LogIn,
+  LogOut,
+  Compass,
+  Command,
+  LayoutDashboard,
+  Receipt
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
-import { normalizeCanonicalRole } from '../../types';
+import { ActiveModule, AppRole, UserRole, normalizeCanonicalRole } from '../../types';
 import { EllixConnectLogo } from '../branding/EllixConnectLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { LanguageIcon } from './LanguageIcon';
 
+export type SettingsTabId = 'appearance' | 'profile' | 'shortcuts' | 'subscription' | 'data' | 'about';
+
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onNavigateToWebsite?: () => void;
+  onOpenShortcuts?: () => void;
+  initialTab?: SettingsTabId;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  isOpen,
+  onClose,
+  onNavigateToWebsite,
+  onOpenShortcuts,
+  initialTab = 'appearance'
+}) => {
   const {
+    isDemoMode,
     theme,
     setTheme,
     toggleTheme,
     products,
     invoices,
     customers,
+    stores,
     activeStore,
+    setActiveStore,
+    setActiveModule,
+    currentUser: storeUser,
     resetToDefaultData,
     subscription,
     renewSubscription,
     cancelSubscriptionAndDeleteData,
-    activeRole
+    activeRole,
+    setActiveRole
   } = useStore();
 
-  const [activeSettingsTab, setActiveSettingsTab] = React.useState<'appearance' | 'subscription' | 'data' | 'about'>('appearance');
+  const {
+    currentUser: rawAuthUser,
+    userProfile: rawUserProfile,
+    openAuthModal,
+    setIsSyncHubOpen,
+    logout
+  } = useAuth();
+
+  const authUser = isDemoMode ? null : rawAuthUser;
+  const userProfile = isDemoMode ? null : rawUserProfile;
+
+  const canonicalRole = normalizeCanonicalRole(activeRole);
+  const isSuperAdmin =
+    canonicalRole === 'super_admin' ||
+    normalizeCanonicalRole(userProfile?.role) === 'super_admin';
+  const isCrew = canonicalRole === 'crew' || userProfile?.role === 'crew';
+  const canShowDevRoleSwitcher = Boolean(
+    isDemoMode || ((import.meta as any).env?.DEV && (!authUser || isSuperAdmin))
+  );
+  const allowedStores = isCrew
+    ? stores.filter(s => (storeUser?.assignedStoreIds || []).includes(s.id))
+    : stores;
+
+  const roles: { id: AppRole | UserRole; label: string; desc: string; badge: string }[] = [
+    { id: 'super_admin', label: 'Super Admin (Level 1)', desc: 'Platform Admins, Clients & System Controls', badge: 'L1' },
+    { id: 'ellix_admin', label: 'Ellic Admin (Level 2)', desc: 'Client approvals & subscriptions', badge: 'L2' },
+    { id: 'client', label: 'Store Owner (Level 3)', desc: 'Multi-store inventory, crew & billing', badge: 'L3' },
+    { id: 'crew', label: 'Store Crew (Level 4)', desc: 'Assigned store POS billing & stock lookup', badge: 'L4' },
+    { id: 'wholesaler_admin', label: 'Wholesale Partner', desc: 'B2B Catalog & Bulk Restock Orders', badge: 'B2B' },
+    { id: 'customer', label: 'Customer Website', desc: 'Online Storefront, Live Stock & Pickup QR Orders', badge: 'SHOP' }
+  ];
+
+  const [activeSettingsTab, setActiveSettingsTab] = React.useState<SettingsTabId>(initialTab);
+
+  React.useEffect(() => {
+    if (isOpen && initialTab) {
+      setActiveSettingsTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
   const [resetConfirmOpen, setResetConfirmOpen] = React.useState(false);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
   const [isRenewing, setIsRenewing] = React.useState(false);
@@ -144,19 +209,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
             <div>
               <h2 className="text-base font-extrabold tracking-tight flex items-center gap-2">
-                <span>System Settings</span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
-                    theme === 'light'
-                      ? 'bg-sky-100 text-blue-800 border border-sky-300'
-                      : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
-                  }`}
-                >
-                  Preferences
-                </span>
+                <span>Settings</span>
               </h2>
               <p className={`text-xs ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>
-                Theme, display contrast, storage & environment preferences
+                Profile, theme, language, shortcuts &amp; workspace preferences
               </p>
             </div>
           </div>
@@ -182,16 +238,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           }`}
         >
           {[
-            { id: 'appearance', label: 'Appearance & Theme', icon: <Palette className="w-3.5 h-3.5 shrink-0" /> },
+            { id: 'appearance', label: 'Theme & Language', icon: <Palette className="w-3.5 h-3.5 shrink-0" /> },
+            { id: 'profile', label: 'Profile & Account', icon: <User className="w-3.5 h-3.5 shrink-0" /> },
+            { id: 'shortcuts', label: 'Keyboard Shortcuts', icon: <Keyboard className="w-3.5 h-3.5 shrink-0" /> },
             ...(normalizeCanonicalRole(activeRole) !== 'crew' ? [
               { id: 'subscription', label: 'Subscription & Billing', icon: <CreditCard className="w-3.5 h-3.5 shrink-0" /> },
               { id: 'data', label: 'Storage & Diagnostics', icon: <Database className="w-3.5 h-3.5 shrink-0" /> }
             ] : []),
-            { id: 'about', label: 'About System', icon: <Info className="w-3.5 h-3.5 shrink-0" /> }
+            { id: 'about', label: 'About', icon: <Info className="w-3.5 h-3.5 shrink-0" /> }
           ].map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveSettingsTab(tab.id as any)}
+              id={`settings-tab-${tab.id}`}
+              onClick={() => setActiveSettingsTab(tab.id as SettingsTabId)}
               className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border-b-2 transition-all whitespace-nowrap shrink-0 ${
                 activeSettingsTab === tab.id
                   ? 'border-sky-500 text-blue-600 dark:text-sky-400'
@@ -441,6 +500,322 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           )}
 
           {/* ------------------------------------------------ */}
+          {/* TAB 2: PROFILE & ACCOUNT                         */}
+          {/* ------------------------------------------------ */}
+          {activeSettingsTab === 'profile' && (
+            <div id="settings-profile-panel" className="space-y-4">
+              {/* Identity Summary Card */}
+              <div
+                className={`p-4 rounded-xl border space-y-3 ${
+                  theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#121826] border-slate-800'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {authUser?.photoURL ? (
+                      <img
+                        src={authUser.photoURL}
+                        alt={authUser.displayName || 'User'}
+                        referrerPolicy="no-referrer"
+                        className="w-11 h-11 rounded-xl object-cover border border-sky-500/40 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-xl bg-blue-600/20 border border-sky-500/40 flex items-center justify-center text-sky-500 dark:text-sky-300 font-bold text-sm shrink-0">
+                        {authUser?.displayName
+                          ? authUser.displayName.slice(0, 2).toUpperCase()
+                          : storeUser?.name
+                            ? storeUser.name.slice(0, 2).toUpperCase()
+                            : activeRole.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                        <span className="truncate">
+                          {authUser?.displayName || storeUser?.name || (isDemoMode ? 'Vikram Malhotra (Demo)' : 'Store Operator')}
+                        </span>
+                        {authUser && <ShieldCheck className="w-4 h-4 text-sky-500 shrink-0" />}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {authUser
+                          ? authUser.email || authUser.phoneNumber || 'Authenticated Merchant'
+                          : isDemoMode
+                            ? 'Interactive Demo Workspace · Sample Data'
+                            : 'Not signed in'}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-sky-500/10 text-blue-700 dark:text-sky-300 border border-sky-500/30 uppercase shrink-0">
+                    {activeRole.replace('_', ' ')}
+                  </span>
+                </div>
+
+                {/* Primary Account Actions */}
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                  {authUser ? (
+                    <>
+                      <button
+                        type="button"
+                        id="btn-settings-security-hub"
+                        onClick={() => {
+                          onClose();
+                          setIsSyncHubOpen(true);
+                        }}
+                        className="flex-1 min-w-[180px] py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Security &amp; Linked Credentials</span>
+                      </button>
+                      <button
+                        type="button"
+                        id="btn-settings-signout"
+                        onClick={async () => {
+                          onClose();
+                          await logout();
+                        }}
+                        className="py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Sign Out</span>
+                      </button>
+                    </>
+                  ) : isDemoMode ? (
+                    <>
+                      <button
+                        type="button"
+                        id="btn-settings-demo-signin"
+                        onClick={() => {
+                          onClose();
+                          openAuthModal('login');
+                        }}
+                        className="flex-1 min-w-[160px] py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <LogIn className="w-3.5 h-3.5" />
+                        <span>Sign In to Real Account</span>
+                      </button>
+                      {onNavigateToWebsite && (
+                        <button
+                          type="button"
+                          id="btn-settings-exit-demo"
+                          onClick={() => {
+                            onClose();
+                            onNavigateToWebsite();
+                          }}
+                          className="py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          <span>Exit Demo</span>
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      id="btn-settings-signin"
+                      onClick={() => {
+                        onClose();
+                        openAuthModal('login');
+                      }}
+                      className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span>Sign In / Register Account</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Active Store Switcher */}
+              {allowedStores.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                    <StoreIcon className="w-3.5 h-3.5 text-sky-500" />
+                    <span>Active Store Outlet</span>
+                  </h4>
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                    {allowedStores.map(store => (
+                      <button
+                        key={store.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveStore(store);
+                          showToast(`Active store switched to ${store.name}`);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition-colors ${
+                          activeStore?.id === store.id
+                            ? 'bg-sky-500/10 border-sky-500/40 text-blue-700 dark:text-sky-300 font-bold'
+                            : theme === 'light'
+                              ? 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                              : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold">{store.name}</div>
+                          <div className="text-[11px] text-slate-500 truncate">{store.city || store.address}</div>
+                        </div>
+                        {activeStore?.id === store.id && (
+                          <CheckCircle2 className="w-4 h-4 text-sky-500 shrink-0 ml-2" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Role Perspective Switcher (Demo / Dev Mode) */}
+              {canShowDevRoleSwitcher && (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400">
+                    {isDemoMode ? 'Switch Demo Role Perspective' : 'Switch Role Perspective (Dev)'}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {roles.map(r => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveRole(r.id);
+                          const targetMod: ActiveModule =
+                            r.id === 'wholesaler_admin'
+                              ? 'wholesaler'
+                              : r.id === 'customer'
+                                ? 'customer'
+                                : r.id === 'super_admin' || r.id === 'ellix_admin' || r.id === 'platform_admin'
+                                  ? 'admin'
+                                  : 'retailer';
+                          setActiveModule(targetMod);
+                          showToast(`Switched view to ${r.label}`);
+                        }}
+                        className={`text-left p-2.5 rounded-xl border text-xs flex items-start justify-between gap-2 transition-colors ${
+                          activeRole === r.id
+                            ? 'bg-sky-500/10 border-sky-500/40 text-blue-700 dark:text-sky-300 font-bold'
+                            : theme === 'light'
+                              ? 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                              : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold">{r.label}</div>
+                          <div className="text-[11px] text-slate-500 line-clamp-1">{r.desc}</div>
+                        </div>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
+                          {r.badge}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ------------------------------------------------ */}
+          {/* TAB 3: KEYBOARD SHORTCUTS                        */}
+          {/* ------------------------------------------------ */}
+          {activeSettingsTab === 'shortcuts' && (
+            <div id="settings-shortcuts-panel" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Keyboard Shortcuts &amp; Counter Hotkeys
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Press <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[10px]">Alt+/</kbd> or <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[10px]">Shift+?</kbd> anywhere to open quick reference.
+                  </p>
+                </div>
+                {onOpenShortcuts && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenShortcuts();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors"
+                  >
+                    Open Full Reference
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  {
+                    title: 'Navigation & Focus',
+                    icon: <Compass className="w-3.5 h-3.5 text-sky-500" />,
+                    items: [
+                      { keys: ['Alt', 'S'], desc: 'Focus Sidebar' },
+                      { keys: ['Alt', 'M'], desc: 'Focus Main Workstage' },
+                      { keys: ['Alt', 'H'], desc: 'Focus App Header' },
+                      { keys: ['Alt', '/'], desc: 'Open Shortcuts Dialog' }
+                    ]
+                  },
+                  {
+                    title: 'Direct View Switching',
+                    icon: <LayoutDashboard className="w-3.5 h-3.5 text-blue-500" />,
+                    items: [
+                      { keys: ['Alt', 'D'], desc: 'Retailer Dashboard' },
+                      { keys: ['Alt', 'P'], desc: 'POS Billing Counter' },
+                      { keys: ['Alt', 'I'], desc: 'Inventory & Stock' },
+                      { keys: ['Alt', 'C'], desc: 'Customers & Khata' },
+                      { keys: ['Alt', 'R'], desc: 'Reports & GST' }
+                    ]
+                  },
+                  {
+                    title: 'Sidebar Traversal',
+                    icon: <Command className="w-3.5 h-3.5 text-emerald-500" />,
+                    items: [
+                      { keys: ['↑', '↓'], desc: 'Move between nav items' },
+                      { keys: ['→'], desc: 'Enter main workstage' },
+                      { keys: ['Enter'], desc: 'Open highlighted view' }
+                    ]
+                  },
+                  {
+                    title: 'POS Counter Actions',
+                    icon: <Receipt className="w-3.5 h-3.5 text-amber-500" />,
+                    items: [
+                      { keys: ['F2'], desc: 'New sale / Reset cart' },
+                      { keys: ['F3'], desc: 'Focus barcode search' },
+                      { keys: ['F4'], desc: 'Cash tender' },
+                      { keys: ['F8'], desc: 'Complete bill & receipt' },
+                      { keys: ['F9'], desc: 'UPI QR tender' }
+                    ]
+                  }
+                ].map((group) => (
+                  <div
+                    key={group.title}
+                    className={`p-3 rounded-xl border space-y-2 ${
+                      theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/60 border-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                      {group.icon}
+                      <span>{group.title}</span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {group.items.map((item) => (
+                        <div key={item.desc} className="flex items-center justify-between text-xs py-1 border-b border-slate-200/70 dark:border-slate-800/60 last:border-0">
+                          <span className="text-slate-600 dark:text-slate-300">{item.desc}</span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {item.keys.map((k, kIdx) => (
+                              <React.Fragment key={kIdx}>
+                                <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-blue-700 dark:text-sky-300 font-mono text-[10px] font-bold">
+                                  {k}
+                                </kbd>
+                                {kIdx < item.keys.length - 1 && (
+                                  <span className="text-slate-400 text-[10px]">+</span>
+                                )}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ------------------------------------------------ */}
           {/* TAB: SUBSCRIPTION & BILLING                      */}
           {/* ------------------------------------------------ */}
           {activeSettingsTab === 'subscription' && (
@@ -545,7 +920,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <div className="text-xs text-slate-400 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />
-                    <span>Includes 24/7 cloud sync, automatic off-peak backups & GST invoicing</span>
+                    <span>Includes cloud sync, automated backups &amp; GST invoicing</span>
                   </div>
                   <button
                     onClick={handleRenew}

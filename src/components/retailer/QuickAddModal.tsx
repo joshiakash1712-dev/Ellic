@@ -18,11 +18,13 @@ import {
   Zap,
   Banknote,
   QrCode,
-  ArrowRight
+  ArrowRight,
+  Printer
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { Product, PaymentMethod } from '../../types';
+import { Product, PaymentMethod, POSInvoice } from '../../types';
 import { calculateLineItemAndBillTotals, normalizePhone } from '../../utils/analyticsMetrics';
+import { InvoiceModal } from '../common/InvoiceModal';
 
 interface QuickAddModalProps {
   isOpen: boolean;
@@ -87,6 +89,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [customerName, setCustomerName] = useState('Walk-in Customer');
   const [customerPhone, setCustomerPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [isQuickSaleGST, setIsQuickSaleGST] = useState<boolean>(true);
+  const [isSubmittingSale, setIsSubmittingSale] = useState<boolean>(false);
+  const [lastCreatedInvoice, setLastCreatedInvoice] = useState<POSInvoice | null>(null);
+  const [isInvoicePreviewOpen, setIsInvoicePreviewOpen] = useState<boolean>(false);
 
   // Sync default tab if prop changes
   useEffect(() => {
@@ -94,12 +100,28 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       setActiveTab(defaultTab);
       setSuccessMessage(null);
       setErrors({});
-      // Auto-generate a dummy barcode if empty
+      setLastCreatedInvoice(null);
+      setIsInvoicePreviewOpen(false);
+      // Auto-generate a barcode if empty
       if (!barcode) {
         setBarcode(`890${Math.floor(100000000 + Math.random() * 900000000)}`);
       }
     }
   }, [isOpen, defaultTab]);
+
+  // Keep selectedProductId synchronized with products list
+  useEffect(() => {
+    if (products.length === 0) {
+      if (selectedProductId !== '') setSelectedProductId('');
+      return;
+    }
+    const existing = products.find(p => p.id === selectedProductId);
+    if (!existing) {
+      const preferred = products.find(p => p.stock > 0) || products[0];
+      setSelectedProductId(preferred.id);
+      setSaleUnitPrice(String(preferred.sellingPrice ?? 0));
+    }
+  }, [products, selectedProductId]);
 
   // When selected product changes in Quick Sale tab, auto update unit price
   const handleProductChange = (prodId: string) => {
@@ -182,6 +204,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   // Handle Add Product Submit
   const handleAddProductSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activeStore) {
+      setErrors({ productName: 'No active store selected. Create or select a store first.' });
+      return;
+    }
     if (!validateProductForm()) return;
 
     const numSelling = parseFloat(sellingPrice) || 0;
@@ -205,11 +231,15 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       sharedWithWholesalers: true,
       taxRate,
       storeId: activeStore.id,
+      ...(activeStore.clientId ? { clientId: activeStore.clientId } : {}),
       description: `${productName.trim()} (${unit}) - Inwarded via Quick Add`
     };
 
-    addProduct(newProduct);
-    setSuccessMessage(`Product "${productName}" successfully added with ${numStock} ${unit} in stock!`);
+    const created = addProduct(newProduct);
+    setSelectedProductId(created.id);
+    setSaleUnitPrice(String(created.sellingPrice));
+    setLastCreatedInvoice(null);
+    setSuccessMessage(`Product "${productName.trim()}" added with ${numStock} ${unit} in stock!`);
     setErrors({});
 
     // Reset fields for next fast entry
@@ -218,16 +248,16 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     setMrp('120');
     setStock('50');
     setBarcode(`890${Math.floor(100000000 + Math.random() * 900000000)}`);
-
-    setTimeout(() => {
-      setSuccessMessage(null);
-    }, 3000);
   };
 
   // Handle Quick Sale Submit
-  const handleQuickSaleSubmit = (e: React.FormEvent) => {
+  const handleQuickSaleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateQuickSaleForm()) return;
+    if (!activeStore) {
+      setErrors({ selectedProductId: 'No active store selected. Create or select a store first.' });
+      return;
+    }
+    if (!validateQuickSaleForm() || isSubmittingSale) return;
     const product = products.find(p => p.id === selectedProductId);
     if (!product) return;
 
@@ -240,7 +270,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       billDiscountPercent: 0,
       flatDiscountAmount: 0,
       loyaltyPointsToRedeem: 0,
-      isGSTInvoice: true,
+      isGSTInvoice: isQuickSaleGST,
       isCrew: false
     });
 
@@ -249,37 +279,41 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       ? customers.find(c => normalizePhone(c.phone) === normPhone)
       : undefined;
 
-    createInvoice({
-      storeId: activeStore.id,
-      storeName: activeStore.name,
-      storeGSTIN: activeStore.gstin || '27AABCE1234F1Z5',
-      storeAddress: activeStore.address || 'Retail Center',
-      customerId: matchedCustomer?.id,
-      customerName: customerName.trim() || matchedCustomer?.name || 'Walk-in Customer',
-      customerPhone: customerPhone.trim() || matchedCustomer?.phone || 'N/A',
-      date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-      isGSTInvoice: true,
-      items: totals.computedItems,
-      subtotal: totals.subtotal,
-      discountTotal: totals.discountTotal,
-      cgst: totals.cgst,
-      sgst: totals.sgst,
-      igst: totals.igst,
-      totalTax: totals.totalTax,
-      roundOff: 0,
-      grandTotal: totals.grandTotal,
-      paymentMethod,
-      loyaltyPointsEarned: totals.loyaltyPointsEarned,
-      loyaltyPointsRedeemed: 0,
-      cashierName: currentUser.name || 'Store Cashier'
-    });
+    setIsSubmittingSale(true);
+    try {
+      const inv = await createInvoice({
+        storeId: activeStore.id,
+        storeName: activeStore.name,
+        storeGSTIN: activeStore.gstin || 'UNREGISTERED',
+        storeAddress: activeStore.address || '',
+        customerId: matchedCustomer?.id,
+        customerName: customerName.trim() || matchedCustomer?.name || 'Walk-in Customer',
+        customerPhone: customerPhone.trim() || matchedCustomer?.phone || '',
+        date: new Date().toISOString().replace('T', ' ').slice(0, 16),
+        isGSTInvoice: isQuickSaleGST,
+        items: totals.computedItems,
+        subtotal: totals.subtotal,
+        discountTotal: totals.discountTotal,
+        cgst: totals.cgst,
+        sgst: totals.sgst,
+        igst: totals.igst,
+        totalTax: totals.totalTax,
+        roundOff: 0,
+        grandTotal: totals.grandTotal,
+        paymentMethod,
+        loyaltyPointsEarned: totals.loyaltyPointsEarned,
+        loyaltyPointsRedeemed: 0,
+        cashierName: currentUser?.name || 'Store Cashier'
+      });
 
-    setSuccessMessage(`Sale of ₹${totals.grandTotal.toLocaleString()} logged for ${product.name} (Qty: ${qty})!`);
-    setSaleQuantity(1);
-
-    setTimeout(() => {
-      setSuccessMessage(null);
-    }, 3000);
+      setLastCreatedInvoice(inv);
+      setSuccessMessage(`Bill #${inv.invoiceNumber} (₹${totals.grandTotal.toLocaleString()}) created for ${product.name}!`);
+      setSaleQuantity(1);
+    } catch (err: any) {
+      setErrors({ saleQuantity: err?.message || 'Unable to complete sale. Check available stock.' });
+    } finally {
+      setIsSubmittingSale(false);
+    }
   };
 
   const selectedProduct = products.find(p => p.id === selectedProductId);
@@ -290,7 +324,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         billDiscountPercent: 0,
         flatDiscountAmount: 0,
         loyaltyPointsToRedeem: 0,
-        isGSTInvoice: true,
+        isGSTInvoice: isQuickSaleGST,
         isCrew: false
       })
     : null;
@@ -389,10 +423,23 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="p-3 bg-emerald-500/15 border-b border-emerald-500/30 flex items-center gap-2 text-xs font-bold text-emerald-400"
+              className="p-3 bg-emerald-500/15 border-b border-emerald-500/30 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-emerald-400"
             >
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span className="truncate">{successMessage}</span>
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span className="break-words">{successMessage}</span>
+              </div>
+              {lastCreatedInvoice && (
+                <button
+                  id="quick-sale-view-bill-btn"
+                  type="button"
+                  onClick={() => setIsInvoicePreviewOpen(true)}
+                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>View &amp; Print Bill</span>
+                </button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -468,7 +515,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
 
               {/* Pricing Grid (Selling Price, MRP, Purchase Cost) */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="text-[11px] font-bold text-slate-300 block mb-1.5 flex items-center gap-1">
                     <DollarSign className="w-3 h-3 text-emerald-400" />
@@ -552,7 +599,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
 
               {/* Stock, Unit & Low Stock Threshold */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="text-[11px] font-bold text-slate-300 block mb-1.5">Initial Stock *</label>
                   <input
@@ -688,6 +735,25 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           {/* TAB 2: LOG QUICK SALE                                */}
           {/* ---------------------------------------------------- */}
           {activeTab === 'sale' && (
+            products.length === 0 ? (
+              <div className="p-6 rounded-xl bg-[#0A0E1A] border border-slate-800 text-center space-y-3">
+                <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                  <Package className="w-5 h-5" />
+                </div>
+                <div className="text-sm font-bold text-white">No products in your store yet</div>
+                <p className="text-xs text-slate-400 max-w-xs mx-auto">
+                  Add your first product first so you can pick it here and generate a customer bill in seconds.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('product')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add First Product</span>
+                </button>
+              </div>
+            ) : (
             <form id="quick-log-sale-form" onSubmit={handleQuickSaleSubmit} className="space-y-4">
               {/* Product Selection */}
               <div>
@@ -865,16 +931,45 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 </div>
               </div>
 
-              {/* Calculation Breakdown Card */}
-              <div className="p-3.5 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-1.5 text-xs tabular-nums">
+              {/* GST vs Non-GST Bill Type & Calculation Breakdown */}
+              <div className="p-3.5 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-2 text-xs tabular-nums">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-300">Bill Tax Mode</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsQuickSaleGST(true)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                        isQuickSaleGST
+                          ? 'bg-emerald-600 text-white border-emerald-500'
+                          : 'bg-slate-900 text-slate-400 border-slate-700'
+                      }`}
+                    >
+                      GST Invoice
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsQuickSaleGST(false)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                        !isQuickSaleGST
+                          ? 'bg-emerald-600 text-white border-emerald-500'
+                          : 'bg-slate-900 text-slate-400 border-slate-700'
+                      }`}
+                    >
+                      Non-GST Bill
+                    </button>
+                  </div>
+                </div>
                 <div className="flex items-center justify-between text-slate-400">
                   <span>Subtotal ({saleQuantity} item{saleQuantity > 1 ? 's' : ''})</span>
                   <span>₹{currentSaleSubtotal.toLocaleString()}</span>
                 </div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>GST ({selectedProduct?.taxRate ?? 0}%)</span>
-                  <span>₹{currentSaleTax.toLocaleString()}</span>
-                </div>
+                {isQuickSaleGST && (
+                  <div className="flex items-center justify-between text-slate-400">
+                    <span>GST ({selectedProduct?.taxRate ?? 0}%)</span>
+                    <span>₹{currentSaleTax.toLocaleString()}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-white font-extrabold text-sm">
                   <span>Grand Total</span>
                   <span className="text-emerald-400 text-base">₹{currentSaleGrandTotal.toLocaleString()}</span>
@@ -894,16 +989,23 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <button
                   id="quick-sale-submit-btn"
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-extrabold shadow-md shadow-emerald-600/30 flex items-center gap-2 transition-all active:scale-[0.98]"
+                  disabled={isSubmittingSale}
+                  className="px-5 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white text-xs font-extrabold shadow-md shadow-emerald-600/30 flex items-center gap-2 transition-all active:scale-[0.98]"
                 >
-                  <span>Complete & Log Sale</span>
+                  <span>{isSubmittingSale ? 'Generating Bill...' : 'Complete & Log Sale'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </form>
+            )
           )}
         </div>
       </motion.div>
+      <InvoiceModal
+        invoice={lastCreatedInvoice}
+        isOpen={isInvoicePreviewOpen}
+        onClose={() => setIsInvoicePreviewOpen(false)}
+      />
     </div>
   );
 };

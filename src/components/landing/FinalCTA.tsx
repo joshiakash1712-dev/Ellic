@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowRight,
   CheckCircle2,
   ShieldCheck,
   Check,
@@ -89,7 +88,7 @@ const COMPARISON_ROWS: Array<{
   },
   {
     dimension: 'Annual Rate (Billed Yearly)',
-    trial: '—',
+    trial: 'N/A',
     starter: '₹749 /mo (₹8,988/yr)',
     growth: '₹1,875 /mo (₹22,500/yr)',
     enterprise: '₹3,749 /mo (₹44,988/yr)',
@@ -156,24 +155,24 @@ const BUSINESS_SIZE_GUIDE = [
   {
     size: 'Individual Retailers',
     example: 'Solo kirana, boutique or repair counter',
-    recommended: '14-Day Trial → Retail Starter',
+    recommended: '14-Day Trial to Retail Starter',
     mechanism: 'Fixed single-store, single-counter rate (₹749/mo annual or ₹999/mo monthly).',
   },
   {
     size: 'Small Businesses',
-    example: 'Single shop with 1 owner + 1–2 staff helpers',
+    example: 'Single shop with 1 owner + 1 to 2 staff helpers',
     recommended: 'Retail Starter or Growth Pro',
     mechanism: 'Starter for owner-only counters; upgrade to Growth Pro when Crew RBAC & GSTR-1 exports are needed.',
   },
   {
     size: 'Multi-Counter Stores',
-    example: 'Supermarkets & marts with 2–3 checkout lanes',
+    example: 'Supermarkets & marts with 2 to 3 checkout lanes',
     recommended: 'Supermarket & Growth Pro',
     mechanism: 'Supports up to 3 concurrent registers (₹1,875/mo annual or ₹2,499/mo monthly); >3 counters quoted.',
   },
   {
     size: 'Multi-Location Businesses',
-    example: '2–5 retail outlets or B2B wholesale depots',
+    example: '2 to 5 retail outlets or B2B wholesale depots',
     recommended: 'Wholesaler & Multi-Store',
     mechanism: 'Sample config sets 5-store baseline (₹3,749/mo annual or ₹4,999/mo monthly) with branch switching.',
   },
@@ -212,14 +211,17 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
   return (
     <section
       id="pricing"
-      className="py-16 sm:py-20 md:py-28 bg-slate-50/70 dark:bg-slate-950 transition-colors duration-200 scroll-mt-20"
+      className="py-16 sm:py-20 md:py-28 bg-white dark:bg-[#070B14] border-b border-slate-200 dark:border-slate-800/80 transition-colors duration-200 scroll-mt-20"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-14">
         {/* ================= SECTION HEADER ================= */}
         <div className="max-w-3xl mx-auto text-center space-y-3.5">
+          <div className="text-xs font-semibold tracking-wide text-blue-600 dark:text-sky-400">
+            Transparent INR Licensing
+          </div>
           <h2
             style={{ textWrap: 'balance' }}
-            className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-950 dark:text-white leading-tight"
+            className="text-2xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight text-slate-950 dark:text-white leading-tight"
           >
             Clear subscription pricing, scope, and limits upfront.
           </h2>
@@ -228,57 +230,59 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
             Compare monthly and annual rates, store and counter allowances, and unconfirmed commercial items before requesting onboarding. No upfront payment card is collected on sign-up.
           </p>
 
-          {/* Billing Cycle Selector */}
-          <div className="pt-3 flex flex-wrap items-center justify-center gap-3 select-none">
-            <button
-              id="btn-pricing-cycle-monthly"
-              type="button"
-              onClick={() => setBillingCycle('monthly')}
-              className={`text-xs sm:text-sm font-semibold cursor-pointer rounded-lg px-3 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                billingCycle === 'monthly'
-                  ? 'bg-white text-slate-950 border border-slate-300 shadow-xs dark:bg-slate-800 dark:text-white dark:border-sky-500/50'
-                  : 'border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              Monthly Billing
-            </button>
-
-            <button
-              id="toggle-pricing-billing-cycle"
-              type="button"
-              role="switch"
-              aria-checked={billingCycle === 'annual'}
-              aria-label="Toggle annual or monthly billing"
-              onClick={() => setBillingCycle((prev) => (prev === 'monthly' ? 'annual' : 'monthly'))}
-              className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 bg-blue-600"
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                  billingCycle === 'annual' ? 'translate-x-5' : 'translate-x-0'
+          {/* Segmented Billing Cycle Selector */}
+          <div className="pt-3 flex justify-center select-none">
+            <div className="inline-flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-xl bg-slate-100/80 dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800">
+              <button
+                id="btn-pricing-cycle-monthly"
+                type="button"
+                onClick={() => setBillingCycle('monthly')}
+                className={`min-h-[40px] text-xs sm:text-sm font-semibold cursor-pointer rounded-lg px-3.5 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  billingCycle === 'monthly'
+                    ? 'bg-white text-slate-950 border border-slate-200 shadow-xs dark:bg-slate-800 dark:text-white dark:border-slate-700'
+                    : 'border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
-              />
-            </button>
+              >
+                Monthly Billing
+              </button>
 
-            <button
-              id="btn-pricing-cycle-annual"
-              type="button"
-              onClick={() => setBillingCycle('annual')}
-              className={`text-xs sm:text-sm font-semibold cursor-pointer rounded-lg px-3 py-1.5 flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                billingCycle === 'annual'
-                  ? 'bg-white text-slate-950 border border-slate-300 shadow-xs dark:bg-slate-800 dark:text-white dark:border-sky-500/50'
-                  : 'border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>Annual Billing</span>
-              <span className="text-[11px] font-bold tabular-nums text-blue-600 dark:text-sky-400">
-                25% lower rate
-              </span>
-            </button>
+              <button
+                id="toggle-pricing-billing-cycle"
+                type="button"
+                role="switch"
+                aria-checked={billingCycle === 'annual'}
+                aria-label="Toggle annual or monthly billing"
+                onClick={() => setBillingCycle((prev) => (prev === 'monthly' ? 'annual' : 'monthly'))}
+                className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 bg-blue-600"
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    billingCycle === 'annual' ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+
+              <button
+                id="btn-pricing-cycle-annual"
+                type="button"
+                onClick={() => setBillingCycle('annual')}
+                className={`min-h-[40px] text-xs sm:text-sm font-semibold cursor-pointer rounded-lg px-3.5 py-1.5 flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  billingCycle === 'annual'
+                    ? 'bg-white text-slate-950 border border-slate-200 shadow-xs dark:bg-slate-800 dark:text-white dark:border-slate-700'
+                    : 'border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <span>Annual Billing</span>
+                <span className="font-mono text-[11px] font-bold tabular-nums text-blue-600 dark:text-sky-400">
+                  25% lower rate
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
         {/* ================= PRICING CARDS GRID ================= */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
           {plans.map((plan) => {
             const isAnnual = billingCycle === 'annual';
             const displayMonthlyRate = isAnnual ? plan.annualMonthlyInr : plan.monthlyInr;
@@ -290,15 +294,15 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                 data-plan-card={plan.id}
                 className={`rounded-2xl p-6 flex flex-col justify-between transition-colors duration-200 ${
                   plan.meta.popular
-                    ? 'bg-white dark:bg-slate-900 border-2 border-blue-600 dark:border-sky-500 shadow-lg shadow-blue-900/5'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs'
+                    ? 'bg-white dark:bg-[#0E1726] border-2 border-blue-600 dark:border-sky-500 shadow-sm'
+                    : 'bg-white dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <div className="space-y-5">
                   {/* Kicker + Title */}
                   <div className="space-y-1.5">
                     <div
-                      className={`text-[11px] font-bold uppercase tracking-wider ${
+                      className={`font-mono text-[11px] font-semibold tabular-nums ${
                         plan.meta.popular
                           ? 'text-blue-600 dark:text-sky-400'
                           : 'text-slate-500 dark:text-slate-400'
@@ -306,7 +310,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                     >
                       {plan.meta.kicker}
                     </div>
-                    <h3 className="text-lg font-extrabold text-slate-950 dark:text-white leading-snug">
+                    <h3 className="text-lg font-bold text-slate-950 dark:text-white leading-snug tracking-tight">
                       {plan.name}
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed min-h-[36px]">
@@ -315,11 +319,11 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                   </div>
 
                   {/* Price & Exact Commitment */}
-                  <div className="pb-4 border-b border-slate-100 dark:border-slate-800 space-y-1">
+                  <div className="pb-4 border-b border-slate-200 dark:border-slate-800 space-y-1">
                     <div className="flex items-baseline gap-1.5">
                       <span
                         data-testid={`plan-price-${plan.id}`}
-                        className="text-3xl font-extrabold text-slate-950 dark:text-white tabular-nums tracking-tight"
+                        className="font-mono text-3xl font-bold text-slate-950 dark:text-white tabular-nums tracking-tight"
                       >
                         ₹{displayMonthlyRate.toLocaleString('en-IN')}
                       </span>
@@ -349,23 +353,23 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                     )}
                   </div>
 
-                  {/* Capacity Limits Ledger (Clean Hairline Rows — No Nested Cards) */}
-                  <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums border-y border-slate-100 dark:border-slate-800">
+                  {/* Capacity Limits Ledger */}
+                  <dl className="divide-y divide-slate-200 dark:divide-slate-800 text-xs tabular-nums border-y border-slate-200 dark:border-slate-800">
                     <div className="py-2 flex items-center justify-between gap-2">
                       <dt className="text-slate-500 dark:text-slate-400">Stores</dt>
-                      <dd className="font-semibold text-slate-900 dark:text-slate-100 text-right">
+                      <dd className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-right">
                         {plan.meta.storesIncluded}
                       </dd>
                     </div>
                     <div className="py-2 flex items-center justify-between gap-2">
                       <dt className="text-slate-500 dark:text-slate-400">Counters</dt>
-                      <dd className="font-semibold text-slate-900 dark:text-slate-100 text-right">
+                      <dd className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-right">
                         {plan.meta.countersIncluded}
                       </dd>
                     </div>
                     <div className="py-2 flex items-center justify-between gap-2">
                       <dt className="text-slate-500 dark:text-slate-400">Users / Roles</dt>
-                      <dd className="font-semibold text-slate-900 dark:text-slate-100 text-right">
+                      <dd className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-right">
                         {plan.meta.usersIncluded}
                       </dd>
                     </div>
@@ -373,13 +377,13 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
 
                   {/* Included Capabilities */}
                   <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Included Scope
                     </div>
                     <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
                       {plan.features.map((feat, i) => (
                         <li key={i} className="flex items-start gap-2">
-                          <Check className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                          <Check aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
                           <span className="leading-snug">{feat}</span>
                         </li>
                       ))}
@@ -387,8 +391,8 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                   </div>
 
                   {/* Explicit Plan Limitations */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5 leading-snug">
-                    <Minus className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5 leading-snug">
+                    <Minus aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                     <span>
                       <strong className="text-slate-700 dark:text-slate-300 font-semibold">Limit: </strong>
                       {plan.meta.limitation}
@@ -404,19 +408,18 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                         id={`btn-plan-${plan.id}`}
                         type="button"
                         onClick={() =>
-                          handleOpenQuoteEnquiry(`${plan.name} — ${billingCycle === 'annual' ? 'Annual' : 'Monthly'}`)
+                          handleOpenQuoteEnquiry(`${plan.name} (${billingCycle === 'annual' ? 'Annual' : 'Monthly'})`)
                         }
-                        className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       >
                         <span>{plan.meta.ctaLabel}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onOpenGetStarted?.(plan.id, billingCycle)}
-                        className="w-full py-1.5 text-[11px] font-semibold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer"
+                        className="w-full min-h-[40px] py-2 rounded-lg text-[11px] font-semibold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       >
-                        Or request standard onboarding →
+                        Or request standard onboarding
                       </button>
                     </>
                   ) : (
@@ -424,14 +427,13 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                       id={`btn-plan-${plan.id}`}
                       type="button"
                       onClick={() => onOpenGetStarted?.(plan.id, billingCycle)}
-                      className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         plan.meta.popular
-                          ? 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white shadow-sm'
-                          : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white'
+                          ? 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white'
+                          : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700'
                       }`}
                     >
                       <span>{plan.meta.ctaLabel}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
@@ -441,17 +443,17 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
         </div>
 
         {/* ================= READABLE PLAN COMPARISON TABLE ================= */}
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-950/60">
             <div>
-              <h3 className="text-base font-extrabold text-slate-950 dark:text-white">
+              <h3 className="text-base font-bold text-slate-950 dark:text-white tracking-tight">
                 Side-by-Side Plan &amp; Capacity Comparison
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Compare store counts, register allowances, GST reports, and commercial confirmation points across tiers.
               </p>
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums shrink-0">
+            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums shrink-0">
               All rates in INR (₹) · * = Exact cap unconfirmed in software
             </span>
           </div>
@@ -459,15 +461,17 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs tabular-nums min-w-[740px]">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 font-bold">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-700 dark:text-slate-300 font-semibold">
                   <th className="py-3 px-5 w-1/4">Dimension</th>
                   <th className="py-3 px-4">14-Day Free Trial</th>
                   <th className="py-3 px-4">Retail Starter</th>
-                  <th className="py-3 px-4 text-blue-700 dark:text-sky-400">Growth Pro</th>
+                  <th className="py-3 px-4 text-blue-700 dark:text-sky-400 bg-blue-50/50 dark:bg-sky-500/[0.06]">
+                    Growth Pro
+                  </th>
                   <th className="py-3 px-4">Wholesaler &amp; Multi-Store</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                 {COMPARISON_ROWS.map((row) => (
                   <tr
                     key={row.dimension}
@@ -476,12 +480,12 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                     <td className="py-3 px-5 font-semibold text-slate-900 dark:text-slate-100">
                       {row.dimension}
                     </td>
-                    <td className="py-3 px-4">{row.trial}</td>
-                    <td className="py-3 px-4">{row.starter}</td>
-                    <td className="py-3 px-4 font-semibold text-slate-950 dark:text-white">
+                    <td className="py-3 px-4 font-mono text-[11.5px]">{row.trial}</td>
+                    <td className="py-3 px-4 font-mono text-[11.5px]">{row.starter}</td>
+                    <td className="py-3 px-4 font-mono text-[11.5px] font-semibold text-slate-950 dark:text-white bg-blue-50/40 dark:bg-sky-500/[0.04]">
                       {row.growth}
                     </td>
-                    <td className="py-3 px-4">{row.enterprise}</td>
+                    <td className="py-3 px-4 font-mono text-[11.5px]">{row.enterprise}</td>
                   </tr>
                 ))}
               </tbody>
@@ -490,10 +494,10 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
         </div>
 
         {/* ================= BUSINESS SIZE SUITABILITY GUIDE ================= */}
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div>
-              <h3 className="text-base font-extrabold text-slate-950 dark:text-white">
+              <h3 className="text-base font-bold text-slate-950 dark:text-white tracking-tight">
                 How Pricing Applies by Business Size
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -504,23 +508,23 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
               id="btn-pricing-clarify-size"
               type="button"
               onClick={() => handleOpenQuoteEnquiry('Business Size & Branch Assessment')}
-              className="text-xs font-bold text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+              className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
             >
-              <HelpCircle className="w-3.5 h-3.5" />
+              <HelpCircle aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>Unsure which plan fits? Request assessment</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800">
             {BUSINESS_SIZE_GUIDE.map((item, idx) => (
               <div key={item.size} className={idx > 0 ? 'pt-3 sm:pt-0 sm:pl-4 space-y-1.5' : 'space-y-1.5'}>
-                <div className="text-xs font-extrabold text-slate-950 dark:text-white">
+                <div className="text-xs font-bold text-slate-950 dark:text-white">
                   {item.size}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   {item.example}
                 </div>
-                <div className="text-[11px] font-bold text-blue-700 dark:text-sky-400 pt-1">
+                <div className="text-[11px] font-semibold text-blue-700 dark:text-sky-400 pt-1">
                   {item.recommended}
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -534,12 +538,12 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
         {/* ================= COMMERCIAL TERMS, ADDITIONAL CHARGES & CONFIRMATIONS ================= */}
         <div
           id="pricing-commercial-disclosures"
-          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5"
+          className="rounded-2xl bg-white dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 p-6 space-y-5"
         >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-950 dark:text-white">
-                <Info className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+                <Info aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
                 <span>Full Commercial Terms, Add-On Charges &amp; Items Requiring Confirmation</span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -552,19 +556,18 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                 id="btn-pricing-request-quote"
                 type="button"
                 onClick={() => handleOpenQuoteEnquiry('Commercial Terms & Custom Quote')}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <span>Clarify Pricing or Request Quote</span>
-                <ArrowRight className="w-3.5 h-3.5" />
               </button>
               {onOpenLegalPage && (
                 <button
                   id="btn-pricing-refund-policy"
                   type="button"
                   onClick={() => onOpenLegalPage('cancellation-refund-policy')}
-                  className="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer"
+                  className="min-h-[44px] px-2 text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  Cancellation &amp; Refund Policy →
+                  Cancellation &amp; Refund Policy
                 </button>
               )}
             </div>
@@ -576,7 +579,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                 1. Additional Stores, Counters &amp; Staff Users
               </h4>
               <p>
-                Starter and Growth Pro include <strong className="text-slate-900 dark:text-white">1 store</strong> (up to 3 registers on Growth Pro). Sample multi-store configuration uses a <strong className="text-slate-900 dark:text-white">5-store baseline</strong> on Enterprise. Per-unit pricing for extra store locations, additional POS registers, or maximum user seats beyond plan scope is <strong className="text-amber-700 dark:text-amber-400 font-semibold">not yet published — requires business confirmation via quote</strong>.
+                Starter and Growth Pro include <strong className="text-slate-900 dark:text-white">1 store</strong> (up to 3 registers on Growth Pro). Sample multi-store configuration uses a <strong className="text-slate-900 dark:text-white">5-store baseline</strong> on Enterprise. Per-unit pricing for extra store locations, additional POS registers, or maximum user seats beyond plan scope is <strong className="text-amber-700 dark:text-amber-400 font-semibold">not yet published; requires business confirmation via quote</strong>.
               </p>
             </div>
 
@@ -594,7 +597,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                 3. Subscription Checkout &amp; Shop Payment Processing
               </h4>
               <p>
-                Shopper checkouts use direct NPCI UPI QR codes encoded with your own VPA at <strong className="text-slate-900 dark:text-white">₹0 Ellic surcharge</strong> (external card/EDC fees depend on your bank). On the platform website, “Get Started” initiates an <strong className="text-slate-900 dark:text-white">assisted trial request with no card capture</strong>—automated online multi-tier checkout is not active yet (the backend Razorpay route currently carries a legacy <strong className="text-slate-900 dark:text-white tabular-nums">₹1,499/mo</strong> server default pending live operator credentials).
+                Shopper checkouts use direct NPCI UPI QR codes encoded with your own VPA at <strong className="text-slate-900 dark:text-white">₹0 Ellic surcharge</strong> (external card/EDC fees depend on your bank). On the platform website, “Get Started” initiates an <strong className="text-slate-900 dark:text-white">assisted trial request with no card capture</strong>. Automated online multi-tier checkout is not active yet (the backend Razorpay route currently carries a legacy <strong className="text-slate-900 dark:text-white tabular-nums">₹1,499/mo</strong> server default pending live operator credentials).
               </p>
             </div>
 
@@ -603,17 +606,17 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
                 4. Customer Support, Cancellation &amp; Refund Conditions
               </h4>
               <p>
-                Verified support runs via <strong className="text-slate-900 dark:text-white">support@ellic.com</strong>, in-app assistant, and Grievance Desk (24-hour acknowledgment / 15-day resolution target; phone SLA &amp; dedicated account manager scope require confirmation). Merchants may <strong className="text-slate-900 dark:text-white">cancel anytime</strong>, retain workspace access through the active cycle plus a <strong className="text-slate-900 dark:text-white">7-day grace period</strong> and <strong className="text-slate-900 dark:text-white">30-day CSV/PDF export window</strong>. Duplicate charges are 100% refunded in 5–7 business days; active partial cycles are generally non-refundable.
+                Verified support runs via <strong className="text-slate-900 dark:text-white">support@ellic.com</strong>, in-app assistant, and Grievance Desk (24-hour acknowledgment / 15-day resolution target; phone SLA &amp; dedicated account manager scope require confirmation). Merchants may <strong className="text-slate-900 dark:text-white">cancel anytime</strong>, retain workspace access through the active cycle plus a <strong className="text-slate-900 dark:text-white">7-day grace period</strong> and <strong className="text-slate-900 dark:text-white">30-day CSV/PDF export window</strong>. Duplicate charges are 100% refunded in 5 to 7 business days; active partial cycles are generally non-refundable.
               </p>
             </div>
           </div>
         </div>
 
         {/* ================= HARDWARE COMPATIBILITY CALLOUT ================= */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
-              <Receipt className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/80 border border-blue-200 dark:border-sky-500/25 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+              <Receipt aria-hidden="true" strokeWidth={1.75} className="w-4 h-4" />
             </div>
             <div>
               <span className="font-bold text-slate-900 dark:text-white block">
@@ -624,28 +627,21 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
               </span>
             </div>
           </div>
-          <span className="text-blue-600 dark:text-sky-400 font-bold whitespace-nowrap flex items-center gap-1 shrink-0">
-            <CheckCircle2 className="w-4 h-4" /> Browser &amp; ESC/POS Ready
+          <span className="text-blue-600 dark:text-sky-400 font-semibold whitespace-nowrap flex items-center gap-1.5 shrink-0">
+            <CheckCircle2 aria-hidden="true" strokeWidth={1.75} className="w-4 h-4" /> Browser &amp; ESC/POS Ready
           </span>
         </div>
 
         {/* ================= FINAL HIGH-CONTRAST CONVERSION BANNER ================= */}
-        <div className="relative rounded-2xl bg-white dark:bg-slate-950 text-slate-950 dark:text-white p-6 sm:p-12 lg:p-16 overflow-hidden shadow-sm dark:shadow-lg border border-slate-200 dark:border-slate-800 transition-colors duration-200">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#cbd5e1_1px,transparent_1px),linear-gradient(to_bottom,#cbd5e1_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#334155_1px,transparent_1px),linear-gradient(to_bottom,#334155_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-45 dark:opacity-20 pointer-events-none" />
-
+        <div className="relative rounded-2xl bg-white dark:bg-slate-950 text-slate-950 dark:text-white p-8 sm:p-12 lg:p-16 overflow-hidden border border-slate-200 dark:border-slate-800 transition-colors duration-200">
           <div className="relative max-w-3xl mx-auto text-center space-y-4 sm:space-y-6">
-            <div className="flex items-center justify-center gap-2 text-[11px] sm:text-xs font-bold tracking-widest text-blue-600 dark:text-sky-400 uppercase select-none">
-              <span className="w-3.5 h-[1.5px] bg-blue-600 dark:bg-sky-400" />
-              <span>Ellic Platform</span>
-              <span className="text-slate-400 dark:text-slate-600">·</span>
-              <span className="text-slate-600 dark:text-slate-300 font-semibold normal-case tracking-normal">
-                Cloud &amp; Offline Ready
-              </span>
+            <div className="text-xs font-semibold tracking-wide text-blue-600 dark:text-sky-400 select-none">
+              Ellic Platform · Cloud &amp; Offline Ready
             </div>
 
             <h2
               style={{ textWrap: 'balance' }}
-              className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-950 dark:text-white leading-tight"
+              className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-950 dark:text-white leading-tight"
             >
               A simpler way to run your business.
             </h2>
@@ -658,38 +654,32 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
               <button
                 id="btn-final-cta-getstarted"
                 type="button"
-                data-cursor="hover"
-                data-magnetic="true"
                 onClick={() => onOpenGetStarted?.('trial', billingCycle)}
-                className="w-full sm:w-auto min-h-[48px] px-7 sm:px-8 py-3.5 sm:py-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-sm sm:text-base font-bold shadow-sm hover:shadow-md flex items-center justify-center gap-2 group cursor-pointer transition-colors"
+                className="w-full sm:w-auto min-h-[48px] px-7 sm:px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-sm sm:text-base font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
               >
-                <span data-magnetic-inner className="flex items-center gap-2">
-                  <span>Get Started Now</span>
-                  <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform duration-150" />
-                </span>
+                <span>Start Free 14-Day Trial</span>
               </button>
 
               {onLaunchDemo && (
                 <button
                   type="button"
                   onClick={onLaunchDemo}
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[48px] px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 flex items-center justify-center gap-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                 >
                   <span>Launch Live Demo</span>
-                  <ArrowRight className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                 </button>
               )}
             </div>
 
             <div className="pt-4 sm:pt-6 flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-2.5 text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-1.5 sm:gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-sky-400 shrink-0" /> No credit card required
+                <CheckCircle2 aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-sky-400 shrink-0" /> No credit card required
               </span>
               <span className="flex items-center gap-1.5 sm:gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-sky-400 shrink-0" /> 14-day evaluation access
+                <CheckCircle2 aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-sky-400 shrink-0" /> 14-day evaluation access
               </span>
               <span className="flex items-center gap-1.5 sm:gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-sky-400 shrink-0" /> 30-day data export post-cancellation
+                <ShieldCheck aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-sky-400 shrink-0" /> 30-day data export post-cancellation
               </span>
             </div>
           </div>

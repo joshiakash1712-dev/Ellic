@@ -31,9 +31,19 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleBarcodeDetect = (code: string) => {
+  const handleBarcodeDetect = (rawCode: string) => {
+    const code = rawCode.trim();
+    if (!code) {
+      setErrorMsg('Enter or scan a barcode / SKU first.');
+      setTimeout(() => setErrorMsg(''), 2500);
+      return;
+    }
+    const lowerCode = code.toLowerCase();
     const matched = products.find(
-      p => p.barcode === code || p.qrCode === code || p.id === code
+      p =>
+        p.barcode.trim().toLowerCase() === lowerCode ||
+        p.qrCode.trim().toLowerCase() === lowerCode ||
+        p.id.trim().toLowerCase() === lowerCode
     );
 
     if (matched) {
@@ -157,8 +167,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             <input
               id="input-manual-barcode"
               type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
+              inputMode="text"
               value={manualCode}
               onChange={e => setManualCode(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleBarcodeDetect(manualCode)}

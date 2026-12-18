@@ -498,7 +498,7 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
                       <div
                         key={p.id}
                         id={`threshold-card-${p.id}`}
-                        className={`p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
+                        className={`p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-3 min-w-0 overflow-hidden ${
                           isOut
                             ? 'bg-slate-950/95 border-red-500/50 shadow-lg shadow-red-950/20 hover:border-red-400'
                             : isCritical
@@ -507,8 +507,8 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
                         }`}
                       >
                         {/* Top: Image, details, stock indicator */}
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="flex flex-wrap items-start justify-between gap-2.5">
+                          <div className="flex items-start gap-2.5 min-w-0 flex-1">
                             {p.image ? (
                               <img
                                 src={p.image}
@@ -526,17 +526,17 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
                               </div>
                             )}
 
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 border border-slate-700">
                                   {p.category}
                                 </span>
-                                <span className="text-[10px] text-slate-500 font-medium truncate">{p.brand}</span>
+                                <span className="text-[10px] text-slate-500 font-medium break-words">{p.brand}</span>
                               </div>
-                              <h4 className="text-xs font-bold text-white mt-0.5 truncate" title={p.name}>
+                              <h4 className="text-xs font-bold text-white mt-0.5 break-words line-clamp-2 sm:truncate" title={p.name}>
                                 {p.name}
                               </h4>
-                              <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                              <div className="text-[10px] text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 tabular-nums">
                                 <span>Unit: ₹{p.sellingPrice}</span>
                                 <span>•</span>
                                 <span className="font-mono text-slate-500">{p.barcode.slice(-6)}</span>
@@ -545,9 +545,9 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
                           </div>
 
                           {/* Stock status pill */}
-                          <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                          <div className="text-right shrink-0 max-w-full flex flex-col items-end gap-1 ml-auto">
                             <StockStatusBadge stock={p.stock} unit={p.unit} showQuantity={true} size="sm" />
-                            <div className="text-[9px] text-slate-500">
+                            <div className="text-[9px] text-slate-500 tabular-nums">
                               Min: <strong className="text-slate-300">{p.minThreshold} {p.unit}</strong>
                             </div>
                           </div>
@@ -555,7 +555,7 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
 
                         {/* Middle: Visual Gauge Bar & Deficit Info */}
                         <div className="space-y-1 bg-slate-900/70 p-2 rounded-lg border border-slate-800/60 text-[10px]">
-                          <div className="flex items-center justify-between">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
                             <span className="text-slate-400">Threshold Proximity:</span>
                             <span
                               className={`font-extrabold ${
@@ -588,17 +588,17 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
                             />
                           </div>
 
-                          <div className="flex items-center justify-between text-[9px] text-slate-500 pt-0.5">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[9px] text-slate-500 pt-0.5 tabular-nums">
                             <span>Est. Runway: ~{estimatedDaysLeft} day(s)</span>
                             <span>Target Buffer: {p.minThreshold * 2} {p.unit}</span>
                           </div>
                         </div>
 
                         {/* Bottom: Inline Quick Restock Action */}
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/60">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/60">
                           
                           {/* Qty Counter */}
-                          <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+                          <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800 shrink-0 tabular-nums">
                             <button
                               onClick={() => handleSetOrderQty(p.id, orderQty - 5)}
                               className="px-1.5 py-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold"
@@ -619,7 +619,7 @@ export const StockThresholdAlertBanner: React.FC<StockThresholdAlertBannerProps>
                           </div>
 
                           {/* Replenish CTA */}
-                          <div>
+                          <div className="shrink-0">
                             {isOrdered ? (
                               <div className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[11px] flex items-center gap-1">
                                 <CheckCircle2 className="w-3 h-3 text-emerald-400" />

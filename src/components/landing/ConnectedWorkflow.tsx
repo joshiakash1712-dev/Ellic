@@ -9,7 +9,8 @@ import {
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
-  Zap,
+  Workflow,
+  RefreshCw,
 } from 'lucide-react';
 import { UnifiedSpiralShowcase } from './UnifiedSpiralShowcase';
 import type { SpiralDialItemDef } from './SpiralDialPanel';
@@ -48,7 +49,7 @@ const rawStages = [
       lines: [
         { label: 'Item', value: 'Basmati Rice Superior 5kg' },
         { label: 'Barcode', value: '8901234567890 (EAN-13)' },
-        { label: 'Retail Price', value: '₹480.00 (Margin: +26%)' },
+        { label: 'Retail Price', value: '₹480.00 (5% GST slab)' },
       ],
     },
   },
@@ -76,7 +77,7 @@ const rawStages = [
     name: 'Billing',
     icon: Receipt,
     tagline: 'Counter Scan-to-Bill',
-    summary: 'Scan items in sub-seconds with optical laser or keyboard search.',
+    summary: 'Scan items directly using optical laser scanners or keyboard shortcuts.',
     rippleEffect: 'Generates instant GST-compliant thermal receipts or WhatsApp bills.',
     mockupSnippet: {
       title: 'POS Active Invoice',
@@ -84,7 +85,7 @@ const rawStages = [
       lines: [
         { label: 'Cart Items', value: '3 Line Items Scanned' },
         { label: 'Total', value: '₹880.00 (CGST + SGST included)' },
-        { label: 'Speed', value: '< 0.2s per barcode scan' },
+        { label: 'Input Mode', value: 'USB / Bluetooth optical scanner' },
       ],
     },
   },
@@ -172,7 +173,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
       items={stageItems}
       activeIndex={activeStageIndex}
       onActiveChange={setActiveStageIndex}
-      dialLabel="Workflow '26"
+      dialLabel="Workflow Cycle"
       dialSublabel="Module Flow"
       prevLabel="Prev Stage"
       nextLabel="Next Stage"
@@ -180,33 +181,37 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
         const pal = getSpiralSimulatorPalette(isDark, isActive);
         return (
           <div
-            className="p-4 sm:p-5 rounded-2xl border flex flex-col justify-between h-full transition-colors duration-200"
+            className="rounded-2xl border overflow-hidden flex flex-col justify-between h-full transition-colors duration-200"
             style={{
               backgroundColor: pal.cardBg,
               borderColor: pal.cardBorder,
               boxShadow: pal.cardShadow,
             }}
           >
-            {/* Header */}
+            {/* Header Strip */}
             <div
-              className="flex items-center justify-between pb-2.5 mb-2.5 border-b gap-2 shrink-0"
-              style={{ borderColor: pal.chromeBorder }}
+              className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0"
+              style={{
+                backgroundColor: pal.chromeBg,
+                borderColor: pal.chromeBorder,
+              }}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-                </div>
+                <Workflow
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="w-3.5 h-3.5 shrink-0"
+                  style={{ color: pal.accentStrong }}
+                />
                 <span
-                  className="ml-1 text-[11px] font-mono uppercase tracking-wider font-bold truncate"
+                  className="text-xs font-semibold leading-snug"
                   style={{ color: pal.headerTitle }}
                 >
                   Connected Module Preview
                 </span>
               </div>
               <span
-                className="text-[10px] font-medium shrink-0 italic"
+                className="text-[11px] font-medium shrink-0"
                 style={{ color: pal.mutedText }}
               >
                 Illustrative sample data
@@ -214,52 +219,54 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
             </div>
 
             {/* Stage Telemetry & Mockup Body */}
-            <div className="flex-1 space-y-3">
+            <div className="flex-1 p-4 sm:p-5 space-y-3.5">
               <div>
                 <div
-                  className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider"
+                  className="text-xs font-semibold tracking-wide"
                   style={{ color: pal.accentStrong }}
                 >
-                  STAGE {stage.number} · {stage.tagline}
+                  Stage {stage.number} · {stage.tagline}
                 </div>
                 <h3
-                  className="text-base sm:text-lg font-extrabold mt-0.5 flex items-center gap-2"
+                  className="text-lg sm:text-xl font-bold mt-1 tracking-tight flex items-center gap-2"
                   style={{ color: pal.headingText }}
                 >
                   <span>{stage.name}</span>
                 </h3>
                 <p
-                  className="mt-1 text-xs leading-relaxed"
+                  className="mt-1 text-xs sm:text-[13px] leading-relaxed"
                   style={{ color: pal.bodyText }}
                 >
                   {stage.summary}
                 </p>
               </div>
 
-              {/* Stage Live Data Mockup */}
+              {/* Stage Live Data Ledger */}
               <div
-                className="p-3 rounded-xl border space-y-2 font-sans"
+                className="p-3 sm:p-3.5 rounded-xl border font-sans"
                 style={{
                   backgroundColor: pal.insetBg,
                   borderColor: pal.insetBorder,
                 }}
               >
                 <div
-                  className="flex items-center justify-between pb-1.5 border-b gap-2"
+                  className="flex flex-wrap items-center justify-between pb-2 border-b gap-1.5"
                   style={{ borderColor: pal.rowBorder }}
                 >
                   <span
-                    className="text-xs font-bold flex items-center gap-1.5 truncate"
+                    className="text-xs font-semibold flex items-center gap-1.5 min-w-0"
                     style={{ color: pal.listText }}
                   >
                     <CheckCircle2
+                      aria-hidden="true"
+                      strokeWidth={1.75}
                       className="w-3.5 h-3.5 shrink-0"
                       style={{ color: pal.accentStrong }}
                     />
-                    <span className="truncate">{stage.mockupSnippet.title}</span>
+                    <span className="leading-snug">{stage.mockupSnippet.title}</span>
                   </span>
                   <span
-                    className="text-[10px] font-mono px-2 py-0.5 rounded-md border shrink-0 font-bold"
+                    className="text-[11px] font-mono px-2 py-0.5 rounded border shrink-0 font-semibold tabular-nums"
                     style={{
                       backgroundColor: pal.badgeBg,
                       borderColor: pal.badgeBorder,
@@ -270,41 +277,38 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                   </span>
                 </div>
 
-                <div className="space-y-1.5 text-xs">
+                <dl className="divide-y text-xs" style={{ borderColor: pal.rowBorder }}>
                   {stage.mockupSnippet.lines.map((l, i) => (
                     <div
                       key={i}
-                      className="p-1.5 sm:p-2 rounded-lg border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2"
-                      style={{
-                        backgroundColor: pal.rowBg,
-                        borderColor: pal.rowBorder,
-                      }}
+                      className="py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3"
+                      style={{ borderColor: pal.rowBorder }}
                     >
-                      <span className="text-[11px]" style={{ color: pal.mutedText }}>
+                      <dt className="text-[11px]" style={{ color: pal.mutedText }}>
                         {l.label}
-                      </span>
-                      <span
-                        className="font-mono font-semibold text-[11px]"
+                      </dt>
+                      <dd
+                        className="font-mono font-medium text-[11px] break-words tabular-nums sm:text-right"
                         style={{ color: pal.headingText }}
                       >
                         {l.value}
-                      </span>
+                      </dd>
                     </div>
                   ))}
-                </div>
+                </dl>
               </div>
 
               {/* Next Automated Action */}
               <div
-                className="p-2.5 sm:p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                className="p-3 sm:p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                 style={{
                   backgroundColor: pal.calloutBg,
                   borderColor: pal.calloutBorder,
                 }}
               >
                 <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-1.5 font-bold" style={{ color: pal.accentText }}>
-                    <Zap className="w-3.5 h-3.5 shrink-0" style={{ color: pal.accentStrong }} />
+                  <div className="flex items-center gap-1.5 font-semibold" style={{ color: pal.accentText }}>
+                    <RefreshCw aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" style={{ color: pal.accentStrong }} />
                     <span className="text-[11px]">How Real Modules Update:</span>
                   </div>
                   <div className="text-xs leading-relaxed" style={{ color: pal.bodyText }}>
@@ -317,14 +321,13 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                     type="button"
                     tabIndex={isInteractive ? 0 : -1}
                     onClick={onLaunchDemo}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border flex items-center justify-center shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
                       isDark
                         ? 'bg-[#070B14] hover:bg-[#0E1726] text-[#7DD3FC] hover:text-white border-[#38BDF8]/40'
-                        : 'bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border-blue-300'
+                        : 'bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border-blue-200'
                     }`}
                   >
                     <span>Launch Live Demo</span>
-                    <ArrowRight className="w-3 h-3" />
                   </button>
                 )}
               </div>
@@ -332,15 +335,18 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
 
             {/* Synchronized Panel Controls */}
             <div
-              className="pt-2.5 mt-2.5 border-t flex items-center justify-between gap-2 text-xs shrink-0"
-              style={{ borderColor: pal.chromeBorder }}
+              className="px-4 py-2.5 border-t flex items-center justify-between gap-2 text-xs shrink-0"
+              style={{
+                backgroundColor: pal.chromeBg,
+                borderColor: pal.chromeBorder,
+              }}
             >
               <button
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 disabled={index === 0}
                 onClick={onPrev}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
                   isDark ? 'hover:bg-slate-800/80' : 'hover:bg-slate-100'
                 }`}
                 style={{
@@ -349,11 +355,11 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                   color: pal.secondaryBtnText,
                 }}
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Prev Stage</span>
               </button>
 
-              <div className="text-[11px] font-mono font-medium" style={{ color: pal.mutedText }}>
+              <div className="text-[11px] font-mono font-medium whitespace-nowrap tabular-nums" style={{ color: pal.mutedText }}>
                 {index + 1} / {total}
               </div>
 
@@ -361,12 +367,12 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 onClick={onNext}
-                className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors border ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors border ${
                   isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
                 }`}
               >
                 <span>{index === total - 1 ? 'Next Section' : 'Next Stage'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </div>

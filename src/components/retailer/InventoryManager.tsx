@@ -38,6 +38,7 @@ export interface InventoryManagerProps {
 
 export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading }) => {
   const {
+    isDemoMode,
     products,
     wholesalers,
     addProduct,
@@ -176,7 +177,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const dateStr = new Date().toISOString().split('T')[0];
-    const sanitizedStore = (activeStore.name || 'Store').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const sanitizedStore = (activeStore?.name || 'Store').replace(/[^a-zA-Z0-9_-]/g, '_');
     const filterTag = onlyFiltered && filteredProducts.length !== products.length ? '-filtered' : '';
     link.setAttribute('href', url);
     link.setAttribute('download', `inventory-${sanitizedStore}${filterTag}-${dateStr}.csv`);
@@ -270,18 +271,23 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
 
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activeStore) {
+      setFormErrors({ name: 'No active store selected. Create or select a store first.' });
+      return;
+    }
     if (!validateInventoryForm()) return;
+    const resolvedClientId = activeStore.clientId || (isDemoMode ? 'client-001' : undefined);
     if (editingProduct) {
       updateProduct(editingProduct.id, {
         ...formData,
         storeId: activeStore.id,
-        clientId: activeStore.clientId || 'client-001'
+        ...(resolvedClientId ? { clientId: resolvedClientId } : {})
       });
     } else {
       addProduct({
         ...formData,
         storeId: activeStore.id,
-        clientId: activeStore.clientId || 'client-001',
+        ...(resolvedClientId ? { clientId: resolvedClientId } : {}),
         createdBy: userProfile?.name || currentUser?.name || authUser?.displayName || 'Store Staff',
         createdById: authUser?.uid || currentUser?.id || 'staff'
       });
@@ -297,16 +303,16 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
     <div key="inventory-ready" className="space-y-6 ellix-fade-in">
       
       {/* Header & Controls Bar */}
-      <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-black text-white flex items-center gap-2">
-            <Package className="w-5 h-5 text-emerald-400" />
-            <span>Enterprise Inventory Engine</span>
-            <span className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono font-bold tabular-nums">
+      <div className="p-4 sm:p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="min-w-0 w-full sm:w-auto">
+          <h2 className="text-lg font-black text-white flex flex-wrap items-center gap-2">
+            <Package className="w-5 h-5 text-emerald-400 shrink-0" />
+            <span className="min-w-0 break-words">Enterprise Inventory Engine</span>
+            <span className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono font-bold tabular-nums shrink-0">
               {products.length} Products
             </span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-400 mt-0.5 break-words">
             Warehouse location tracking, batch numbers, barcode labels & wholesaler auto-restock triggers.
           </p>
         </div>
@@ -468,86 +474,128 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
         
         {/* Mobile Product Card Layout (Visible on small screens) */}
         <div className="grid grid-cols-1 gap-3 md:hidden">
+          {filteredProducts.length === 0 && (
+            <div className="p-6 rounded-xl bg-slate-950/80 border border-slate-800 text-center space-y-3">
+              <Package className="w-8 h-8 text-slate-600 mx-auto" />
+              {products.length === 0 ? (
+                <>
+                  <div className="text-sm font-bold text-white">Your inventory is empty</div>
+                  <p className="text-xs text-slate-400">
+                    Add your first product to track stock levels and start generating bills in POS.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleOpenAddModal}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Add First Product</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="text-sm font-bold text-white">No products match your search/filter</div>
+                  <p className="text-xs text-slate-400">
+                    Try clearing the search box or switching filters back to All Products.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedCategory('All');
+                      setStockFilter('all');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold"
+                  >
+                    <span>Reset Filters</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           {filteredProducts.map(prod => {
             const isLowStock = prod.stock <= prod.minThreshold;
 
             return (
               <div
                 key={prod.id}
-                className={`p-3.5 rounded-xl border bg-slate-950/80 space-y-3 ${
+                className={`p-3.5 rounded-xl border bg-slate-950/80 space-y-3 min-w-0 overflow-hidden ${
                   isLowStock ? 'border-amber-500/40' : 'border-slate-800'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-bold text-white text-sm flex flex-wrap items-center gap-1.5">
-                      <span>{prod.name}</span>
+                <div className="flex flex-wrap items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-white text-sm flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="min-w-0 break-words">{prod.name}</span>
                       {prod.stock <= 10 && (
                         <StockStatusBadge stock={prod.stock} />
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-400 mt-0.5 break-words">
                       {prod.category} • <span className="text-slate-300 font-semibold">{prod.brand}</span>
                     </div>
+                    <div className="text-[10px] text-slate-500 mt-0.5 break-words">
+                      Batch: {prod.batchNumber || 'N/A'} | Tax: {prod.taxRate}%
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <div className="font-extrabold text-emerald-400 text-sm">₹{prod.sellingPrice}</div>
-                    <div className="text-[10px] text-slate-500">MRP: ₹{prod.mrp}</div>
+                  <div className="text-right shrink-0 max-w-full tabular-nums">
+                    <div className="font-extrabold text-emerald-400 text-sm break-words">₹{prod.sellingPrice}</div>
+                    <div className="text-[10px] text-slate-500 break-words">MRP: ₹{prod.mrp}</div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs bg-slate-900/90 p-2.5 rounded-lg border border-slate-800/80">
-                  <div>
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 text-xs bg-slate-900/90 p-2.5 rounded-lg border border-slate-800/80 min-w-0">
+                  <div className="min-w-0 space-y-1">
                     <span className="text-[10px] text-slate-500 block uppercase font-mono">Stock Level</span>
-                    <div className="font-black text-slate-200">
+                    <div className="font-black text-slate-200 tabular-nums break-words">
                       {prod.stock} {prod.unit}
                     </div>
-                    <div className="mt-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       <StockStatusBadge stock={prod.stock} />
                     </div>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">Min: {prod.minThreshold}</span>
+                    <span className="text-[10px] text-slate-500 block tabular-nums">Min: {prod.minThreshold} {prod.unit}</span>
                   </div>
-                  <div>
-                    <span className="text-[10px] text-slate-500 block uppercase font-mono">Barcode & Shelf</span>
-                    <span className="font-mono text-emerald-400 font-bold block truncate">{prod.barcode}</span>
-                    <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                      <Building className="w-2.5 h-2.5" />
-                      <span>{prod.warehouseLocation || 'Shelf A'}</span>
+                  <div className="min-w-0 space-y-1">
+                    <span className="text-[10px] text-slate-500 block uppercase font-mono">Barcode &amp; Shelf</span>
+                    <span className="font-mono text-emerald-400 font-bold block break-all">{prod.barcode}</span>
+                    <span className="text-[10px] text-slate-400 flex flex-wrap items-center gap-1 min-w-0">
+                      <Building className="w-2.5 h-2.5 shrink-0" />
+                      <span className="min-w-0 break-words">{prod.warehouseLocation || 'Shelf A'}</span>
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-slate-800/80 gap-2">
+                <div className="flex flex-wrap items-center justify-between pt-2 border-t border-slate-800/80 gap-2">
                   <button
                     onClick={() => isOwnerOrAdmin && toggleProductSharing(prod.id)}
                     disabled={!isOwnerOrAdmin}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
                       prod.sharedWithWholesalers
                         ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
                         : 'bg-slate-800 text-slate-400 border-slate-700'
                     } ${!isOwnerOrAdmin ? 'opacity-60 cursor-not-allowed' : ''}`}
                   >
-                    {prod.sharedWithWholesalers ? <Eye className="w-3.5 h-3.5 text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-slate-500" />}
+                    {prod.sharedWithWholesalers ? <Eye className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> : <EyeOff className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
                     <span>{prod.sharedWithWholesalers ? 'Shared' : 'Private'}</span>
                   </button>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 max-w-full">
                     <button
                       onClick={() => setRestockTargetProduct(prod)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 transition-all ${
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 transition-all shrink-0 ${
                         isLowStock
                           ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30'
                           : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20'
                       }`}
                       title="Restock Product & Log Intake"
                     >
-                      <Zap className="w-3.5 h-3.5" />
+                      <Zap className="w-3.5 h-3.5 shrink-0" />
                       <span>Restock</span>
                     </button>
 
                     <button
                       onClick={() => setBarcodeTarget(prod)}
-                      className="p-2 rounded-lg bg-slate-800 text-slate-300 active:scale-95"
+                      className="p-2 rounded-lg bg-slate-800 text-slate-300 active:scale-95 shrink-0"
                       title="Print / View Barcode"
                     >
                       <QrCode className="w-4 h-4" />
@@ -557,7 +605,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                       <>
                         <button
                           onClick={() => handleEditProduct(prod)}
-                          className="p-2 rounded-lg bg-slate-800 text-slate-300 active:scale-95"
+                          className="p-2 rounded-lg bg-slate-800 text-slate-300 active:scale-95 shrink-0"
                           title="Edit Product"
                         >
                           <Edit2 className="w-4 h-4" />
@@ -565,7 +613,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
 
                         <button
                           onClick={() => deleteProduct(prod.id)}
-                          className="p-2 rounded-lg bg-slate-800 text-rose-400 hover:bg-rose-500/20 active:scale-95"
+                          className="p-2 rounded-lg bg-slate-800 text-rose-400 hover:bg-rose-500/20 active:scale-95 shrink-0"
                           title="Delete Product"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -700,6 +748,51 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                   </tr>
                 );
               })}
+              {filteredProducts.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center">
+                    <div className="max-w-sm mx-auto space-y-3">
+                      <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                        <Package className="w-6 h-6" />
+                      </div>
+                      {products.length === 0 ? (
+                        <>
+                          <div className="text-sm font-bold text-white">Your inventory is empty</div>
+                          <p className="text-xs text-slate-400">
+                            Add your first product to track stock counts, set low-stock alerts, and unlock fast POS billing.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleOpenAddModal}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>+ Add First Product</span>
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-sm font-bold text-white">No products match your search/filter</div>
+                          <p className="text-xs text-slate-400">
+                            No items matched &ldquo;{searchQuery || selectedCategory}&rdquo;. Clear filters to see all {products.length} products.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setSelectedCategory('All');
+                              setStockFilter('all');
+                            }}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition-colors"
+                          >
+                            <span>Reset Filters</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -765,7 +858,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-slate-400 font-semibold block mb-1">Brand</label>
                   <input
@@ -789,10 +882,12 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                   <label className="text-slate-400 font-semibold block mb-1">Tax Rate %</label>
                   <input
                     type="number"
+                    min="0"
                     value={formData.taxRate}
-                    onChange={e => setFormData({ ...formData, taxRate: Number(e.target.value) })}
+                    onChange={e => setFormData({ ...formData, taxRate: Math.max(0, Number(e.target.value)) })}
                     className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white"
                   />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">GST slab % (e.g. 0, 5, 12, 18)</span>
                 </div>
               </div>
 
@@ -813,6 +908,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                         : 'border-slate-700 focus:border-emerald-500'
                     }`}
                   />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">What you paid your supplier</span>
                   {formErrors.purchasePrice && (
                     <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
                       <AlertCircle className="w-3 h-3 shrink-0" />
@@ -836,6 +932,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                         : 'border-slate-700 focus:border-emerald-500'
                     }`}
                   />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Price customer pays on bill</span>
                   {formErrors.sellingPrice && (
                     <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
                       <AlertCircle className="w-3 h-3 shrink-0" />
@@ -859,6 +956,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                         : 'border-slate-700 focus:border-emerald-500'
                     }`}
                   />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Printed box price</span>
                   {formErrors.mrp && (
                     <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
                       <AlertCircle className="w-3 h-3 shrink-0" />
@@ -868,7 +966,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-slate-400 font-semibold block mb-1">Initial Stock *</label>
                   <input
@@ -908,6 +1006,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ isLoading })
                         : 'border-slate-700 focus:border-emerald-500'
                     }`}
                   />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Alert when stock drops to</span>
                   {formErrors.minThreshold && (
                     <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
                       <AlertCircle className="w-3 h-3 shrink-0" />

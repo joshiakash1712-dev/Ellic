@@ -203,7 +203,11 @@ html.theme-light .glass-panel-interactive:hover {
 }
 
 /* Level 0 & Nested Sub-surfaces inside App Shell & Modals */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
+  .bg-\[\#070B14\],
+  .bg-\[\#070B14\]\/90,
+  .bg-\[\#070B14\]\/70,
+  .bg-\[\#090D18\],
   .bg-\[\#0A0E1A\],
   .bg-\[\#0A0E1A\]\/95,
   .bg-\[\#0A0E1A\]\/90,
@@ -237,6 +241,7 @@ html.theme-light .glass-panel-interactive:hover {
   #settings-modal-overlay,
   #notification-modal-overlay,
   #account-sync-hub-overlay,
+  #keyboard-shortcuts-modal-overlay,
   .ellix-app-shell .fixed.inset-0.bg-\[\#0A0E1A\]\/90,
   .ellix-app-shell .fixed.inset-0.bg-\[\#0A0E1A\]\/85,
   .ellix-app-shell .fixed.inset-0.bg-\[\#0A0E1A\]\/80,
@@ -256,11 +261,17 @@ html.theme-light .glass-panel-interactive:hover {
 }
 
 /* Level 1 Primary Card & Panel Surfaces */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
+  .bg-\[\#0E1526\],
+  .bg-\[\#0E1726\],
+  .bg-\[\#0E1726\]\/95,
+  .bg-\[\#0E1726\]\/90,
   .bg-\[\#121826\],
   .bg-\[\#121826\]\/95,
   .bg-\[\#121826\]\/90,
   .bg-\[\#121826\]\/80,
+  .bg-\[\#141C30\],
+  .bg-\[\#141C30\]\/70,
   .bg-slate-900,
   .bg-slate-900\/95,
   .bg-slate-900\/90,
@@ -275,7 +286,7 @@ html.theme-light .glass-panel-interactive:hover {
 }
 
 /* Level 2 Elevated Popovers, Dropdowns, Modals & Secondary Nested Surfaces */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .bg-\[\#161D2C\],
   .bg-\[\#161D2C\]\/95,
   .bg-\[\#161D2C\]\/90,
@@ -313,7 +324,7 @@ html.theme-light .glass-panel-interactive:hover {
   background-color: #F1F5F9 !important;
 }
 
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .bg-slate-800,
   .bg-slate-800\/90,
   .bg-slate-800\/80,
@@ -330,7 +341,7 @@ html.theme-light .glass-panel-interactive:hover {
 }
 
 /* Dark Semantic Tinted Surfaces -> Crisp Daylight Pastel Tints */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .bg-blue-950\/20,
   .bg-blue-950\/30,
   .bg-blue-950\/40,
@@ -347,14 +358,14 @@ html.theme-light .glass-panel-interactive:hover {
   background-color: #F0F9FF !important;
 }
 
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .bg-amber-950\/20,
   .bg-amber-950\/30
 ):not(#theme-card-dark *) {
   background-color: #FFFBEB !important;
 }
 
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .bg-rose-950\/10,
   .bg-rose-950\/20,
   .bg-rose-950\/30,
@@ -365,7 +376,7 @@ html.theme-light .glass-panel-interactive:hover {
   background-color: #FFF1F2 !important;
 }
 
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .bg-indigo-950\/20,
   .bg-blue-950\/20,
   .bg-blue-950\/30
@@ -396,7 +407,7 @@ html.theme-light .glass-panel-interactive:hover {
 }
 
 /* Interactive Hover States in Light Mode */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .hover\:bg-\[\#161D2C\]:hover,
   .hover\:bg-\[\#121826\]:hover,
   .hover\:bg-\[\#0A0E1A\]:hover,
@@ -418,7 +429,7 @@ html.theme-light .glass-panel-interactive:hover {
 }
 
 /* Crisp Daylight Borders & Dividers */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
   .border-slate-800,
   .border-slate-800\/90,
   .border-slate-800\/80,
@@ -428,7 +439,6 @@ html.theme-light .glass-panel-interactive:hover {
   .border-slate-700\/80,
   .border-slate-700\/70,
   .border-slate-700\/60,
-  .border-slate-700\/50,
   .border-slate-300,
   .border-slate-200,
   .border-slate-100,
@@ -438,7 +448,15 @@ html.theme-light .glass-panel-interactive:hover {
   border-color: #CBD5E1 !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
+  .border-slate-800\/50,
+  .border-slate-800\/40,
+  .border-slate-700\/50
+):not(#theme-card-dark):not(#theme-card-dark *) {
+  border-color: #E2E8F0 !important;
+}
+
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
   .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
   .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]),
@@ -448,40 +466,54 @@ html.theme-light .glass-panel-interactive:hover {
   border-color: #94A3B8 !important;
 }
 
+:where(html.light, html.theme-light) .website-root :where(
+  .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
+  .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
+  .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]),
+  .divide-slate-700 > :not([hidden]) ~ :not([hidden]),
+  .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+  .divide-slate-100 > :not([hidden]) ~ :not([hidden])
+) {
+  border-color: #E2E8F0 !important;
+}
+
 /* ============================================================== */
 /* HIGH-CONTRAST CARD & CONTAINER BOUNDARIES IN LIGHT THEME        */
-/* Adds visible outlines so users clearly see where boxes start/end */
+/* Clean hairline elevation per DESIGN.md                          */
 /* ============================================================== */
 
-/* All public website cards & interactive containers get solid visible boundaries */
+/* All public website cards & interactive containers get crisp hairline boundaries */
 :where(html.light, html.theme-light) .website-root :where(
   .website-card-hover,
   .glass-panel,
   .rounded-2xl.border,
-  .rounded-2xl.border-2,
   .rounded-xl.border,
-  .rounded-xl.border-2,
   .rounded-3xl.border,
-  .rounded-3xl.border-2,
   #problem .rounded-2xl,
   #workflow .rounded-2xl,
   #features .rounded-2xl,
   #how-it-works .rounded-2xl,
   #who-its-for .rounded-2xl,
   #product .rounded-2xl,
-  #pricing .rounded-2xl
+  #pricing .rounded-2xl:not(.border-blue-600)
 ):not(#theme-card-dark):not(#theme-card-dark *):not(.ellic-spiral-stage):not(.ellic-spiral-stage *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  border-color: #94A3B8 !important;
-  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.09), 0 2px 6px -1px rgba(15, 23, 42, 0.06) !important;
+  border-color: #E2E8F0 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+
+/* Featured blue-bordered card keeps crisp Cobalt highlight in Light Mode */
+:where(html.light, html.theme-light) .website-root .rounded-2xl.border-2.border-blue-600 {
+  border-color: #2563EB !important;
+  box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.2), 0 2px 6px rgba(15, 23, 42, 0.04) !important;
 }
 
 /* Interactive Card Hover in Light Mode */
 :where(html.light, html.theme-light) .website-root .website-card-hover:hover {
   border-color: #2563EB !important;
-  box-shadow: 0 10px 24px -4px rgba(37, 99, 235, 0.18), 0 4px 10px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05) !important;
 }
 
-/* Sub-containers & item rows inside cards get distinct contrast and clear outline */
+/* Sub-containers & item rows inside cards get distinct contrast and hairline outline */
 :where(html.light, html.theme-light) .website-root :where(
   .bg-slate-50,
   .bg-slate-100,
@@ -489,61 +521,23 @@ html.theme-light .glass-panel-interactive:hover {
   .bg-slate-100\/75,
   .bg-slate-100\/70
 ):not(#theme-card-dark *):not(.website-card-hover):not(.rounded-2xl.border-2):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  background-color: #F1F5F9 !important;
-  border-color: #94A3B8 !important;
+  background-color: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
 }
 
-/* Hero macOS Mockup Window Frame in Light Mode */
-:where(html.light, html.theme-light) .website-root #hero .rounded-2xl.shadow-2xl {
-  border-color: #64748B !important;
-  box-shadow: 0 20px 48px -10px rgba(15, 23, 42, 0.18), 0 6px 16px -2px rgba(15, 23, 42, 0.08) !important;
-}
-
-:where(html.light, html.theme-light) .website-root #hero .rounded-2xl.shadow-2xl > div:first-child {
-  background-color: #F1F5F9 !important;
-  border-bottom: 1px solid #CBD5E1 !important;
-}
-
-/* Hero Mockup Stat Cards in Light Mode */
-:where(html.light, html.theme-light) .website-root #hero .grid.grid-cols-1.sm\:grid-cols-3 > div {
-  background-color: #FFFFFF !important;
-  border: 1px solid #CBD5E1 !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
-}
-
-/* Hero Mockup Live Counter Terminal */
-:where(html.light, html.theme-light) .website-root #hero .lg\:col-span-12.bg-white {
-  background-color: #FFFFFF !important;
-  border: 1px solid #CBD5E1 !important;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;
-}
-
-/* Problem Section: 4 Cards High-Contrast Definition in Light Mode */
-:where(html.light, html.theme-light) .website-root #problem .grid > div {
-  background-color: #FFFFFF !important;
-  border: 1px solid #CBD5E1 !important;
-  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.05) !important;
-}
-
-:where(html.light, html.theme-light) .website-root #problem .grid > div:hover {
-  border-color: #2563EB !important;
-  box-shadow: 0 8px 24px -4px rgba(37, 99, 235, 0.16) !important;
-}
-
-/* Problem Section: Solution Box inside each card */
+/* Problem Section: Hairline Matrix Definition in Light Mode */
 :where(html.light, html.theme-light) .website-root #problem .bg-sky-50 {
   background-color: #EFF6FF !important;
-  border: 1px solid #38BDF8 !important;
-  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.1) !important;
+  border: 1px solid #BFDBFE !important;
 }
 
 /* Problem Section: Connector divider line */
 :where(html.light, html.theme-light) .website-root #problem .h-px {
-  background-color: #CBD5E1 !important;
+  background-color: #E2E8F0 !important;
 }
 
 /* Clean Daylight Elevation Shadows */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
   .shadow-lg,
   .shadow-xl,
   .shadow-2xl
@@ -553,7 +547,7 @@ html.theme-light .glass-panel-interactive:hover {
 
 /* High-Contrast Daylight Typography Mapping
    Step 1: Convert all light/white text classes on surfaces to deep ink (#0F172A / #334155 / #475569) */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
   .text-white,
   .text-slate-50,
   .text-slate-100
@@ -561,28 +555,28 @@ html.theme-light .glass-panel-interactive:hover {
   color: #0F172A !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
   .text-slate-200,
   .text-slate-300
 ):not(#theme-card-dark):not(#theme-card-dark *):not(.bg-blue-600 *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
   color: #334155 !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
   .text-slate-400,
   .text-slate-500
 ):not(#theme-card-dark):not(#theme-card-dark *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
   color: #475569 !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
   .text-slate-600
 ):not(#theme-card-dark):not(#theme-card-dark *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
   color: #1E293B !important;
 }
 
 /* Semantic Status & Accent Text Contrast in Daylight Mode (WCAG AA - Eliminates Neon Eye Ache) */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
   .text-sky-200,
   .text-sky-300,
   .text-sky-300\/90,
@@ -593,7 +587,7 @@ html.theme-light .glass-panel-interactive:hover {
   color: #0284C7 !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #save-status-toast) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
   .text-amber-200,
   .text-amber-200\/80,
   .text-amber-300,
@@ -607,7 +601,7 @@ html.theme-light .glass-panel-interactive:hover {
   color: #B45309 !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .text-rose-200,
   .text-rose-200\/90,
   .text-rose-300,
@@ -622,7 +616,7 @@ html.theme-light .glass-panel-interactive:hover {
   color: #BE123C !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .text-cyan-300,
   .text-cyan-400,
   .text-cyan-500
@@ -630,7 +624,7 @@ html.theme-light .glass-panel-interactive:hover {
   color: #0E7490 !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .text-emerald-300,
   .text-emerald-400,
   .text-emerald-500
@@ -638,21 +632,21 @@ html.theme-light .glass-panel-interactive:hover {
   color: #047857 !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .text-indigo-300,
   .text-indigo-400
 ):not(#theme-card-dark *):not(.bg-slate-950 *):not(.ellic-spiral-stage *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
   color: #4338CA !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .text-blue-300,
   .text-blue-400
 ):not(#theme-card-dark *):not(.bg-slate-950 *):not(.ellic-spiral-stage *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
   color: #1D4ED8 !important;
 }
 
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .text-purple-300,
   .text-purple-400
 ):not(#theme-card-dark *):not(.bg-slate-950 *):not(.ellic-spiral-stage *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
@@ -660,12 +654,14 @@ html.theme-light .glass-panel-interactive:hover {
 }
 
 /* Step 2: Explicitly preserve crisp white (#FFFFFF) text on solid saturated brand/action buttons & badges */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .bg-blue-600,
   .bg-sky-500,
   .bg-blue-700,
   .bg-sky-600,
   .bg-sky-500,
+  .bg-emerald-600,
+  .bg-emerald-500,
   .bg-indigo-600,
   .bg-indigo-500,
   .bg-rose-600,
@@ -696,12 +692,14 @@ html.theme-light .glass-panel-interactive:hover {
   .from-rose-600,
   .from-rose-500
 ):where(.text-white, .text-slate-100),
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .bg-blue-600,
   .bg-sky-500,
   .bg-blue-700,
   .bg-sky-600,
   .bg-sky-500,
+  .bg-emerald-600,
+  .bg-emerald-500,
   .bg-indigo-600,
   .bg-indigo-500,
   .bg-rose-600,
@@ -732,14 +730,16 @@ html.theme-light .glass-panel-interactive:hover {
   .from-rose-600,
   .from-rose-500
 ) :where(.text-white, .text-slate-100, .text-slate-200),
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) .text-white[style*="background"] {
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) .text-white[style*="background"] {
   color: #FFFFFF !important;
 }
 
 /* Preserve white text on solid saturated hover states */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   .hover\:bg-blue-600:hover,
   .hover\:bg-sky-500:hover,
+  .hover\:bg-emerald-600:hover,
+  .hover\:bg-emerald-500:hover,
   .hover\:bg-rose-600:hover,
   .hover\:bg-rose-500:hover,
   .hover\:bg-red-600:hover,
@@ -780,7 +780,7 @@ html.theme-light .glass-panel-interactive:hover {
 }
 
 /* Inputs, Selects & Textareas inside App Shell in Light Mode */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea
@@ -790,7 +790,7 @@ html.theme-light .glass-panel-interactive:hover {
   border-color: #CBD5E1 !important;
 }
 
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay) :where(
+:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
   input::placeholder,
   textarea::placeholder
 ) {
@@ -801,7 +801,7 @@ html.theme-light .glass-panel-interactive:hover {
 /* ICON, FOCUS, & NUMERIC TYPOGRAPHY NORMALIZATION               */
 /* ------------------------------------------------------------- */
 svg.lucide {
-  stroke-width: 2px;
+  stroke-width: 1.75px;
 }
 
 button:focus-visible,
@@ -932,122 +932,33 @@ html.light {
   /* Scope root marker for landing website only */
 }
 
-/* Website Interactive Card Hover Transitions (Section 10 & 11) */
+/* Website Interactive Card Hover Transitions (Restrained Hairline Highlight) */
 .website-root .website-card-hover {
   position: relative;
   transition:
-    transform var(--ellix-motion-medium) var(--ellix-motion-ease),
-    box-shadow var(--ellix-motion-medium) var(--ellix-motion-ease),
-    border-color var(--ellix-motion-medium) var(--ellix-motion-ease),
-    background-color var(--ellix-motion-medium) var(--ellix-motion-ease);
-}
-
-.website-root .website-card-hover:hover,
-.website-root .website-card-hover:focus-visible {
-  will-change: transform;
-}
-
-.website-root .website-card-hover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--ellix-motion-medium) var(--ellix-motion-ease);
-  background: radial-gradient(
-    360px circle at var(--card-mouse-x, 50%) var(--card-mouse-y, 0%),
-    rgba(37, 99, 235, 0.07),
-    transparent 70%
-  );
-  z-index: 0;
-}
-
-.dark .website-root .website-card-hover::before {
-  background: radial-gradient(
-    360px circle at var(--card-mouse-x, 50%) var(--card-mouse-y, 0%),
-    rgba(37, 99, 235, 0.11),
-    transparent 70%
-  );
-}
-
-.website-root .website-card-hover > * {
-  position: relative;
-  z-index: 1;
+    border-color var(--ellix-motion-fast) var(--ellix-motion-ease),
+    background-color var(--ellix-motion-fast) var(--ellix-motion-ease);
 }
 
 .website-root .website-card-hover:hover {
-  transform: translateY(-4px);
-  border-color: rgba(37, 99, 235, 0.48);
-  box-shadow: 0 14px 30px -8px rgba(37, 99, 235, 0.14), 0 6px 16px -4px rgba(15, 23, 42, 0.06);
-}
-
-.website-root .website-card-hover:hover::before {
-  opacity: 1;
+  border-color: rgba(37, 99, 235, 0.45);
 }
 
 .dark .website-root .website-card-hover:hover {
-  border-color: rgba(56, 189, 248, 0.45);
-  box-shadow: 0 18px 36px -10px rgba(37, 99, 235, 0.18), 0 0 22px rgba(37, 99, 235, 0.08);
+  border-color: rgba(56, 189, 248, 0.42);
 }
 
-/* Feature Card Internal Icon & Supporting Content Micro-Interactions (Section 10 & 11) */
-.website-root .website-card-hover svg.lucide {
-  transition: transform var(--ellix-motion-medium) var(--ellix-motion-ease), color var(--ellix-motion-fast) var(--ellix-motion-ease), filter var(--ellix-motion-fast) var(--ellix-motion-ease);
-}
-
-.website-root .website-card-hover:hover .w-10.h-10 svg.lucide,
-.website-root .website-card-hover:hover .w-11.h-11 svg.lucide {
-  transform: translateY(-2.5px) scale(1.06);
-  filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.28));
-}
-
-.website-root .website-card-hover:hover .w-10.h-10,
-.website-root .website-card-hover:hover .w-11.h-11 {
-  border-color: rgba(37, 99, 235, 0.45);
-  transition: border-color var(--ellix-motion-medium) var(--ellix-motion-ease), background-color var(--ellix-motion-medium) var(--ellix-motion-ease);
-}
-
-.website-root .website-card-hover h3 {
-  transition: transform var(--ellix-motion-medium) var(--ellix-motion-ease), color var(--ellix-motion-fast) var(--ellix-motion-ease);
-}
-
-.website-root .website-card-hover:hover h3 {
-  transform: translateX(1.5px);
-}
-
-/* Website Primary Action Button Glow, Micro-Lift, Press & Magnetic Physics (Section 6 & 7) */
+/* Website Primary Action Button Restrained Interaction */
 .website-root .website-btn-glow {
-  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
   backface-visibility: hidden;
   transition:
-    transform 160ms var(--ellix-motion-ease),
-    box-shadow 200ms var(--ellix-motion-ease),
     background-color 160ms var(--ellix-motion-ease),
     border-color 160ms var(--ellix-motion-ease),
-    filter 160ms var(--ellix-motion-ease);
-}
-
-.website-root .website-btn-glow:hover,
-.website-root .website-btn-glow:focus-visible {
-  will-change: transform;
-}
-
-.website-root .website-btn-glow > * {
-  transition: transform 160ms var(--ellix-motion-ease);
-  transform: translate3d(var(--mag-inner-x, 0px), var(--mag-inner-y, 0px), 0);
-}
-
-.website-root .website-btn-glow:hover {
-  transform: translate3d(var(--mag-x, 0px), calc(var(--mag-y, 0px) - 1.5px), 0);
-  filter: brightness(1.05);
-  box-shadow: 0 10px 24px -4px rgba(37, 99, 235, 0.32), 0 0 14px rgba(37, 99, 235, 0.16);
+    transform 100ms var(--ellix-motion-ease);
 }
 
 .website-root .website-btn-glow:active {
-  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(0.978);
-  filter: brightness(0.98);
-  transition-duration: 100ms;
+  transform: scale(0.985);
 }
 
 /* Website Interactive Tab & Nav Hover Glow with 0 -> 100% Sapphire Indicator (Section 8) */
@@ -1399,6 +1310,8 @@ html.light {
   }
 
   /* 4. Invoice & Report Document Presentation */
+  #invoice-print-area,
+  #barcode-print-area,
   .invoice-container,
   [data-invoice-template],
   .bg-white.text-slate-900.font-sans,
@@ -1412,6 +1325,8 @@ html.light {
     background: transparent !important;
     background-color: #FFFFFF !important;
     color: #000000 !important;
+    display: block !important;
+    visibility: visible !important;
   }
 
   /* Keep crisp hairline borders on invoice tables, boxes, and summary sections */

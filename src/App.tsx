@@ -441,7 +441,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
     // Admin Views (Strictly Super Admin & Ellix Admin only)
     if (activeModule === 'admin') {
       if (!isPlatformAdmin) {
-        return isCrew ? <BillingPOS /> : isWholesaler ? <WholesalerPortal /> : (
+        return isCrew ? <BillingPOS onNavigateToInventory={() => handleSelectView('inventory')} /> : isWholesaler ? <WholesalerPortal /> : (
           <RetailerDashboard
             onNavigateToInventory={() => handleSelectView('inventory')}
             onNavigateToRestock={() => handleSelectView('inventory')}
@@ -474,7 +474,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
     // Wholesaler Views (Blocked for Crew)
     if (activeModule === 'wholesaler' || isWholesaler) {
       if (isCrew) {
-        return <BillingPOS />;
+        return <BillingPOS onNavigateToInventory={() => handleSelectView('inventory')} />;
       }
       return <WholesalerPortal />;
     }
@@ -507,7 +507,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
             return <CrewSales />;
           case 'pos':
           default:
-            return <BillingPOS />;
+            return <BillingPOS onNavigateToInventory={() => handleSelectView('inventory')} />;
         }
       }
 
@@ -515,7 +515,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
         case 'journey_map':
           return <CustomerJourneyMap />;
         case 'pos':
-          return <BillingPOS />;
+          return <BillingPOS onNavigateToInventory={() => handleSelectView('inventory')} />;
         case 'inventory':
           return <InventoryManager />;
         case 'suppliers':
@@ -561,7 +561,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
     }
 
     return isCrew ? (
-      <BillingPOS />
+      <BillingPOS onNavigateToInventory={() => handleSelectView('inventory')} />
     ) : (
       <RetailerDashboard
         onNavigateToInventory={() => handleSelectView('inventory')}
@@ -640,6 +640,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onNavigateToWebsite }) => {
         {/* Top Main Navigation (Header pinned at top of workspace) */}
         <div className="shrink-0 z-30 w-full">
           <Navbar
+            activeView={activeView}
             onOpenMobileDrawer={() => setIsMobileDrawerOpen(true)}
             onNavigateToWebsite={onNavigateToWebsite}
             onOpenShortcuts={() => setIsShortcutsModalOpen(true)}

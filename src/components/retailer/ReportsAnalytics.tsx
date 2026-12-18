@@ -27,7 +27,10 @@ import {
   Wallet,
   QrCode,
   Tag,
-  Receipt
+  Receipt,
+  Eye,
+  Ban,
+  RotateCcw
 } from 'lucide-react';
 import {
   BarChart,
@@ -47,7 +50,8 @@ import {
   exportInventoryCSV,
   exportFinancialPDF,
   exportInventoryPDF,
-  exportExecutiveAuditPDF
+  exportExecutiveAuditPDF,
+  exportSingleInvoicePDF
 } from '../../utils/exportUtils';
 import { GrowthGraphs } from './GrowthGraphs';
 import { ScrollChartReveal } from '../common/ScrollChartReveal';
@@ -57,6 +61,8 @@ import {
   getPeriodBounds,
   getValidInvoices
 } from '../../utils/analyticsMetrics';
+import { InvoiceModal } from '../common/InvoiceModal';
+import { POSInvoice, normalizeCanonicalRole } from '../../types';
 
 export type ReportDateFilter = 'today' | 'yesterday' | '7days' | 'this_week' | 'this_month' | 'last_month' | 'all' | 'custom';
 
@@ -65,7 +71,19 @@ export interface ReportsAnalyticsProps {
 }
 
 export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateToPOS }) => {
-  const { invoices, products, activeStore, addAuditLog, addNotification, isDataLoading, setActiveModule } = useStore();
+  const {
+    invoices,
+    products,
+    activeStore,
+    addAuditLog,
+    addNotification,
+    isDataLoading,
+    voidInvoice,
+    activeRole,
+    invoiceTemplates
+  } = useStore();
+
+  const canVoidInvoices = ['super_admin', 'ellix_admin', 'client'].includes(normalizeCanonicalRole(activeRole));
 
   const [activeTab, setActiveTab] = useState<'sales' | 'growth' | 'gst' | 'profit' | 'inventory'>('sales');
   const [selectedPeriod, setSelectedPeriod] = useState<ReportDateFilter>('all');
@@ -73,6 +91,11 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
   const [customEndDate, setCustomEndDate] = useState<string>('');
   const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
+  const [showVoidedInvoices, setShowVoidedInvoices] = useState(false);
+  const [selectedInvoiceForModal, setSelectedInvoiceForModal] = useState<POSInvoice | null>(null);
+  const [confirmVoidId, setConfirmVoidId] = useState<string | null>(null);
+  const [isVoiding, setIsVoiding] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   // Custom Export Modal State
@@ -201,8 +224,55 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
     });
   }, [products, inventoryCategoryFilter, searchQuery]);
 
+  // Invoices for ledger display (supports search + optional voided toggle)
+  const displayedInvoices = useMemo(() => {
+    const baseStoreInvoices = showVoidedInvoices
+      ? filterInvoicesByPeriod(
+          invoices.filter(inv => !activeStore?.id || !inv.storeId || inv.storeId === activeStore.id),
+          selectedPeriod,
+          customStartDate,
+          customEndDate
+        )
+      : filteredInvoices;
+    const q = invoiceSearchQuery.trim().toLowerCase();
+    if (!q) return baseStoreInvoices;
+    return baseStoreInvoices.filter(inv =>
+      (inv.invoiceNumber || '').toLowerCase().includes(q) ||
+      (inv.customerName || '').toLowerCase().includes(q) ||
+      (inv.customerPhone || '').toLowerCase().includes(q) ||
+      (inv.paymentMethod || '').toLowerCase().includes(q)
+    );
+  }, [filteredInvoices, invoices, activeStore?.id, showVoidedInvoices, selectedPeriod, customStartDate, customEndDate, invoiceSearchQuery]);
+
+  const handleDownloadInvoicePDF = (inv: POSInvoice) => {
+    const matchedTemplate =
+      invoiceTemplates.find(t => t.id === inv.templateId) ||
+      invoiceTemplates.find(t => t.isDefault) ||
+      invoiceTemplates[0];
+    exportSingleInvoicePDF(inv, activeStore, matchedTemplate);
+    showNotice(`Downloaded PDF for Invoice #${inv.invoiceNumber}`);
+  };
+
+  const handleConfirmVoidInvoice = async (inv: POSInvoice) => {
+    if (!canVoidInvoices || isVoiding) return;
+    setIsVoiding(true);
+    try {
+      await voidInvoice(inv.id, true);
+      setConfirmVoidId(null);
+      showNotice(`Invoice #${inv.invoiceNumber} voided and stock restored.`);
+    } catch (err: any) {
+      showNotice(err?.message || 'Unable to void invoice.');
+    } finally {
+      setIsVoiding(false);
+    }
+  };
+
   // Handlers for Instant Quick Exports
   const handleQuickExportFinancialPDF = () => {
+    if (!activeStore) {
+      showNotice('Please select or create an active store before exporting.');
+      return;
+    }
     exportFinancialPDF(filteredInvoices, activeStore, selectedPeriod === 'all' ? 'All Time' : selectedPeriod.toUpperCase());
     addAuditLog('Financial Report Exported (PDF)', `Exported ${filteredInvoices.length} invoices financial ledger as PDF`);
     addNotification({
@@ -215,6 +285,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
   };
 
   const handleQuickExportFinancialCSV = () => {
+    if (!activeStore) {
+      showNotice('Please select or create an active store before exporting.');
+      return;
+    }
     exportFinancialCSV(filteredInvoices, activeStore, selectedPeriod === 'all' ? 'All Time' : selectedPeriod.toUpperCase());
     addAuditLog('Financial Report Exported (CSV)', `Exported ${filteredInvoices.length} invoices to Excel/CSV`);
     addNotification({
@@ -227,6 +301,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
   };
 
   const handleQuickExportInventoryPDF = () => {
+    if (!activeStore) {
+      showNotice('Please select or create an active store before exporting.');
+      return;
+    }
     exportInventoryPDF(filteredProducts, activeStore, { filterCategory: inventoryCategoryFilter });
     addAuditLog('Inventory Valuation Exported (PDF)', `Exported valuation ledger for ${filteredProducts.length} items as PDF`);
     addNotification({
@@ -239,6 +317,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
   };
 
   const handleQuickExportInventoryCSV = () => {
+    if (!activeStore) {
+      showNotice('Please select or create an active store before exporting.');
+      return;
+    }
     exportInventoryCSV(filteredProducts, activeStore, inventoryCategoryFilter);
     addAuditLog('Inventory Valuation Exported (CSV)', `Exported ${filteredProducts.length} products stock ledger to CSV`);
     addNotification({
@@ -251,6 +333,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
   };
 
   const handleQuickExportExecutivePDF = () => {
+    if (!activeStore) {
+      showNotice('Please select or create an active store before exporting.');
+      return;
+    }
     exportExecutiveAuditPDF(filteredInvoices, products, activeStore);
     addAuditLog('Executive Business Audit Exported (PDF)', `Downloaded combined financial & inventory audit for ${activeStore.name}`);
     addNotification({
@@ -264,6 +350,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
 
   // Custom Studio Export Handler
   const handleExecuteModalExport = () => {
+    if (!activeStore) {
+      showNotice('Please select or create an active store before exporting.');
+      return;
+    }
     setIsExporting(true);
     const modalPeriodKey =
       exportModalPeriod === 'Today'
@@ -342,7 +432,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
             </h2>
           </div>
           <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
-            Generate and export verified financial statements, GSTR-1 compliant tax ledgers, profit & loss analytics, and inventory valuation ledgers for <span className="text-slate-200 font-semibold">{activeStore.name}</span>.
+            Generate and export verified financial statements, GSTR-1 compliant tax ledgers, profit & loss analytics, and inventory valuation ledgers for <span className="text-slate-200 font-semibold">{activeStore?.name || 'your store'}</span>.
           </p>
         </div>
 
@@ -697,17 +787,17 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           </div>
 
           {/* Detailed Billed Invoices Table */}
-          <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
+          <div className="p-4 sm:p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <FileText className="w-4 h-4 text-emerald-400" />
                   <span>Recent POS Billing Invoices</span>
                 </h3>
-                <p className="text-xs text-slate-400">Complete itemized receipts stored for audit trail</p>
+                <p className="text-xs text-slate-400">View, print, download PDF, or void bills with automatic stock restoration</p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleQuickExportFinancialCSV}
                   className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center gap-1.5 transition-all"
@@ -725,7 +815,164 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Search & Voided Toggle Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#0A0E1A] p-2.5 rounded-xl border border-slate-800">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="input-reports-invoice-search"
+                  type="search"
+                  value={invoiceSearchQuery}
+                  onChange={e => setInvoiceSearchQuery(e.target.value)}
+                  placeholder="Search invoices by bill number, customer name, or phone..."
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#121826] border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowVoidedInvoices(prev => !prev)}
+                className={`px-3 py-2 rounded-lg text-xs font-bold border transition-colors shrink-0 ${
+                  showVoidedInvoices
+                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                    : 'bg-[#121826] border-slate-700 text-slate-300 hover:text-white'
+                }`}
+              >
+                {showVoidedInvoices ? 'Hiding Voided: Off (Showing All)' : 'Show Voided Bills'}
+              </button>
+            </div>
+
+            {/* Mobile Card Layout */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {displayedInvoices.map(inv => {
+                const totalTax = (inv.cgst || 0) + (inv.sgst || 0) + (inv.igst || 0);
+                const isVoided = inv.status === 'voided';
+                return (
+                  <div
+                    key={inv.id}
+                    className={`p-3.5 rounded-xl border bg-[#0A0E1A] space-y-2.5 min-w-0 ${
+                      isVoided ? 'border-rose-500/35 opacity-80' : 'border-slate-800'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono font-bold text-white text-xs">{inv.invoiceNumber}</span>
+                          {isVoided && (
+                            <span className="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-300">
+                              VOIDED
+                            </span>
+                          )}
+                          {inv.isGSTInvoice === false && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-semibold text-slate-300">
+                              Non-GST
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-0.5">{inv.date}</div>
+                      </div>
+                      <div className="text-right tabular-nums">
+                        <div className={`text-sm font-black ${isVoided ? 'text-rose-400 line-through' : 'text-emerald-400'}`}>
+                          ₹{inv.grandTotal.toLocaleString('en-IN')}
+                        </div>
+                        <div className="text-[10px] text-slate-400 uppercase font-bold">{inv.paymentMethod}</div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 pt-1 border-t border-slate-800/80">
+                      <span className="font-semibold truncate">{inv.customerName || 'Walk-in Customer'}</span>
+                      <span className="text-slate-400 tabular-nums">
+                        {inv.items.length} items · Tax ₹{totalTax.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedInvoiceForModal(inv)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>View Bill</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadInvoicePDF(inv)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>PDF</span>
+                      </button>
+                      {canVoidInvoices && !isVoided && (
+                        confirmVoidId === inv.id ? (
+                          <div className="w-full flex items-center justify-between gap-2 p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[11px]">
+                            <span className="text-rose-200 font-semibold">Void bill &amp; restore stock?</span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isVoiding}
+                                onClick={() => handleConfirmVoidInvoice(inv)}
+                                className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmVoidId(null)}
+                                className="px-2 py-1 rounded bg-slate-800 text-slate-300 font-semibold"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmVoidId(inv.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-300 flex items-center gap-1"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            <span>Void</span>
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {displayedInvoices.length === 0 && (
+                <div className="py-10 text-center space-y-3 bg-[#0A0E1A] rounded-xl border border-slate-800 p-4">
+                  <Receipt className="w-8 h-8 text-emerald-400 mx-auto" />
+                  <div className="text-sm font-bold text-white">
+                    {invoiceSearchQuery ? 'No invoices match your search' : 'No sales yet'}
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    {invoiceSearchQuery
+                      ? 'Clear your search query to view all recorded bills.'
+                      : 'Your first bill will appear here as soon as you complete a sale in POS.'}
+                  </p>
+                  {invoiceSearchQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setInvoiceSearchQuery('')}
+                      className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold"
+                    >
+                      Clear Search
+                    </button>
+                  ) : onNavigateToPOS ? (
+                    <button
+                      type="button"
+                      onClick={onNavigateToPOS}
+                      className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                    >
+                      Open POS Billing
+                    </button>
+                  ) : null}
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-300">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[11px] tracking-wider">
@@ -737,54 +984,141 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     <th className="pb-3">Subtotal</th>
                     <th className="pb-3">GST Tax</th>
                     <th className="pb-3 text-right">Grand Total</th>
+                    <th className="pb-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 tabular-nums">
-                  {filteredInvoices.map((inv) => {
+                  {displayedInvoices.map((inv) => {
                     const totalTax = (inv.cgst || 0) + (inv.sgst || 0) + (inv.igst || 0);
+                    const isVoided = inv.status === 'voided';
                     return (
-                      <tr key={inv.id} className="hover:bg-slate-800/40 transition-colors">
-                        <td className="py-3 font-mono font-bold text-white">{inv.invoiceNumber}</td>
-                        <td className="py-3 text-slate-400">{inv.date}</td>
-                        <td className="py-3">
-                          <span className="font-semibold text-slate-200">{inv.customerName || 'Walk-in Customer'}</span>
-                          {inv.customerPhone && <span className="block text-[10px] text-slate-500">{inv.customerPhone}</span>}
-                        </td>
-                        <td className="py-3">
-                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-slate-800 text-slate-300 border border-slate-700">
-                            {inv.paymentMethod}
-                          </span>
-                        </td>
-                        <td className="py-3 text-slate-300">{inv.items.length} items</td>
-                        <td className="py-3 text-slate-300">₹{inv.subtotal.toLocaleString('en-IN')}</td>
-                        <td className="py-3 text-slate-400">₹{totalTax.toLocaleString('en-IN')}</td>
-                        <td className="py-3 text-right font-black text-emerald-400">
-                          ₹{inv.grandTotal.toLocaleString('en-IN')}
-                        </td>
-                      </tr>
+                      <React.Fragment key={inv.id}>
+                        <tr className={`hover:bg-slate-800/40 transition-colors ${isVoided ? 'opacity-65' : ''}`}>
+                          <td className="py-3 font-mono font-bold text-white">
+                            <div className="flex items-center gap-1.5">
+                              <span>{inv.invoiceNumber}</span>
+                              {isVoided && (
+                                <span className="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-sans text-rose-300">
+                                  VOIDED
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 text-slate-400">{inv.date}</td>
+                          <td className="py-3">
+                            <span className="font-semibold text-slate-200">{inv.customerName || 'Walk-in Customer'}</span>
+                            {inv.customerPhone && <span className="block text-[10px] text-slate-500">{inv.customerPhone}</span>}
+                          </td>
+                          <td className="py-3">
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-slate-800 text-slate-300 border border-slate-700">
+                              {inv.paymentMethod}
+                            </span>
+                          </td>
+                          <td className="py-3 text-slate-300">{inv.items.length} items</td>
+                          <td className="py-3 text-slate-300">₹{inv.subtotal.toLocaleString('en-IN')}</td>
+                          <td className="py-3 text-slate-400">₹{totalTax.toLocaleString('en-IN')}</td>
+                          <td className={`py-3 text-right font-black ${isVoided ? 'text-rose-400 line-through' : 'text-emerald-400'}`}>
+                            ₹{inv.grandTotal.toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-3 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedInvoiceForModal(inv)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                                title="View, Print or Share Bill"
+                              >
+                                <Eye className="w-3 h-3 text-emerald-400" />
+                                <span>View</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadInvoicePDF(inv)}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                                title="Download Invoice PDF"
+                              >
+                                <Download className="w-3 h-3" />
+                                <span>PDF</span>
+                              </button>
+                              {canVoidInvoices && !isVoided && (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmVoidId(confirmVoidId === inv.id ? null : inv.id)}
+                                  className="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                                  title="Void / Cancel Invoice & Restore Stock"
+                                >
+                                  <Ban className="w-3 h-3" />
+                                  <span>Void</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                        {canVoidInvoices && confirmVoidId === inv.id && (
+                          <tr className="bg-rose-950/25">
+                            <td colSpan={9} className="px-3 py-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="text-rose-200 font-semibold">
+                                  Void invoice <strong>#{inv.invoiceNumber}</strong>? This restores sold stock quantities and reverses Khata / loyalty updates.
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isVoiding}
+                                    onClick={() => handleConfirmVoidInvoice(inv)}
+                                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-xs"
+                                  >
+                                    {isVoiding ? 'Voiding...' : 'Confirm Void & Restore Stock'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmVoidId(null)}
+                                    className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
-                  {filteredInvoices.length === 0 && (
+                  {displayedInvoices.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center">
+                      <td colSpan={9} className="py-12 text-center">
                         <div className="max-w-xs mx-auto space-y-3">
                           <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
                             <Receipt className="w-6 h-6" />
                           </div>
                           <div>
-                            <div className="text-sm font-bold text-white">No sales yet</div>
+                            <div className="text-sm font-bold text-white">
+                              {invoiceSearchQuery ? 'No matching invoices' : 'No sales yet'}
+                            </div>
                             <div className="text-xs text-slate-400 mt-1">
-                              Your first bill will appear here after a completed sale.
+                              {invoiceSearchQuery
+                                ? 'Clear your search query to show bills in this period.'
+                                : 'Your first bill will appear here after a completed sale.'}
                             </div>
                           </div>
-                          {onNavigateToPOS && (
+                          {invoiceSearchQuery ? (
+                            <button
+                              type="button"
+                              onClick={() => setInvoiceSearchQuery('')}
+                              className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>Clear Search</span>
+                            </button>
+                          ) : onNavigateToPOS ? (
                             <button
                               onClick={onNavigateToPOS}
                               className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
                             >
                               Open POS
                             </button>
-                          )}
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -814,7 +1148,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 <span>GSTR-1 Tax Return Compliance Statement</span>
               </h3>
               <p className="text-xs text-slate-400">
-                GSTIN: <span className="font-mono text-slate-200 font-bold">{activeStore.gstin}</span> • Ready for GST portal filing & CA audit
+                GSTIN: <span className="font-mono text-slate-200 font-bold">{activeStore?.gstin || 'UNREGISTERED'}</span> • Ready for GST portal filing & CA audit
               </p>
             </div>
 
@@ -1129,6 +1463,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               </div>
               <button
                 onClick={() => {
+                  if (!activeStore) return;
                   setSearchQuery('');
                   setInventoryCategoryFilter('All');
                   exportInventoryPDF(lowStockProducts, activeStore, { onlyLowStock: true });
@@ -1341,7 +1676,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 flex items-center justify-between text-xs tabular-nums">
                 <div className="space-y-0.5">
                   <span className="text-[10px] uppercase font-bold text-slate-400">Store / Outlet</span>
-                  <div className="font-bold text-white">{activeStore.name} ({activeStore.gstin})</div>
+                  <div className="font-bold text-white">{activeStore?.name || 'Store'} ({activeStore?.gstin || 'UNREGISTERED'})</div>
                 </div>
                 <div className="text-right space-y-0.5">
                   <span className="text-[10px] uppercase font-bold text-slate-400">Records to Compile</span>
@@ -1387,6 +1722,12 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           </div>
         </div>
       )}
+
+      <InvoiceModal
+        invoice={selectedInvoiceForModal}
+        isOpen={Boolean(selectedInvoiceForModal)}
+        onClose={() => setSelectedInvoiceForModal(null)}
+      />
 
     </div>
   );

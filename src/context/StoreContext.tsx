@@ -124,6 +124,7 @@ interface StoreContextType {
   toggleProductSharing: (id: string) => void;
   updateWholesalerProductStock: (id: string, stockAvailable: number) => void;
   createInvoice: (invoice: Omit<POSInvoice, 'id' | 'invoiceNumber'> & { id?: string }) => Promise<POSInvoice>;
+  voidInvoice: (id: string, restoreStock?: boolean) => Promise<void>;
   deleteInvoice: (id: string) => void;
   addInvoiceTemplate: (template: Omit<InvoiceTemplate, 'id' | 'createdAt'>) => InvoiceTemplate;
   updateInvoiceTemplate: (id: string, updates: Partial<InvoiceTemplate>) => void;
@@ -2001,6 +2002,94 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     return taskPromise;
   };
 
+  const voidInvoice = async (id: string, restoreStock: boolean = true): Promise<void> => {
+    if (!activeStore) return;
+    if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
+      throw new Error('Forbidden: Only store owners or administrators can void invoices.');
+    }
+    const targetInv = invoicesRef.current.find(inv => inv.id === id);
+    if (!targetInv || targetInv.status === 'voided') {
+      return;
+    }
+
+    const voidedAt = new Date().toISOString();
+    const voidedInvoice: POSInvoice = {
+      ...targetInv,
+      status: 'voided',
+      paymentStatus: 'voided',
+      voidedAt,
+      voidedBy: currentUser.name
+    };
+
+    // Revert linked customer purchase totals, Khata credit balance, and loyalty points
+    const targetPhone = normalizePhone(targetInv.customerPhone);
+    const linkedCustomer = customersRef.current.find(
+      c =>
+        (targetInv.customerId && c.id === targetInv.customerId) ||
+        (targetPhone && normalizePhone(c.phone) === targetPhone)
+    );
+    if (linkedCustomer) {
+      const creditRevert = targetInv.paymentMethod === 'credit' ? Number(targetInv.grandTotal || 0) : 0;
+      const updatedCust: CustomerProfile = {
+        ...linkedCustomer,
+        totalPurchases: round2(Math.max(0, Number(linkedCustomer.totalPurchases || 0) - Number(targetInv.grandTotal || 0))),
+        creditBalance: round2(Math.max(0, Number(linkedCustomer.creditBalance || 0) - creditRevert)),
+        loyaltyPoints: Math.max(
+          0,
+          Number(linkedCustomer.loyaltyPoints || 0) -
+            Number(targetInv.loyaltyPointsEarned || 0) +
+            Number(targetInv.loyaltyPointsRedeemed || 0)
+        )
+      };
+      setCustomers(prev => prev.map(c => (c.id === updatedCust.id ? updatedCust : c)));
+      syncManager.syncCustomer(activeStore.id, updatedCust);
+    }
+
+    // Optionally restore product stock quantities sold on this invoice
+    if (restoreStock && Array.isArray(targetInv.items) && targetInv.items.length > 0) {
+      const restoreQtyByProduct = new Map<string, number>();
+      for (const item of targetInv.items) {
+        if (!item.productId) continue;
+        const qty = Math.max(0, Number(item.quantity || 0));
+        if (qty > 0) {
+          restoreQtyByProduct.set(item.productId, (restoreQtyByProduct.get(item.productId) || 0) + qty);
+        }
+      }
+      if (restoreQtyByProduct.size > 0) {
+        const updatedProductsForWs: Product[] = [];
+        setProducts(prev =>
+          prev.map(p => {
+            const addQty = restoreQtyByProduct.get(p.id);
+            if (!addQty) return p;
+            const restoredProd: Product = { ...p, stock: Number(p.stock || 0) + addQty };
+            updatedProductsForWs.push(restoredProd);
+            syncManager.syncProduct(activeStore.id, restoredProd);
+            return restoredProd;
+          })
+        );
+        for (const prod of updatedProductsForWs) {
+          void inventorySocket
+            .sendMutation('product:upsert', { product: prod }, { queueIfOffline: true })
+            .catch(() => {});
+        }
+      }
+    }
+
+    setInvoices(prev => prev.map(inv => (inv.id === id ? voidedInvoice : inv)));
+    await syncManager.updateInvoice(activeStore.id, voidedInvoice);
+    addAuditLog(
+      'Invoice Voided',
+      `Voided invoice #${targetInv.invoiceNumber || id} (₹${targetInv.grandTotal})${restoreStock ? ' and restored stock to inventory' : ''}.`,
+      'warning'
+    );
+    addNotification({
+      title: `Invoice Voided (#${targetInv.invoiceNumber || id})`,
+      message: `Bill cancelled for ₹${targetInv.grandTotal}${restoreStock ? '. Sold items were restored back to stock.' : '.'}`,
+      category: 'payment',
+      linkModule: 'retailer'
+    });
+  };
+
   const deleteInvoice = (id: string) => {
     if (!activeStore) return;
     if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) {
@@ -3545,6 +3634,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         toggleProductSharing,
         updateWholesalerProductStock,
         createInvoice,
+        voidInvoice,
         deleteInvoice,
         addInvoiceTemplate,
         updateInvoiceTemplate,

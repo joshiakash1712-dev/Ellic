@@ -208,7 +208,7 @@ export function computeThreeTickPose(
 export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
   sectionId,
   anchorAliasId,
-  eyebrow: _eyebrow,
+  eyebrow,
   heading,
   description,
   items,
@@ -296,7 +296,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
       ref={sectionRef}
       id={sectionId}
       data-work-wheel="true"
-      className={`ellic-spiral-section relative py-12 sm:py-14 lg:py-16 scroll-mt-20 border-b overflow-x-clip select-none ${
+      className={`ellic-spiral-section relative py-8 sm:py-14 lg:py-16 scroll-mt-16 sm:scroll-mt-20 border-b overflow-x-clip select-none ${
         isDark ? 'border-slate-800/80' : 'border-slate-200/90'
       }`}
       style={{
@@ -309,16 +309,24 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
         <span
           id={anchorAliasId}
           aria-hidden="true"
-          className="absolute top-0 left-0 scroll-mt-20 pointer-events-none"
+          className="absolute top-0 left-0 scroll-mt-16 sm:scroll-mt-20 pointer-events-none"
         />
       )}
 
       {/* Primary Content Wrapper — first direct div for GSAP reveal choreography */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         {/* Stationary Section Heading & Brief Subtitle (outside the orbiting 3D stage) */}
         <div className="max-w-3xl mx-auto text-center mb-6 sm:mb-8">
+          {eyebrow && (
+            <div
+              className="text-xs font-semibold tracking-wide mb-2"
+              style={{ color: isDark ? '#38BDF8' : '#2563EB' }}
+            >
+              {eyebrow}
+            </div>
+          )}
           <h2
-            className={`text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight break-words ${
+            className={`text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight break-words ${
               isDark ? 'text-white' : 'text-slate-950'
             }`}
             style={{ textWrap: 'balance' }}
@@ -327,7 +335,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
           </h2>
           {description && (
             <p
-              className={`mt-2 text-xs sm:text-sm max-w-2xl mx-auto leading-relaxed ${
+              className={`mt-2.5 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed ${
                 isDark ? 'text-[#CBD5E1]' : 'text-slate-600'
               }`}
             >
@@ -466,50 +474,42 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                         style={
                           isDark
                             ? {
-                                background: pose.isCenterFocus
-                                  ? 'linear-gradient(90deg, #0E1726 0%, #1D4ED8 50%, #0E1726 100%)'
-                                  : 'linear-gradient(90deg, #09111E 0%, #1E293B 50%, #09111E 100%)',
+                                backgroundColor: pose.isCenterFocus ? '#0E1726' : '#09111E',
                                 borderColor: pose.isCenterFocus
                                   ? 'rgba(56, 189, 248, 0.55)'
                                   : 'rgba(148, 163, 184, 0.25)',
-                                boxShadow: pose.isCenterFocus ? '0 0 18px rgba(37, 99, 235, 0.4)' : 'none',
                               }
                             : {
-                                background: pose.isCenterFocus
-                                  ? 'linear-gradient(90deg, #FFFFFF 0%, #DBEAFE 50%, #FFFFFF 100%)'
-                                  : 'linear-gradient(90deg, #F8FAFC 0%, #E2E8F0 50%, #F8FAFC 100%)',
+                                backgroundColor: pose.isCenterFocus ? '#EFF6FF' : '#F8FAFC',
                                 borderColor: pose.isCenterFocus ? '#60A5FA' : '#CBD5E1',
-                                boxShadow: pose.isCenterFocus ? '0 4px 14px rgba(37, 99, 235, 0.18)' : 'none',
                               }
                         }
                       >
                         <div
                           className="w-full h-[2px] mx-1 rounded-full"
                           style={{
-                            background: pose.isCenterFocus
+                            backgroundColor: pose.isCenterFocus
                               ? isDark
-                                ? 'linear-gradient(90deg, #2563EB, #7DD3FC, #2563EB)'
-                                : 'linear-gradient(90deg, #2563EB, #0EA5E9, #2563EB)'
+                                ? '#38BDF8'
+                                : '#2563EB'
                               : isDark
                               ? 'rgba(148, 163, 184, 0.3)'
                               : '#CBD5E1',
                           }}
                         />
                         <span
-                          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center font-mono text-[10px] font-extrabold"
+                          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center font-mono text-[10px] font-bold tabular-nums"
                           style={
                             isDark
                               ? {
                                   backgroundColor: '#070B14',
                                   color: pose.isCenterFocus ? '#7DD3FC' : '#94A3B8',
                                   border: `1.5px solid ${pose.isCenterFocus ? '#38BDF8' : '#475569'}`,
-                                  boxShadow: pose.isCenterFocus ? '0 0 14px rgba(56, 189, 248, 0.45)' : 'none',
                                 }
                               : {
                                   backgroundColor: '#FFFFFF',
                                   color: pose.isCenterFocus ? '#1D4ED8' : '#64748B',
                                   border: `1.5px solid ${pose.isCenterFocus ? '#2563EB' : '#CBD5E1'}`,
-                                  boxShadow: pose.isCenterFocus ? '0 4px 12px rgba(37, 99, 235, 0.22)' : 'none',
                                 }
                           }
                         >
@@ -539,27 +539,30 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
               })}
             </div>
           ) : (
-            /* MOBILE & PORTRAIT TABLET (< 900px): Single-Column Unified Spatial Assembly Around Central Pole */
-            <div className="space-y-4">
-              {/* Scrollable Quick Stage Pills */}
-              <div className="flex overflow-x-auto gap-2 pb-1 scrollbar-none">
+            /* MOBILE & PORTRAIT TABLET (< 900px): Clean Wrapped Stage Selector + Connected Single-Column Assembly */
+            <div className="space-y-3 sm:space-y-4">
+              {/* Wrapped Quick Stage Pills — all stages visible without edge cutoff */}
+              <div
+                className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"
+                role="tablist"
+                aria-label={`${dialLabel} stages`}
+              >
                 {items.map((item, idx) => {
                   const isCurrent = idx === activeIndex;
                   return (
                     <button
                       key={item.id}
                       type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
                       onClick={() => goToStage(idx)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 cursor-pointer border"
+                      className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border max-w-full"
                       style={
                         isCurrent
                           ? {
                               backgroundColor: '#2563EB',
                               borderColor: isDark ? '#38BDF8' : '#1D4ED8',
                               color: '#FFFFFF',
-                              boxShadow: isDark
-                                ? '0 4px 16px rgba(37, 99, 235, 0.4)'
-                                : '0 6px 16px rgba(37, 99, 235, 0.24)',
                             }
                           : isDark
                           ? {
@@ -574,149 +577,127 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                             }
                       }
                     >
-                      <span className="font-mono text-[10px] opacity-80">{item.number}</span>
-                      <span>{item.title}</span>
+                      <span className="font-mono text-[10px] opacity-80 shrink-0 tabular-nums">{item.number}</span>
+                      <span className="leading-tight text-left">{item.title}</span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Compact Spatial Helix Container around Stationary Central Pole */}
-              <div
-                className="relative py-2 flex items-center justify-center"
-                style={{
-                  perspective: isSettled || prefersReducedMotion ? 'none' : '1200px',
-                  transformStyle: isSettled || prefersReducedMotion ? 'flat' : 'preserve-3d',
-                }}
-              >
-                <SpiralCentralPole progress={progress} compact />
-
+              {/* Mobile Stage Container (flat, crisp, zero 3D skew or stray pole overhangs) */}
+              <div className="relative w-full antialiased">
+                {/* Compact Synchronized Stage Banner */}
                 <div
-                  className="relative z-30 w-full space-y-3 antialiased"
+                  className="rounded-2xl border p-2.5 sm:p-3 flex items-center justify-between gap-2.5"
                   style={
-                    isSettled || prefersReducedMotion
+                    isDark
                       ? {
-                          transform: 'none',
-                          willChange: 'auto',
-                          filter: 'none',
+                          backgroundColor: '#0E1726',
+                          borderColor: 'rgba(56, 189, 248, 0.32)',
                         }
                       : {
-                          transform: `rotateY(${((activeIndex - progress) * -10).toFixed(2)}deg)`,
-                          willChange: 'transform',
+                          backgroundColor: '#FFFFFF',
+                          borderColor: '#CBD5E1',
                         }
                   }
                 >
-                  {/* Compact Synchronized Dial Strip */}
-                  <div
-                    className="rounded-2xl border p-3 flex items-center justify-between gap-3"
-                    style={
-                      isDark
-                        ? {
-                            backgroundColor: '#0E1726',
-                            borderColor: 'rgba(56, 189, 248, 0.32)',
-                            boxShadow: '0 14px 32px -10px rgba(0, 0, 0, 0.7)',
-                          }
-                        : {
-                            backgroundColor: '#FFFFFF',
-                            borderColor: '#CBD5E1',
-                            boxShadow: '0 10px 26px -10px rgba(15, 23, 42, 0.1)',
-                          }
-                    }
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
-                        style={{
-                          background: 'linear-gradient(135deg, #2563EB, #0EA5E9)',
-                          borderColor: isDark ? 'rgba(186, 230, 253, 0.6)' : '#60A5FA',
-                          color: '#FFFFFF',
-                        }}
-                      >
-                        {React.createElement(activeItem?.icon || Disc, { className: 'w-5 h-5' })}
-                      </div>
-                      <div className="min-w-0">
-                        <div
-                          className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
-                            isDark ? 'text-[#38BDF8]' : 'text-blue-600'
-                          }`}
-                        >
-                          STAGE {activeItem?.number} · {dialLabel}
-                        </div>
-                        <div
-                          className={`text-sm font-extrabold truncate ${
-                            isDark ? 'text-white' : 'text-slate-950'
-                          }`}
-                        >
-                          {activeItem?.title}
-                        </div>
-                      </div>
-                    </div>
-
-                    <span
-                      className="sm:hidden font-mono text-[11px] font-bold px-2 py-1 rounded-lg border shrink-0"
-                      style={
-                        isDark
-                          ? {
-                              color: '#7DD3FC',
-                              borderColor: 'rgba(56, 189, 248, 0.3)',
-                              backgroundColor: '#070B14',
-                            }
-                          : {
-                              color: '#1D4ED8',
-                              borderColor: '#BFDBFE',
-                              backgroundColor: '#EFF6FF',
-                            }
-                      }
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 bg-blue-600 text-white"
                     >
-                      {activeIndex + 1}/{total}
-                    </span>
-
-                    <div className="hidden sm:flex items-center gap-1 shrink-0">
-                      {items.map((it, idx) => (
-                        <button
-                          key={it.id}
-                          type="button"
-                          onClick={() => goToStage(idx)}
-                          aria-label={`Select stage ${it.number}: ${it.title}`}
-                          className="w-7 h-7 rounded-lg font-mono text-[10px] font-bold cursor-pointer transition-colors"
-                          style={
-                            idx === activeIndex
-                              ? {
-                                  backgroundColor: '#2563EB',
-                                  color: '#FFFFFF',
-                                  border: isDark ? '1px solid #38BDF8' : '1px solid #1D4ED8',
-                                }
-                              : isDark
-                              ? {
-                                  backgroundColor: '#070B14',
-                                  color: '#94A3B8',
-                                  border: '1px solid rgba(148, 163, 184, 0.25)',
-                                }
-                              : {
-                                  backgroundColor: '#F1F5F9',
-                                  color: '#475569',
-                                  border: '1px solid #CBD5E1',
-                                }
-                          }
-                        >
-                          {it.number}
-                        </button>
-                      ))}
+                      {React.createElement(activeItem?.icon || Disc, {
+                        className: 'w-4 h-4 sm:w-5 sm:h-5',
+                        strokeWidth: 1.75,
+                        'aria-hidden': true,
+                      })}
+                    </div>
+                    <div className="min-w-0">
+                      <div
+                        className={`text-[11px] font-semibold leading-tight ${
+                          isDark ? 'text-[#38BDF8]' : 'text-blue-600'
+                        }`}
+                      >
+                        STAGE {activeItem?.number} · {dialLabel}
+                      </div>
+                      <div
+                        className={`text-sm font-bold leading-snug break-words ${
+                          isDark ? 'text-white' : 'text-slate-950'
+                        }`}
+                      >
+                        {activeItem?.title}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Paired Full-Width Interactive Simulator */}
-                  {activeItem &&
-                    renderSimulator(activeItem, {
-                      index: activeIndex,
-                      total,
-                      isActive: true,
-                      isInteractive: true,
-                      onPrev: handlePrev,
-                      onNext: handleNext,
-                      onJumpToNextSection: scrollToNextSection,
-                    })}
+                  <span
+                    className="sm:hidden font-mono text-[11px] font-bold px-2 py-1 rounded-lg border shrink-0 tabular-nums"
+                    style={
+                      isDark
+                        ? {
+                            color: '#7DD3FC',
+                            borderColor: 'rgba(56, 189, 248, 0.3)',
+                            backgroundColor: '#070B14',
+                          }
+                        : {
+                            color: '#1D4ED8',
+                            borderColor: '#BFDBFE',
+                            backgroundColor: '#EFF6FF',
+                          }
+                    }
+                  >
+                    {activeIndex + 1}/{total}
+                  </span>
+
+                  <div className="hidden sm:flex items-center gap-1 shrink-0">
+                    {items.map((it, idx) => (
+                      <button
+                        key={it.id}
+                        type="button"
+                        onClick={() => goToStage(idx)}
+                        aria-label={`Select stage ${it.number}: ${it.title}`}
+                        className="w-7 h-7 rounded-lg font-mono text-[10px] font-bold cursor-pointer transition-colors tabular-nums"
+                        style={
+                          idx === activeIndex
+                            ? {
+                                backgroundColor: '#2563EB',
+                                color: '#FFFFFF',
+                                border: isDark ? '1px solid #38BDF8' : '1px solid #1D4ED8',
+                              }
+                            : isDark
+                            ? {
+                                backgroundColor: '#070B14',
+                                color: '#94A3B8',
+                                border: '1px solid rgba(148, 163, 184, 0.25)',
+                              }
+                            : {
+                                backgroundColor: '#F1F5F9',
+                                color: '#475569',
+                                border: '1px solid #CBD5E1',
+                              }
+                        }
+                      >
+                        {it.number}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
+                {/* Clean Centered Vertical Coupler Hairline between Stage Header and Simulator */}
+                <div aria-hidden="true" className="flex flex-col items-center justify-center py-0.5 pointer-events-none">
+                  <div className="w-px h-3 bg-slate-300 dark:bg-slate-700" />
+                </div>
+
+                {/* Paired Full-Width Interactive Simulator */}
+                {activeItem &&
+                  renderSimulator(activeItem, {
+                    index: activeIndex,
+                    total,
+                    isActive: true,
+                    isInteractive: true,
+                    onPrev: handlePrev,
+                    onNext: handleNext,
+                    onJumpToNextSection: scrollToNextSection,
+                  })}
               </div>
             </div>
           )}

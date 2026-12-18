@@ -103,7 +103,7 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
       items={tabItems}
       activeIndex={activeTabIndex}
       onActiveChange={setActiveTabIndex}
-      dialLabel="Product '26"
+      dialLabel="POS Suite"
       dialSublabel="POS Modules"
       prevLabel="Prev"
       nextLabel="Next"
@@ -120,35 +120,29 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
           >
             {/* Window Header */}
             <div
-              className="px-3.5 sm:px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 shrink-0"
+              className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 shrink-0"
               style={{
                 backgroundColor: pal.chromeBg,
                 borderColor: pal.chromeBorder,
               }}
             >
-              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80 shrink-0" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80 shrink-0" />
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80 shrink-0" />
+              <div className="flex items-center gap-2 min-w-0">
+                <tab.icon className="w-3.5 h-3.5 shrink-0" style={{ color: pal.accentStrong }} />
                 <span
-                  className="ml-1 text-[11px] sm:text-xs font-mono font-bold truncate"
+                  className="text-[11px] sm:text-xs font-mono font-bold leading-snug"
                   style={{ color: pal.headerTitle }}
                 >
                   Ellic Enterprise · {tab.label}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[10px] font-medium italic" style={{ color: pal.mutedText }}>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <span className="text-[11px] font-medium" style={{ color: pal.mutedText }}>
                   Illustrative sample data
                 </span>
                 <span
-                  className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border shrink-0 whitespace-nowrap"
-                  style={{
-                    backgroundColor: pal.badgeBg,
-                    borderColor: pal.badgeBorder,
-                    color: pal.badgeText,
-                  }}
+                  className="text-[11px] font-mono font-semibold shrink-0 whitespace-nowrap"
+                  style={{ color: pal.accentText }}
                 >
                   {tab.badge}
                 </span>
@@ -156,9 +150,9 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
             </div>
 
             {/* Interactive Screen Simulation Body */}
-            <div className="flex-1 p-3.5 sm:p-4 space-y-3">
+            <div className="flex-1 p-3 sm:p-4 space-y-2.5 sm:space-y-3">
               <div>
-                <h3 className="text-base sm:text-lg font-extrabold" style={{ color: pal.headingText }}>
+                <h3 className="text-base sm:text-lg font-bold" style={{ color: pal.headingText }}>
                   {tab.headline}
                 </h3>
                 <p className="text-xs mt-0.5 leading-relaxed" style={{ color: pal.bodyText }}>
@@ -166,26 +160,26 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                 </p>
               </div>
 
-              {/* MODULE 1: POS BILLING SCREEN */}
+              {/* MODULE 1: POS BILLING SCREEN (Flattened hairline list inside clean panel) */}
               {tab.id === 'pos' && (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                   <div
-                    className="md:col-span-7 p-3 rounded-xl border space-y-2"
+                    className="md:col-span-7 p-3 rounded-xl border"
                     style={{
                       backgroundColor: pal.insetBg,
                       borderColor: pal.insetBorder,
                     }}
                   >
                     <div
-                      className="flex items-center justify-between text-xs font-bold pb-1.5 border-b"
+                      className="flex items-center justify-between text-xs font-semibold pb-2 border-b"
                       style={{ borderColor: pal.rowBorder, color: pal.listText }}
                     >
                       <span>Scanned Items (3)</span>
-                      <span className="font-mono text-[11px]" style={{ color: pal.accentStrong }}>
+                      <span className="font-mono text-[11px] tabular-nums" style={{ color: pal.accentStrong }}>
                         Register #01
                       </span>
                     </div>
-                    <div className="space-y-1.5 text-xs">
+                    <div className="divide-y text-xs" style={{ borderColor: pal.rowBorder }}>
                       {[
                         { name: 'Basmati Rice 5kg', code: '8901234567890 • 1 unit', price: '₹480.00' },
                         { name: 'Organic Turmeric 500g', code: '8904567890123 • 2 units', price: '₹240.00' },
@@ -193,25 +187,22 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                       ].map((row) => (
                         <div
                           key={row.code}
-                          className="p-2 rounded-lg border flex justify-between items-center gap-2"
-                          style={{
-                            backgroundColor: pal.rowBg,
-                            borderColor: pal.rowBorder,
-                          }}
+                          className="py-2 flex justify-between items-center gap-2"
+                          style={{ borderColor: pal.rowBorder }}
                         >
                           <div className="min-w-0">
-                            <div className="font-bold truncate" style={{ color: pal.headingText }}>
+                            <div className="font-semibold truncate" style={{ color: pal.headingText }}>
                               {row.name}
                             </div>
                             <div
-                              className="text-[10px] font-mono truncate"
+                              className="text-[11px] font-mono truncate tabular-nums"
                               style={{ color: pal.mutedText }}
                             >
                               {row.code}
                             </div>
                           </div>
                           <div
-                            className="font-mono font-bold shrink-0"
+                            className="font-mono font-semibold shrink-0 tabular-nums"
                             style={{ color: pal.headingText }}
                           >
                             {row.price}
@@ -222,7 +213,7 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                   </div>
 
                   <div
-                    className="md:col-span-5 p-3 rounded-xl border flex flex-col justify-between space-y-2.5"
+                    className="md:col-span-5 p-3 rounded-xl border flex flex-col justify-between space-y-2.5 tabular-nums"
                     style={{
                       backgroundColor: pal.calloutBg,
                       borderColor: pal.calloutBorder,
@@ -230,7 +221,7 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                   >
                     <div className="space-y-1 text-xs">
                       <div
-                        className="text-[10px] font-bold uppercase tracking-wider"
+                        className="text-xs font-semibold"
                         style={{ color: pal.accentStrong }}
                       >
                         Payment Settlement
@@ -259,11 +250,11 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                     </div>
 
                     <div
-                      className="p-2 rounded-lg border space-y-1 text-[10px]"
-                      style={{ backgroundColor: pal.insetBg, borderColor: pal.insetBorder }}
+                      className="pt-2 border-t space-y-1.5 text-[11px]"
+                      style={{ borderColor: pal.insetBorder }}
                     >
                       <div
-                        className="font-mono uppercase tracking-wider"
+                        className="font-medium"
                         style={{ color: pal.mutedText }}
                       >
                         Supported Checkout Tenders
@@ -273,7 +264,7 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                         style={{ color: pal.listText }}
                       >
                         <span
-                          className="px-1.5 py-0.5 rounded border"
+                          className="px-2 py-0.5 rounded-md border"
                           style={{
                             backgroundColor: pal.rowBg,
                             borderColor: pal.badgeBorder,
@@ -283,13 +274,13 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                           UPI QR
                         </span>
                         <span
-                          className="px-1.5 py-0.5 rounded border"
+                          className="px-2 py-0.5 rounded-md border"
                           style={{ backgroundColor: pal.rowBg, borderColor: pal.rowBorder }}
                         >
                           Cash (F1)
                         </span>
                         <span
-                          className="px-1.5 py-0.5 rounded border"
+                          className="px-2 py-0.5 rounded-md border"
                           style={{ backgroundColor: pal.rowBg, borderColor: pal.rowBorder }}
                         >
                           Khata (F3)
@@ -303,27 +294,27 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
               {/* MODULE 2: INVENTORY SCREEN */}
               {tab.id === 'inventory' && (
                 <div
-                  className="p-3.5 rounded-xl border space-y-2.5"
+                  className="p-3.5 rounded-xl border space-y-2 tabular-nums"
                   style={{ backgroundColor: pal.insetBg, borderColor: pal.insetBorder }}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold" style={{ color: pal.listText }}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pb-2 border-b" style={{ borderColor: pal.rowBorder }}>
+                    <span className="font-semibold" style={{ color: pal.listText }}>
                       Sample Catalog SKUs (Illustrative)
                     </span>
-                    <span className="font-semibold text-[11px]" style={{ color: pal.accentStrong }}>
+                    <span className="font-medium text-[11px]" style={{ color: pal.accentStrong }}>
                       Updates on every POS sale
                     </span>
                   </div>
-                  <div className="space-y-2 text-xs">
+                  <div className="divide-y text-xs" style={{ borderColor: pal.rowBorder }}>
                     <div
-                      className="p-2.5 rounded-lg border flex flex-wrap items-center justify-between gap-2"
-                      style={{ backgroundColor: pal.rowBg, borderColor: pal.rowBorder }}
+                      className="py-2 flex flex-wrap items-center justify-between gap-2"
+                      style={{ borderColor: pal.rowBorder }}
                     >
                       <div>
-                        <div className="font-bold" style={{ color: pal.headingText }}>
+                        <div className="font-semibold" style={{ color: pal.headingText }}>
                           Basmati Rice Superior 5kg
                         </div>
-                        <div className="text-[10px]" style={{ color: pal.mutedText }}>
+                        <div className="text-[11px]" style={{ color: pal.mutedText }}>
                           Batch #BT-902 · Expiry Dec 2027
                         </div>
                       </div>
@@ -332,10 +323,9 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                           41 units
                         </span>
                         <span
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold border"
+                          className="px-2 py-0.5 rounded-md text-[11px] font-semibold"
                           style={{
                             backgroundColor: pal.emeraldBg,
-                            borderColor: pal.emeraldBorder,
                             color: pal.emeraldText,
                           }}
                         >
@@ -344,26 +334,25 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                       </div>
                     </div>
                     <div
-                      className="p-2.5 rounded-lg border flex flex-wrap items-center justify-between gap-2"
-                      style={{ backgroundColor: pal.rowBg, borderColor: pal.rowBorder }}
+                      className="py-2 flex flex-wrap items-center justify-between gap-2"
+                      style={{ borderColor: pal.rowBorder }}
                     >
                       <div>
-                        <div className="font-bold" style={{ color: pal.headingText }}>
+                        <div className="font-semibold" style={{ color: pal.headingText }}>
                           Whole Wheat Atta 10kg
                         </div>
-                        <div className="text-[10px]" style={{ color: pal.mutedText }}>
+                        <div className="text-[11px]" style={{ color: pal.mutedText }}>
                           Batch #BT-881 · Expiry Nov 2026
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold" style={{ color: pal.amberText }}>
+                        <span className="font-mono font-semibold" style={{ color: pal.amberText }}>
                           4 units left
                         </span>
                         <span
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold border"
+                          className="px-2 py-0.5 rounded-md text-[11px] font-semibold"
                           style={{
                             backgroundColor: pal.amberBg,
-                            borderColor: pal.amberBorder,
                             color: pal.amberText,
                           }}
                         >
@@ -378,35 +367,32 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
               {/* MODULE 3: KHATA CRM SCREEN */}
               {tab.id === 'khata' && (
                 <div
-                  className="p-3.5 rounded-xl border space-y-2.5"
+                  className="p-3 sm:p-3.5 rounded-xl border space-y-2 tabular-nums"
                   style={{ backgroundColor: pal.insetBg, borderColor: pal.insetBorder }}
                 >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold" style={{ color: pal.listText }}>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs pb-2 border-b" style={{ borderColor: pal.rowBorder }}>
+                    <span className="font-semibold" style={{ color: pal.listText }}>
                       Customer Credit Book (Khata)
                     </span>
-                    <span className="font-bold text-[11px]" style={{ color: pal.emeraldText }}>
+                    <span className="font-semibold text-[11px]" style={{ color: pal.emeraldText }}>
                       Ledger &amp; Repayments
                     </span>
                   </div>
-                  <div
-                    className="p-3 rounded-lg border flex flex-wrap items-center justify-between gap-3 text-xs"
-                    style={{ backgroundColor: pal.rowBg, borderColor: pal.rowBorder }}
-                  >
+                  <div className="py-1.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
-                      <div className="font-bold" style={{ color: pal.headingText }}>
+                      <div className="font-semibold" style={{ color: pal.headingText }}>
                         Rahul Deshmukh (Sample)
                       </div>
-                      <div className="text-[10px] font-mono" style={{ color: pal.mutedText }}>
+                      <div className="text-[11px] font-mono" style={{ color: pal.mutedText }}>
                         +91 98XXX XXXXX · VIP / Corporate
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5">
-                      <div className="text-right">
-                        <div className="font-bold" style={{ color: pal.roseText }}>
+                      <div className="sm:text-right">
+                        <div className="font-bold font-mono" style={{ color: pal.roseText }}>
                           ₹1,250.00 Due
                         </div>
-                        <div className="text-[10px] font-medium" style={{ color: pal.mutedText }}>
+                        <div className="text-[11px] font-medium" style={{ color: pal.mutedText }}>
                           Track &amp; Clear Credit in CRM
                         </div>
                       </div>
@@ -417,12 +403,12 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
 
               {/* MODULE 4: DASHBOARD SCREEN */}
               {tab.id === 'dashboard' && (
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 sm:gap-2.5 text-xs tabular-nums">
                   {[
                     {
                       label: "Today's Gross Revenue",
                       value: '₹48,920',
-                      note: '+18.4% vs yday',
+                      note: 'Sample daily sales',
                       tone: pal.emeraldText,
                     },
                     {
@@ -434,7 +420,7 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                     {
                       label: 'Gross Profit Margin',
                       value: '25.4%',
-                      note: '₹12,425 profit',
+                      note: '₹12,425 sample gross margin',
                       tone: pal.emeraldText,
                     },
                     {
@@ -446,10 +432,10 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                   ].map((metric) => (
                     <div
                       key={metric.label}
-                      className="p-3 rounded-xl border space-y-1"
+                      className="p-2.5 sm:p-3 rounded-xl border space-y-1"
                       style={{ backgroundColor: pal.insetBg, borderColor: pal.insetBorder }}
                     >
-                      <div className="text-[10px] font-medium" style={{ color: pal.mutedText }}>
+                      <div className="text-[11px] font-medium" style={{ color: pal.mutedText }}>
                         {metric.label}
                       </div>
                       <div
@@ -458,7 +444,7 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                       >
                         {metric.value}
                       </div>
-                      <div className="text-[10px] font-semibold" style={{ color: metric.tone }}>
+                      <div className="text-[11px] font-semibold" style={{ color: metric.tone }}>
                         {metric.note}
                       </div>
                     </div>
@@ -469,10 +455,10 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
               {/* MODULE 5: REPORTS & GST SCREEN */}
               {tab.id === 'reports' && (
                 <div
-                  className="p-3.5 rounded-xl border space-y-2.5 text-xs"
+                  className="p-2.5 sm:p-3.5 rounded-xl border space-y-2.5 text-xs"
                   style={{ backgroundColor: pal.insetBg, borderColor: pal.insetBorder }}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="font-bold" style={{ color: pal.listText }}>
                       GST &amp; Sales Summaries (Sample)
                     </span>
@@ -537,10 +523,10 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                   }}
                 >
                   <div className="min-w-0">
-                    <div className="text-[11px] font-bold" style={{ color: pal.accentText }}>
+                    <div className="text-xs font-semibold" style={{ color: pal.accentText }}>
                       Test With Full Sandbox Controls
                     </div>
-                    <div className="text-[10px] sm:text-[11px] leading-snug" style={{ color: pal.bodyText }}>
+                    <div className="text-[11px] leading-snug" style={{ color: pal.bodyText }}>
                       Preview shows illustrative sample data. Open the live demo to run real billing, stock, and Khata actions.
                     </div>
                   </div>
@@ -549,12 +535,11 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                     type="button"
                     tabIndex={isInteractive ? 0 : -1}
                     onClick={onLaunchDemo}
-                    className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors border whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center justify-center shrink-0 cursor-pointer transition-colors border whitespace-nowrap ${
                       isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
                     }`}
                   >
                     <span>Launch Live Demo</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
@@ -562,7 +547,7 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
 
             {/* Footer Navigation Controls */}
             <div
-              className="px-4 py-2.5 border-t flex items-center justify-between gap-2 text-xs shrink-0"
+              className="px-3 sm:px-4 py-2.5 border-t flex items-center justify-between gap-2 text-xs shrink-0"
               style={{
                 backgroundColor: pal.chromeBg,
                 borderColor: pal.chromeBorder,
@@ -573,7 +558,7 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                 tabIndex={isInteractive ? 0 : -1}
                 disabled={index === 0}
                 onClick={onPrev}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
                   isDark ? 'hover:bg-slate-800/80' : 'hover:bg-slate-100'
                 }`}
                 style={{
@@ -582,11 +567,11 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                   color: pal.secondaryBtnText,
                 }}
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Prev</span>
               </button>
 
-              <div className="text-[11px] font-mono font-medium" style={{ color: pal.mutedText }}>
+              <div className="text-[11px] font-mono font-medium whitespace-nowrap tabular-nums" style={{ color: pal.mutedText }}>
                 {index + 1} / {total}
               </div>
 
@@ -594,12 +579,12 @@ export const ProductPreview: React.FC<ProductPreviewProps> = ({ onLaunchDemo }) 
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 onClick={onNext}
-                className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors border ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors border ${
                   isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
                 }`}
               >
                 <span>{index === total - 1 ? 'Next Section' : 'Next'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </div>

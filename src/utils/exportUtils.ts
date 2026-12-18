@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { POSInvoice, Product, Store } from '../types';
+import { InvoiceTemplate, POSInvoice, Product, Store } from '../types';
 
 // Helper to escape CSV values safely
 function escapeCSV(val: string | number | undefined | null): string {
@@ -830,4 +830,220 @@ export function exportExecutiveAuditPDF(
 
   const filename = `Executive_Audit_${store.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(filename);
+}
+
+/**
+ * Export a Single Customer POS Invoice / Bill of Supply as a clean downloadable PDF
+ */
+export function exportSingleInvoicePDF(
+  invoice: POSInvoice,
+  store?: Store | null,
+  template?: InvoiceTemplate | null
+) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  const resolvedStoreName =
+    invoice.storeName ||
+    store?.name ||
+    template?.branding?.storeDisplayName ||
+    'Retail Store';
+  const resolvedStoreAddress =
+    invoice.storeAddress ||
+    [store?.address, store?.city].filter(Boolean).join(', ') ||
+    '';
+  const resolvedStorePhone = store?.phone || '';
+  const resolvedStoreGSTIN =
+    invoice.storeGSTIN ||
+    store?.gstin ||
+    '';
+  const isGst = invoice.isGSTInvoice !== false;
+  const isVoided = invoice.status === 'voided' || (invoice.paymentStatus as string | undefined) === 'voided';
+  const invNo = invoice.invoiceNumber || invoice.id || 'INV-001';
+  const cashierName = invoice.cashierName || (invoice as any).crewName || invoice.createdBy || 'Store Staff';
+  const paymentMode = (invoice.paymentMethod || 'cash').toUpperCase();
+
+  // Header Banner
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 40, 'F');
+  doc.setFillColor(isVoided ? 225 : 37, isVoided ? 29 : 99, isVoided ? 72 : 235);
+  doc.rect(0, 40, pageWidth, 2, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(17);
+  doc.setTextColor(255, 255, 255);
+  doc.text(resolvedStoreName, 14, 15);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(203, 213, 225);
+  if (resolvedStoreAddress) {
+    doc.text(resolvedStoreAddress, 14, 22);
+  }
+  const metaLine = [
+    resolvedStorePhone ? `Ph: ${resolvedStorePhone}` : '',
+    isGst && resolvedStoreGSTIN ? `GSTIN: ${resolvedStoreGSTIN}` : ''
+  ]
+    .filter(Boolean)
+    .join('  |  ');
+  if (metaLine) {
+    doc.text(metaLine, 14, 28);
+  }
+
+  // Right Document Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(isVoided ? 251 : 96, isVoided ? 113 : 165, isVoided ? 133 : 250);
+  const docTitle = isVoided
+    ? 'VOIDED INVOICE'
+    : isGst
+    ? 'TAX INVOICE'
+    : 'BILL OF SUPPLY';
+  doc.text(docTitle, pageWidth - 14, 15, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(226, 232, 240);
+  doc.text(`Invoice #: ${invNo}`, pageWidth - 14, 22, { align: 'right' });
+  doc.text(`Date: ${formatReadableDateTime(invoice.date || (invoice as any).createdAt)}`, pageWidth - 14, 27, { align: 'right' });
+  doc.text(`Billed By: ${cashierName}`, pageWidth - 14, 32, { align: 'right' });
+
+  // Customer & Payment Strip
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(226, 232, 240);
+  doc.roundedRect(14, 47, pageWidth - 28, 20, 2, 2, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text('BILL TO (CUSTOMER)', 18, 53);
+  doc.text('PAYMENT DETAILS', pageWidth - 18, 53, { align: 'right' });
+
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+  doc.text(invoice.customerName || 'Walk-in Customer', 18, 59);
+  doc.text(`Mode: ${paymentMode}${isVoided ? ' (VOIDED)' : ''}`, pageWidth - 18, 59, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  if (invoice.customerPhone) {
+    doc.text(`Phone: ${invoice.customerPhone}`, 18, 64);
+  }
+  const upiRef = invoice.upiTxnRef || invoice.referenceNumber || (invoice as any).upiTransactionRef;
+  if (upiRef) {
+    doc.text(`Ref: ${upiRef}`, pageWidth - 18, 64, { align: 'right' });
+  }
+
+  // Items Table
+  const tableHead = isGst
+    ? [['#', 'Item Description', 'Qty', 'Rate', 'Disc', 'GST %', 'Tax', 'Amount']]
+    : [['#', 'Item Description', 'Qty', 'Rate', 'Disc', 'Amount']];
+
+  const items = invoice.items || [];
+  const tableRows = items.map((item: any, idx: number) => {
+    const qty = Number(item.quantity ?? 1);
+    const rate = Number(item.unitPrice ?? item.price ?? 0);
+    const disc = Number(item.discount ?? item.discountAmount ?? 0);
+    const taxRate = isGst ? Number(item.taxRate ?? 0) : 0;
+    const taxable = Math.max(0, rate * qty - disc);
+    const taxAmt = isGst
+      ? typeof item.taxAmount === 'number' && Number.isFinite(item.taxAmount)
+        ? Number(item.taxAmount)
+        : Number(((taxable * taxRate) / 100).toFixed(2))
+      : 0;
+    const lineTotal =
+      typeof item.total === 'number' && Number.isFinite(item.total)
+        ? Number(item.total)
+        : Number((taxable + taxAmt).toFixed(2));
+
+    if (isGst) {
+      return [
+        String(idx + 1),
+        item.productName || item.name || 'Item',
+        `${qty} ${item.unit || 'pcs'}`,
+        `Rs. ${rate.toFixed(2)}`,
+        disc > 0 ? `Rs. ${disc.toFixed(2)}` : '-',
+        `${taxRate}%`,
+        `Rs. ${taxAmt.toFixed(2)}`,
+        `Rs. ${lineTotal.toFixed(2)}`
+      ];
+    }
+    return [
+      String(idx + 1),
+      item.productName || item.name || 'Item',
+      `${qty} ${item.unit || 'pcs'}`,
+      `Rs. ${rate.toFixed(2)}`,
+      disc > 0 ? `Rs. ${disc.toFixed(2)}` : '-',
+      `Rs. ${lineTotal.toFixed(2)}`
+    ];
+  });
+
+  autoTable(doc, {
+    startY: 73,
+    head: tableHead,
+    body: tableRows,
+    theme: 'grid',
+    headStyles: { fillColor: [15, 23, 42], textColor: 255, fontSize: 8, fontStyle: 'bold' },
+    bodyStyles: { fontSize: 8, textColor: [30, 41, 59] },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    margin: { left: 14, right: 14 }
+  });
+
+  const finalY = ((doc as any).lastAutoTable?.finalY || 120) + 8;
+
+  // Totals Summary Box on Right
+  const subtotal = Number(invoice.subtotal ?? 0);
+  const discountTotal = Number(invoice.discountTotal ?? 0);
+  const cgst = isGst ? Number(invoice.cgst ?? 0) : 0;
+  const sgst = isGst ? Number(invoice.sgst ?? 0) : 0;
+  const igst = isGst ? Number(invoice.igst ?? 0) : 0;
+  const grandTotal = Number(invoice.grandTotal ?? (invoice as any).total ?? subtotal - discountTotal + cgst + sgst + igst);
+  const isCreditPending = paymentMode === 'CREDIT' || invoice.paymentStatus === 'pending';
+  const receivedAmt = isVoided ? 0 : isCreditPending ? 0 : grandTotal;
+  const balanceDue = isVoided ? 0 : Math.max(0, grandTotal - receivedAmt);
+
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  const summaryBoxHeight = isGst ? 44 : 32;
+  doc.roundedRect(pageWidth - 96, finalY, 82, summaryBoxHeight, 2, 2, 'FD');
+
+  let yCursor = finalY + 6;
+  const drawSummaryRow = (label: string, val: string, bold = false) => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    doc.setFontSize(bold ? 9.5 : 8.5);
+    doc.setTextColor(bold ? 15 : 71, bold ? 23 : 85, bold ? 42 : 105);
+    doc.text(label, pageWidth - 92, yCursor);
+    doc.text(val, pageWidth - 18, yCursor, { align: 'right' });
+    yCursor += 5.5;
+  };
+
+  drawSummaryRow('Subtotal:', `Rs. ${subtotal.toFixed(2)}`);
+  if (discountTotal > 0) {
+    drawSummaryRow('Discount:', `-Rs. ${discountTotal.toFixed(2)}`);
+  }
+  if (isGst) {
+    if (igst > 0) {
+      drawSummaryRow('IGST:', `Rs. ${igst.toFixed(2)}`);
+    } else {
+      drawSummaryRow('CGST + SGST:', `Rs. ${(cgst + sgst).toFixed(2)}`);
+    }
+  }
+  drawSummaryRow('Grand Total:', `Rs. ${grandTotal.toFixed(2)}`, true);
+  drawSummaryRow('Received:', `Rs. ${receivedAmt.toFixed(2)}`);
+  if (balanceDue > 0) {
+    drawSummaryRow('Balance Due:', `Rs. ${balanceDue.toFixed(2)}`, true);
+  }
+
+  // Footer note
+  const footerNote =
+    template?.branding?.footerNote ||
+    `Thank you for shopping at ${resolvedStoreName}!`;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(footerNote, pageWidth / 2, doc.internal.pageSize.getHeight() - 12, { align: 'center' });
+
+  const safeInv = String(invNo).replace(/[^a-zA-Z0-9_-]/g, '_');
+  doc.save(`Invoice_${safeInv}.pdf`);
 }

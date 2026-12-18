@@ -14,7 +14,6 @@ import { FinalCTA } from './FinalCTA';
 import { FAQSection } from './FAQSection';
 import { LandingFooter } from './LandingFooter';
 import { BackToTop } from './BackToTop';
-import { WebsiteCursor } from './WebsiteCursor';
 import type { LegalDocType } from './modals/LegalModal';
 import { CookieConsentBanner } from '../legal/CookieConsentBanner';
 import { AuthLoadingScreen } from '../../context/AuthContext';
@@ -433,18 +432,18 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
           return;
         }
 
-        // Section Heading Block Reveal (24px -> 0, 600ms)
+        // Section Heading Block Reveal (16px -> 0, 500ms)
         const headerBlock = section.querySelector(':scope > div > div:first-child');
         if (headerBlock) {
           gsap.fromTo(
             headerBlock,
-            { y: 24, autoAlpha: 0 },
+            { y: 16, opacity: 0 },
             {
               y: 0,
-              autoAlpha: 1,
-              duration: 0.6,
+              opacity: 1,
+              duration: 0.5,
               ease: 'power3.out',
-              clearProps: 'transform,opacity,visibility',
+              clearProps: 'transform,opacity',
               scrollTrigger: {
                 trigger: section,
                 start: 'top 86%',
@@ -459,11 +458,11 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         if (cards.length > 0) {
           gsap.fromTo(
             cards,
-            { y: 24, opacity: 0 },
+            { y: 16, opacity: 0 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.62,
+              duration: 0.52,
               stagger: 0.08,
               ease: 'power3.out',
               overwrite: 'auto',
@@ -484,13 +483,13 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
           if (contentBlock && contentBlock !== headerBlock) {
             gsap.fromTo(
               contentBlock,
-              { y: 24, autoAlpha: 0 },
+              { y: 16, opacity: 0 },
               {
                 y: 0,
-                autoAlpha: 1,
-                duration: 0.65,
+                opacity: 1,
+                duration: 0.52,
                 ease: 'power3.out',
-                clearProps: 'transform,opacity,visibility',
+                clearProps: 'transform,opacity',
                 scrollTrigger: {
                   trigger: section,
                   start: 'top 84%',
@@ -537,7 +536,6 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
   if (activeLegalPageSlug || activeKnowledgeSlug) {
     return (
       <div className="website-root min-h-screen bg-[#f1f5f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif] selection:bg-blue-500 selection:text-white antialiased overflow-x-clip w-full max-w-full">
-        <WebsiteCursor />
         <Suspense fallback={<AuthLoadingScreen label="Loading page..." />}>
           {activeLegalPageSlug ? (
             <LegalComplianceHub
@@ -624,11 +622,8 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
       <div
         ref={progressBarRef}
         aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-blue-500 via-sky-400 to-sky-200 origin-left scale-x-0 z-[60] pointer-events-none shadow-[0_0_12px_rgba(37, 99, 235,0.65)]"
+        className="fixed top-0 left-0 right-0 h-[2px] bg-blue-600 dark:bg-sky-400 origin-left scale-x-0 z-[60] pointer-events-none"
       />
-
-      {/* Website-Only Smooth Interactive Cursor */}
-      <WebsiteCursor />
 
       {/* 1. Header */}
       <LandingHeader

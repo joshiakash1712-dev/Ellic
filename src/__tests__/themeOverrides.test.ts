@@ -8,7 +8,7 @@ describe('Ellix Connect — Light Theme & Daylight Contrast Rules Verification',
 
   it('contains dedicated html.light / html.theme-light design tokens', () => {
     expect(cssContent).toContain('html.light,');
-    expect(cssContent).toContain('--ellix-bg-level-0: #F8FAFC;');
+    expect(cssContent).toContain('--ellix-bg-level-0: #F1F5F9;');
     expect(cssContent).toContain('--ellix-surface-level-1: #FFFFFF;');
     expect(cssContent).toContain('--ellix-text-primary: #0F172A;');
   });

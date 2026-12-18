@@ -1927,13 +1927,13 @@ export const mockInvoiceTemplates: InvoiceTemplate[] = [
     templateStyle: 'a4_luxury_gold',
     isDefault: true,
     branding: {
-      storeDisplayName: 'SK Trading Company',
-      headerTagline: 'Annapurna Catering & Premium Wholesale',
+      storeDisplayName: 'Retail Store',
+      headerTagline: 'Quality Goods & GST Compliant Counter Billing',
       logoUrl: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&q=80&w=200',
       primaryColor: '#c59b27',
       accentColor: '#92400e',
-      footerNote: 'Thank you for your business! Visit our online store at shreeramart.in',
-      termsAndConditions: '1. Payment is due at the time of purchase; no credit offered.\n2. Goods cannot be returned or exchanged unless defective.\n3. All products are subject to availability, and prices may change without prior notice.\n4. The customer is responsible for checking product quality before purchase.\n5. Taxes applicable as per government regulations will be added to the final bill.'
+      footerNote: 'Thank you for shopping with us! Please retain this invoice for your records.',
+      termsAndConditions: '1. Payment is due at the time of purchase unless billed to Khata.\n2. Goods can be exchanged within 3 days with original invoice and intact packaging.\n3. All products are subject to availability and applicable GST regulations.'
     },
     variableFields: {
       showGSTIN: true,
@@ -1976,9 +1976,9 @@ export const mockInvoiceTemplates: InvoiceTemplate[] = [
       showAmountInWords: true,
       showDecorativeBorder: true,
       documentType: 'TAX INVOICE',
-      dueDate: '2026-03-26',
-      previousBalance: 73978,
-      receivedAmount: 0
+      dueDate: '',
+      previousBalance: 0,
+      receivedAmount: undefined
     },
     createdAt: '2026-08-01'
   },
@@ -2046,13 +2046,13 @@ export const mockInvoiceTemplates: InvoiceTemplate[] = [
     templateStyle: 'a5_compact_box',
     isDefault: false,
     branding: {
-      storeDisplayName: 'Shree Raju Agencies',
-      headerTagline: 'Trusted for quality • Prasad Salai, Block 9, Chennai - 600006',
+      storeDisplayName: 'Wholesale Agencies',
+      headerTagline: 'Trusted Quality & Fast Counter Settlement',
       logoUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=200',
       primaryColor: '#0f172a',
       accentColor: '#dc2626',
       footerNote: 'Thank you for your business!',
-      termsAndConditions: '1. Goods once sold will not be taken back or exchanged.\n2. All disputes are subject to Chennai jurisdiction only.'
+      termsAndConditions: '1. Goods once sold will not be taken back or exchanged unless damaged.\n2. All disputes are subject to local jurisdiction only.'
     },
     variableFields: {
       showGSTIN: false,
@@ -2090,9 +2090,9 @@ export const mockInvoiceTemplates: InvoiceTemplate[] = [
       showDecorativeBorder: false,
       documentType: 'BILL OF SUPPLY',
       recipientType: 'ORIGINAL FOR RECIPIENT',
-      dueDate: '2026-12-07',
-      receivedAmount: 5000,
-      previousBalance: 27797
+      dueDate: '',
+      receivedAmount: undefined,
+      previousBalance: 0
     },
     createdAt: '2026-08-02'
   },
@@ -2104,13 +2104,13 @@ export const mockInvoiceTemplates: InvoiceTemplate[] = [
     templateStyle: 'a5_hardware_transport',
     isDefault: false,
     branding: {
-      storeDisplayName: 'Shree Balaji Hardware Store',
-      headerTagline: 'Most affordable Hardware store in town • Gol Chauraha, Indore',
+      storeDisplayName: 'Hardware & Trade Store',
+      headerTagline: 'Industrial Supplies & Fast Transport Billing',
       logoUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=200',
       primaryColor: '#0284c7',
       accentColor: '#0369a1',
-      footerNote: 'Authorized Industrial & Hardware Distributors.',
-      termsAndConditions: '1. Goods once sold will not be taken back or exchanged.\n2. All disputes are subject to Indore jurisdiction only.'
+      footerNote: 'Authorized Distributors • GST Compliant Invoice.',
+      termsAndConditions: '1. Goods once sold will not be taken back or exchanged.\n2. All disputes are subject to local jurisdiction only.'
     },
     variableFields: {
       showGSTIN: true,

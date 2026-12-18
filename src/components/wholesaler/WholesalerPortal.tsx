@@ -236,13 +236,78 @@ export const WholesalerPortal: React.FC = () => {
           </div>
 
           {/* Active Quotations & Dispatch Tracking Table */}
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Truck className="w-4 h-4 text-emerald-400" />
-              <span>Purchase Orders & Delivery Dispatch Pipeline</span>
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-4 overflow-hidden">
+            <h3 className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
+              <Truck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Purchase Orders &amp; Delivery Dispatch Pipeline</span>
             </h3>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card Layout */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {activeQuotations.map(ro => {
+                const computedAmount = ro.totalQuotedAmount
+                  ? `₹${ro.totalQuotedAmount.toLocaleString()}`
+                  : ro.quotedUnitPrice
+                  ? `₹${((ro.quotedQty || ro.suggestedQty) * ro.quotedUnitPrice).toLocaleString()}`
+                  : '—';
+
+                return (
+                  <div
+                    key={ro.id}
+                    className="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 space-y-2.5 min-w-0 overflow-hidden"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-mono text-[11px] font-bold text-emerald-400 break-all">{ro.id}</div>
+                        <div className="font-bold text-white text-xs mt-0.5 break-words">{ro.productName}</div>
+                        <div className="text-[11px] text-slate-400 break-words">{ro.retailerName}</div>
+                      </div>
+                      <div className="text-right shrink-0 max-w-full tabular-nums">
+                        <div className="font-black text-white text-sm">{computedAmount}</div>
+                        <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border ${
+                          ro.status === 'delivered'
+                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                            : ro.status === 'dispatched'
+                            ? 'bg-blue-500/20 text-blue-300 border-blue-500/30'
+                            : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                        }`}>
+                          {ro.status.replace('_', ' ')}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px] tabular-nums">
+                      <span className="text-slate-400">
+                        {ro.quotedQty || ro.suggestedQty} Units{' '}
+                        {ro.quotedUnitPrice ? `@ ₹${ro.quotedUnitPrice}/unit` : '· Awaiting Quote'}
+                      </span>
+                      {ro.status === 'po_created' || ro.status === 'quotation_sent' ? (
+                        <button
+                          onClick={() => handleMarkDispatched(ro.id)}
+                          className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-md transition-colors shrink-0"
+                        >
+                          Mark Dispatched
+                        </button>
+                      ) : ro.status === 'dispatched' ? (
+                        <button
+                          onClick={() => handleMarkDelivered(ro.id)}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-md transition-colors shrink-0"
+                        >
+                          Mark Delivered
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-emerald-400 font-bold flex items-center gap-1 shrink-0">
+                          <CheckCircle className="w-3.5 h-3.5" />
+                          Completed
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-300">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
@@ -319,8 +384,8 @@ export const WholesalerPortal: React.FC = () => {
       {/* Tab 2: Bulk Product Catalog */}
       {activeTab === 'products' && (
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-4">
-          <h3 className="text-sm font-bold text-white flex items-center justify-between">
-            <span>Wholesale Bulk Product Catalog & Tier Prices</span>
+          <h3 className="text-sm font-bold text-white flex flex-wrap items-center justify-between gap-2">
+            <span>Wholesale Bulk Product Catalog &amp; Tier Prices</span>
             <span className="text-xs text-slate-400">{wholesalerProducts.length} Items</span>
           </h3>
 
@@ -328,7 +393,7 @@ export const WholesalerPortal: React.FC = () => {
             {wholesalerProducts.map(item => (
               <div
                 key={item.id}
-                className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3"
+                className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3 min-w-0 overflow-hidden"
               >
                 <div className="h-28 w-full rounded-xl overflow-hidden bg-slate-900">
                   <img
@@ -343,25 +408,25 @@ export const WholesalerPortal: React.FC = () => {
                   />
                 </div>
 
-                <div>
-                  <h4 className="text-xs font-extrabold text-white">{item.name}</h4>
-                  <div className="text-[10px] text-slate-400">{item.brand} • MOQ: {item.moq} {item.unit}</div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-extrabold text-white break-words">{item.name}</h4>
+                  <div className="text-[10px] text-slate-400 break-words">{item.brand} • MOQ: {item.moq} {item.unit}</div>
                 </div>
 
-                <div className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-xs flex justify-between items-center">
-                  <div>
+                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs flex flex-wrap justify-between items-center gap-2 min-w-0 tabular-nums">
+                  <div className="min-w-0">
                     <span className="text-[10px] text-slate-400 block">Wholesale Rate</span>
-                    <span className="font-extrabold text-emerald-400">₹{item.wholesalePrice} / {item.unit}</span>
+                    <span className="font-extrabold text-emerald-400 break-words">₹{item.wholesalePrice} / {item.unit}</span>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right min-w-0 ml-auto">
                     <span className="text-[10px] text-slate-400 block">Stock Available</span>
-                    <span className="font-bold text-white tabular-nums">{item.stockAvailable} {item.unit}</span>
+                    <span className="font-bold text-white tabular-nums break-words">{item.stockAvailable} {item.unit}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-[10px] text-slate-400 font-semibold">Adjust Bulk Stock</span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => updateWholesalerProductStock(item.id, Math.max(0, item.stockAvailable - 10))}
@@ -464,11 +529,11 @@ export const WholesalerPortal: React.FC = () => {
                 {sharedRetailerProducts.map(prod => (
                   <div
                     key={prod.id}
-                    className="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2.5 min-w-0 overflow-hidden"
                   >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-white truncate">{prod.name}</div>
-                      <div className="text-[10px] text-slate-400 truncate">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-white break-words line-clamp-2 sm:truncate">{prod.name}</div>
+                      <div className="text-[10px] text-slate-400 break-words">
                         {prod.brand} · Min Threshold: {prod.minThreshold} {prod.unit}
                       </div>
                     </div>

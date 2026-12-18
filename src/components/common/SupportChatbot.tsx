@@ -51,7 +51,7 @@ export const SupportChatbot: React.FC = () => {
 
   const initialWelcomeText = `Hello${
     currentUser?.displayName ? ` ${currentUser.displayName}` : ''
-  }! I am **Ellic Assistant**, your 24/7 retail specialist.
+  }! I am **Ellic Assistant**, your retail & POS specialist.
 
 How can I help you today? You can ask me about:
 - **POS & Billing:** Barcode scanning, receipt printing (58mm/80mm), split payments.
@@ -160,8 +160,8 @@ How can I help you today? You can ask me about:
       const fallbackMsg: ChatMessage = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        text: `### Reach Our 24/7 Support Team
-I am momentarily experiencing a connection glitch, but our dedicated team is here to help!
+        text: `### Reach Our Support Team
+I am momentarily experiencing a connection glitch, but our team is here to help!
 
 - **WhatsApp Helpline:** [+91 98765 43210](https://wa.me/919876543210) *(Fastest response)*
 - **Toll-Free Phone:** +91 98765 43210
@@ -198,7 +198,7 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
       // Header check ###
       if (line.startsWith('### ')) {
         return (
-          <h4 key={idx} className="font-bold text-slate-100 text-sm mt-2 mb-1">
+          <h4 key={idx} className="font-bold text-slate-900 dark:text-slate-100 text-sm mt-2 mb-1">
             {line.replace('### ', '')}
           </h4>
         );
@@ -208,7 +208,7 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
         const bulletText = line.substring(2);
         return (
           <div key={idx} className="flex items-start gap-1.5 ml-1 my-0.5 text-xs">
-            <span className="text-sky-400 font-bold">•</span>
+            <span className="text-blue-600 dark:text-sky-400 font-bold">•</span>
             <span dangerouslySetInnerHTML={{ __html: renderInlineTokens(bulletText) }} />
           </div>
         );
@@ -233,11 +233,11 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
   // Basic inline bold and link token parser
   const renderInlineTokens = (raw: string): string => {
     return raw
-      .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
-      .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[11px]">$1</code>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-950 dark:text-white font-semibold">$1</strong>')
+      .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-blue-700 dark:text-sky-300 font-mono text-[11px]">$1</code>')
       .replace(
         /\[(.*?)\]\((.*?)\)/g,
-        '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline font-semibold hover:text-sky-300">$1</a>'
+        '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-sky-400 underline font-semibold hover:text-blue-700 dark:hover:text-sky-300">$1</a>'
       );
   };
 
@@ -259,29 +259,29 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
             }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`w-[calc(100vw-1.75rem)] sm:w-[400px] max-w-md bg-slate-950/98 backdrop-blur-xl border border-slate-800/90 rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden pointer-events-auto transition-all ${
+            className={`w-[calc(100vw-1.75rem)] sm:w-[400px] max-w-md bg-white/98 dark:bg-slate-950/98 backdrop-blur-xl border border-slate-200 dark:border-slate-800/90 rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden pointer-events-auto transition-all ${
               isMinimized
                 ? 'h-auto'
                 : 'h-[calc(100dvh-5.5rem)] max-h-[520px] sm:h-[540px] sm:max-h-[calc(100dvh-6.5rem)]'
             }`}
           >
             {/* Header */}
-            <div className="p-3.5 sm:p-4 bg-slate-900/90 border-b border-slate-800/80 flex items-center justify-between shrink-0">
+            <div className="p-3.5 sm:p-4 bg-slate-50/95 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <div className="w-9 h-9 rounded-2xl bg-slate-900 border border-sky-500/40 flex items-center justify-center p-1 shadow-md shadow-blue-500/20">
+                  <div className="w-9 h-9 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-blue-500/30 dark:border-sky-500/40 flex items-center justify-center p-1 shadow-xs">
                     <EllixConnectLogo variant="symbol" size={26} alt="Ellic" />
                   </div>
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-sky-400 border-2 border-slate-900" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-sky-400 border-2 border-white dark:border-slate-900" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-white text-sm">Ellic Support</h3>
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/20 text-sky-400 border border-sky-500/30">
-                      24/7 AI
+                    <h3 className="font-bold text-slate-950 dark:text-white text-sm">Ellic Support</h3>
+                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 dark:bg-sky-500/20 text-blue-700 dark:text-sky-400 border border-blue-200 dark:border-sky-500/30">
+                      Help Assistant
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400">Retail & POS Technical Assistant</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Retail &amp; POS Technical Assistant</p>
                 </div>
               </div>
 
@@ -289,25 +289,31 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
               <div className="flex items-center gap-1">
                 <button
                   id="btn-chat-reset"
+                  type="button"
                   onClick={handleResetChat}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+                  className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title="Clear conversation"
+                  aria-label="Clear conversation"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>
                 <button
                   id="btn-chat-minimize"
+                  type="button"
                   onClick={() => setIsMinimized(!isMinimized)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+                  className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title={isMinimized ? 'Expand' : 'Minimize'}
+                  aria-label={isMinimized ? 'Expand chat' : 'Minimize chat'}
                 >
                   {isMinimized ? <ChevronDown className="w-4 h-4 rotate-180" /> : <Minimize2 className="w-4 h-4" />}
                 </button>
                 <button
                   id="btn-chat-close"
+                  type="button"
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title="Close support chat"
+                  aria-label="Close support chat"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -318,9 +324,9 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
             {!isMinimized && (
               <>
                 {/* Direct Human Hotline Strip */}
-                <div className="px-3.5 py-2 bg-blue-950/40 border-b border-sky-500/20 flex items-center justify-between text-[11px] text-sky-300">
+                <div className="px-3.5 py-2 bg-blue-50/80 dark:bg-blue-950/40 border-b border-blue-200/70 dark:border-sky-500/20 flex items-center justify-between text-[11px] text-blue-800 dark:text-sky-300">
                   <div className="flex items-center gap-1.5">
-                    <LifeBuoy className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <LifeBuoy className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
                     <span>Hardware Helpline:</span>
                   </div>
                   <div className="flex items-center gap-2 font-semibold">
@@ -328,15 +334,15 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                       href="https://wa.me/919876543210"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:underline flex items-center gap-0.5 text-sky-300 hover:text-sky-200"
+                      className="hover:underline flex items-center gap-0.5 text-blue-700 dark:text-sky-300 hover:text-blue-900 dark:hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
                     >
                       <MessageCircle className="w-3 h-3" />
                       <span>WhatsApp</span>
                     </a>
-                    <span>•</span>
+                    <span aria-hidden="true">·</span>
                     <a
                       href="tel:+919876543210"
-                      className="hover:underline flex items-center gap-0.5 text-sky-300 hover:text-sky-200"
+                      className="hover:underline flex items-center gap-0.5 text-blue-700 dark:text-sky-300 hover:text-blue-900 dark:hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
                     >
                       <Phone className="w-3 h-3" />
                       <span>Call</span>
@@ -345,7 +351,7 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                 </div>
 
                 {/* Messages Scroll Area */}
-                <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
+                <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs bg-white dark:bg-transparent scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-800 scrollbar-track-transparent">
                   {messages.map(msg => (
                     <div
                       key={msg.id}
@@ -353,7 +359,7 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                     >
                       <div className="flex items-start gap-2 max-w-[90%]">
                         {msg.role === 'assistant' && (
-                          <div className="w-6 h-6 rounded-lg bg-slate-800/90 border border-sky-500/40 flex items-center justify-center shrink-0 mt-0.5 p-0.5 shadow-sm">
+                          <div className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800/90 border border-blue-500/30 dark:border-sky-500/40 flex items-center justify-center shrink-0 mt-0.5 p-0.5 shadow-xs">
                             <EllixConnectLogo variant="symbol" size={18} alt="Ellic Assistant" />
                           </div>
                         )}
@@ -361,8 +367,8 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                         <div
                           className={`p-3 rounded-2xl relative group ${
                             msg.role === 'user'
-                              ? 'bg-blue-600 text-white rounded-tr-xs shadow-md shadow-blue-600/20'
-                              : 'bg-slate-900 border border-slate-800/90 text-slate-300 rounded-tl-xs shadow-md'
+                              ? 'bg-blue-600 text-white rounded-tr-xs shadow-sm shadow-blue-600/20'
+                              : 'bg-slate-100/90 dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 text-slate-700 dark:text-slate-300 rounded-tl-xs shadow-xs'
                           }`}
                         >
                           {msg.role === 'assistant' ? (
@@ -372,18 +378,25 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                           )}
 
                           {/* Message Footer / Copy */}
-                          <div className="flex items-center justify-between gap-3 mt-1.5 pt-1 border-t border-white/10 text-[10px] text-slate-400">
-                            <span>{msg.timestamp}</span>
+                          <div
+                            className={`flex items-center justify-between gap-3 mt-1.5 pt-1 border-t text-[10px] ${
+                              msg.role === 'user'
+                                ? 'border-white/20 text-blue-100'
+                                : 'border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            <span className="tabular-nums">{msg.timestamp}</span>
                             {msg.role === 'assistant' && (
                               <button
+                                type="button"
                                 onClick={() => handleCopyText(msg.text, msg.id)}
-                                className="opacity-70 hover:opacity-100 flex items-center gap-1 transition-opacity text-slate-400 hover:text-slate-200"
+                                className="opacity-80 hover:opacity-100 flex items-center gap-1 transition-opacity text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-slate-200 cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                 title="Copy answer"
                               >
                                 {copiedMessageId === msg.id ? (
                                   <>
-                                    <Check className="w-3 h-3 text-sky-400" />
-                                    <span className="text-sky-400">Copied</span>
+                                    <Check className="w-3 h-3 text-blue-600 dark:text-sky-400" />
+                                    <span className="text-blue-600 dark:text-sky-400">Copied</span>
                                   </>
                                 ) : (
                                   <>
@@ -402,11 +415,11 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                   {/* Loading Typing Indicator */}
                   {isLoading && (
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-lg bg-slate-800/90 border border-sky-500/40 flex items-center justify-center shrink-0 p-0.5 shadow-sm">
+                      <div className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800/90 border border-blue-500/30 dark:border-sky-500/40 flex items-center justify-center shrink-0 p-0.5 shadow-xs">
                         <EllixConnectLogo variant="symbol" size={18} alt="Thinking" />
                       </div>
-                      <div className="p-3 rounded-2xl rounded-tl-xs bg-slate-900 border border-slate-800 text-slate-400 flex items-center gap-2">
-                        <Loader2 className="w-3.5 h-3.5 text-sky-400 animate-spin shrink-0" />
+                      <div className="p-3 rounded-2xl rounded-tl-xs bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                        <Loader2 className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 animate-spin shrink-0" />
                         <span className="text-[11px]">Consulting knowledge base...</span>
                       </div>
                     </div>
@@ -416,13 +429,14 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                 </div>
 
                 {/* Quick Topic Suggestion Chips */}
-                <div className="p-2.5 bg-slate-900/40 border-t border-slate-800/60 overflow-x-auto scrollbar-none flex items-center gap-1.5 shrink-0">
+                <div className="p-2.5 bg-slate-50/90 dark:bg-slate-900/40 border-t border-slate-200 dark:border-slate-800/60 overflow-x-auto scrollbar-none flex items-center gap-1.5 shrink-0">
                   {STARTER_QUESTIONS.map((q, idx) => (
                     <button
                       key={idx}
+                      type="button"
                       onClick={() => handleSendMessage(q)}
                       disabled={isLoading}
-                      className="px-2.5 py-1 rounded-xl bg-slate-800/80 hover:bg-blue-600/30 text-slate-300 hover:text-sky-300 border border-slate-700/60 text-[11px] font-medium whitespace-nowrap transition-all active:scale-95 disabled:opacity-50"
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-600/30 text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-sky-300 border border-slate-200 dark:border-slate-700/60 text-[11px] font-medium whitespace-nowrap transition-all active:scale-95 disabled:opacity-50 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     >
                       {q}
                     </button>
@@ -435,8 +449,11 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                     e.preventDefault();
                     handleSendMessage();
                   }}
-                  className="p-3 bg-slate-900/90 border-t border-slate-800/80 flex items-center gap-2 shrink-0"
+                  className="p-3 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800/80 flex items-center gap-2 shrink-0"
                 >
+                  <label htmlFor="support-chat-input" className="sr-only">
+                    Ask a support question
+                  </label>
                   <input
                     ref={inputRef}
                     id="support-chat-input"
@@ -445,14 +462,15 @@ I am momentarily experiencing a connection glitch, but our dedicated team is her
                     onChange={e => setInputMessage(e.target.value)}
                     placeholder="Ask about POS, billing, thermal printer, GST..."
                     disabled={isLoading}
-                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-sky-500 transition-colors disabled:opacity-50"
+                    className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-950 dark:text-white text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500 dark:focus:border-sky-500 focus:ring-2 focus:ring-blue-500/20 transition-colors disabled:opacity-50"
                   />
                   <button
                     id="btn-send-support-message"
                     type="submit"
                     disabled={!inputMessage.trim() || isLoading}
-                    className="p-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-40 disabled:hover:bg-blue-600 transition-all active:scale-95 flex items-center justify-center shrink-0 shadow-md shadow-blue-600/20"
+                    className="min-w-[42px] min-h-[42px] p-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-40 disabled:hover:bg-blue-600 transition-all active:scale-95 flex items-center justify-center shrink-0 shadow-sm cursor-pointer disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     title="Send message"
+                    aria-label="Send message"
                   >
                     <Send className="w-4 h-4" />
                   </button>

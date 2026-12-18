@@ -118,6 +118,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
 
   return (
     <div
+      id="keyboard-shortcuts-modal-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="keyboard-shortcuts-title"

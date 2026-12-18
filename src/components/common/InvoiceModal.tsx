@@ -5,7 +5,6 @@ import { InvoiceRenderer } from '../retailer/InvoiceRenderer';
 import {
   Printer,
   Download,
-  Share2,
   Send,
   X,
   FileText,
@@ -13,7 +12,8 @@ import {
   MessageSquare,
   Copy,
   Globe,
-  Check
+  Check,
+  Ban
 } from 'lucide-react';
 import {
   SUPPORTED_CURRENCIES,
@@ -35,7 +35,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   isOpen,
   onClose
 }) => {
-  const { invoiceTemplates } = useStore();
+  const { invoiceTemplates, activeStore } = useStore();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [shareNotice, setShareNotice] = useState('');
   
@@ -96,7 +96,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
     invoiceTemplates[0];
 
   const intlSettings: InternationalTradeSettings | undefined = matchedTemplate?.internationalSettings;
-  const storeDisplayName = matchedTemplate?.branding?.storeDisplayName || invoice.storeName || 'Ellic Store';
+  const storeDisplayName = invoice.storeName || activeStore?.name || matchedTemplate?.branding?.storeDisplayName || 'Retail Store';
+  const isVoided = invoice.status === 'voided' || invoice.paymentStatus === 'voided';
 
   // Convert amounts from base INR to displayCurrency
   const rateToDisplay = getExchangeRate('INR', displayCurrency, ratesState.rates, 0);
@@ -119,16 +120,27 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
     window.print();
   };
 
+  const handleDownloadPDF = async () => {
+    try {
+      const { exportSingleInvoicePDF } = await import('../../utils/exportUtils');
+      exportSingleInvoicePDF(invoice, activeStore, matchedTemplate);
+      setShareNotice(`Downloaded PDF for Invoice #${invoice.invoiceNumber || invoice.id}.`);
+      setTimeout(() => setShareNotice(''), 3000);
+    } catch (err) {
+      console.warn('PDF export fallback to print:', err);
+      window.print();
+    }
+  };
+
   const invoiceNumber = invoice.invoiceNumber || invoice.id;
-  const currentPhone = mobileNumber || invoice.customerPhone || '+91 99999 00000';
+  const currentPhone = mobileNumber || invoice.customerPhone || '';
   const cleanDigits = currentPhone.replace(/[^0-9]/g, '');
   const formattedPhone = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
-  const pdfInvoiceUrl = `https://ellic.com/invoices/pdf/${invoiceNumber}.pdf`;
 
   const cashierName = invoice.cashierName || (invoice as any).crewName || invoice.createdBy || 'Staff Cashier';
-  const whatsappMessageText = `*OFFICIAL TAX & COMMERCIAL INVOICE*
+  const whatsappMessageText = `*${invoice.isGSTInvoice === false ? 'BILL OF SUPPLY' : 'TAX INVOICE'}*${isVoided ? ' (VOIDED)' : ''}
 *Store:* ${storeDisplayName}
-*Cashier / Billed by:* ${cashierName}
+*Billed by:* ${cashierName}
 --------------------------------
 *Invoice No:* #${invoiceNumber}
 *Date & Time:* ${invoice.date}
@@ -136,43 +148,35 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 *Currency:* ${displayCurrency} (${SUPPORTED_CURRENCIES[displayCurrency]?.symbol || ''})
 
 *Itemized Summary:*
-${(invoice.items || []).map(it => `• ${it.productName || it.name} (${it.quantity}x @ ${formatCurrency((it.unitPrice || it.price || 0) * rateToDisplay, displayCurrency, true)}) = ${formatCurrency(((it.unitPrice || it.price || 0) * it.quantity) * rateToDisplay, displayCurrency, true)}`).join('\n')}
+${(invoice.items || []).map(it => `• ${it.productName || it.name} (${it.quantity}x @ ${formatCurrency((it.unitPrice || it.price || 0) * rateToDisplay, displayCurrency, true)}) = ${formatCurrency((typeof it.total === 'number' ? it.total : ((it.unitPrice || it.price || 0) * it.quantity - (it.discount || 0))) * rateToDisplay, displayCurrency, true)}`).join('\n')}
 
 --------------------------------
 *Subtotal:* ${formatCurrency(convertedSubtotal, displayCurrency, true)}
 ${(convertedCGST + convertedSGST) > 0 ? `*Tax / GST:* ${formatCurrency((convertedCGST + convertedSGST), displayCurrency, true)}\n` : ''}*Grand Total:* ${formatCurrency(convertedGrandTotal, displayCurrency, true)} (${(invoice.paymentMethod || 'CASH').toUpperCase()})
-${dualCurrencyText ? `*Dual-FX Equiv:* ${dualCurrencyText}\n` : ''}
-*Download Official PDF Document:*
-${pdfInvoiceUrl}
+${dualCurrencyText ? `*Dual-FX Equiv:* ${dualCurrencyText}\n` : ''}Thank you for shopping with ${storeDisplayName}!`;
 
-Thank you for trading with ${storeDisplayName}!`;
-
-  const whatsappApiUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(whatsappMessageText)}`;
+  const whatsappApiUrl = formattedPhone
+    ? `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(whatsappMessageText)}`
+    : `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappMessageText)}`;
 
   const handleOpenWhatsAppModal = () => {
     setMobileNumber(invoice.customerPhone || '');
     setShowWhatsAppModal(true);
   };
 
-  const handleLaunchWhatsAppAPI = () => {
-    try {
-      window.open(whatsappApiUrl, '_blank');
-    } catch (err) {
-      console.warn('Unable to launch WhatsApp window in sandbox:', err);
+  const handleCopyWhatsAppText = () => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(whatsappMessageText).catch(() => {});
     }
-    setShareNotice(`Dispatched PDF invoice link to WhatsApp (${formattedPhone})!`);
-    setShowWhatsAppModal(false);
-    setTimeout(() => setShareNotice(''), 4000);
-  };
-
-  const handleCopyWhatsAppLink = () => {
-    navigator.clipboard.writeText(whatsappApiUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
-  const handleEmailShare = () => {
-    setShareNotice(`Invoice ${invoiceNumber} dispatched to customer email in ${displayCurrency}.`);
+  const handleCopyInvoiceText = () => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(whatsappMessageText).catch(() => {});
+    }
+    setShareNotice(`Copied bill summary #${invoiceNumber} to clipboard.`);
     setTimeout(() => setShareNotice(''), 3000);
   };
 
@@ -184,12 +188,17 @@ Thank you for trading with ${storeDisplayName}!`;
         
         {/* Top Control Bar with Template & Currency Switchers */}
         <div className="p-3 sm:p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/95 shrink-0 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <FileText className="w-5 h-5 text-sky-400" />
             <h3 className="text-base font-bold text-white">Invoice Document</h3>
             <span className="text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono font-semibold border border-sky-500/30">
               #{invoiceNumber}
             </span>
+            {isVoided && (
+              <span className="text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold border border-rose-500/40 inline-flex items-center gap-1">
+                <Ban className="w-3 h-3" /> VOIDED
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -242,48 +251,49 @@ Thank you for trading with ${storeDisplayName}!`;
           <div className="w-full flex justify-center">
             <InvoiceRenderer 
               invoice={invoice} 
-              template={matchedTemplate} 
+              template={matchedTemplate}
+              store={activeStore}
             />
           </div>
         </div>
 
         {/* Action Controls & Dispatch Bar */}
         <div className="p-3 sm:p-4 border-t border-slate-800 bg-slate-900 flex items-center justify-between gap-3 shrink-0 flex-wrap">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {/* WhatsApp Dispatch */}
             <button
               onClick={handleOpenWhatsAppModal}
-              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-blue-600/20 transition-all hover:scale-105"
+              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-blue-600/20 transition-all hover:scale-105 cursor-pointer"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               <span>Share via WhatsApp</span>
             </button>
 
-            {/* Email Dispatch */}
+            {/* Copy Bill Text */}
             <button
-              onClick={handleEmailShare}
-              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors"
+              onClick={handleCopyInvoiceText}
+              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5 text-blue-400" />
-              <span>Email</span>
+              <Copy className="w-3.5 h-3.5 text-blue-400" />
+              <span>Copy Bill Text</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={handlePrint}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-colors"
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print Bill</span>
             </button>
 
             <button
-              onClick={handlePrint}
-              className="px-4 py-2 bg-sky-500 hover:bg-blue-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 shadow-lg shadow-blue-500/20 transition-all"
+              onClick={handleDownloadPDF}
+              className="px-4 py-2 bg-sky-500 hover:bg-blue-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 shadow-lg shadow-blue-500/20 transition-all cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export PDF</span>
+              <span>Download PDF</span>
             </button>
           </div>
         </div>
@@ -311,7 +321,7 @@ Thank you for trading with ${storeDisplayName}!`;
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-white">Send Invoice via WhatsApp</h4>
-                  <p className="text-[11px] text-slate-400">Dispatch digital bill with instant PDF download link</p>
+                  <p className="text-[11px] text-slate-400">Share customer-ready bill summary directly in WhatsApp</p>
                 </div>
               </div>
               <button
@@ -332,7 +342,7 @@ Thank you for trading with ${storeDisplayName}!`;
                     type="text"
                     value={mobileNumber}
                     onChange={e => setMobileNumber(e.target.value)}
-                    placeholder="+1 555 382 9910 or +91 98765 43210"
+                    placeholder="+91 98765 43210"
                     className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -345,32 +355,38 @@ Thank you for trading with ${storeDisplayName}!`;
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800 flex-wrap">
               <button
                 type="button"
-                onClick={handleCopyWhatsAppLink}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors"
+                onClick={handleCopyWhatsAppText}
+                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors cursor-pointer"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5 text-sky-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedLink ? 'Link Copied!' : 'Copy Direct Link'}</span>
+                <span>{copiedLink ? 'Text Copied!' : 'Copy Bill Text'}</span>
               </button>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowWhatsAppModal(false)}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs"
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
-                <button
-                  type="button"
-                  onClick={handleLaunchWhatsAppAPI}
+                <a
+                  href={whatsappApiUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    setShareNotice(`Opened WhatsApp bill share${formattedPhone ? ` for ${formattedPhone}` : ''}.`);
+                    setShowWhatsAppModal(false);
+                    setTimeout(() => setShareNotice(''), 4000);
+                  }}
                   className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-blue-600/20"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send WhatsApp</span>
-                </button>
+                  <span>Open WhatsApp</span>
+                </a>
               </div>
             </div>
           </div>

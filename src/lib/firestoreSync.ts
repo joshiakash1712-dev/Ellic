@@ -562,17 +562,28 @@ export function queueOfflineAction(item: Omit<OfflineSyncItem, 'id' | 'timestamp
 }
 
 // Data Sanitization helpers to prevent undefined fields in Firestore
+function sanitizeValue(value: any): any {
+  if (value === undefined) return undefined;
+  if (typeof value === 'number') {
+    return isNaN(value) ? 0 : value;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map(item => sanitizeValue(item))
+      .filter(item => item !== undefined);
+  }
+  if (value && typeof value === 'object') {
+    return sanitizeData(value);
+  }
+  return value;
+}
+
 function sanitizeData<T extends Record<string, any>>(data: T): Record<string, any> {
   const sanitized: Record<string, any> = {};
   for (const [key, value] of Object.entries(data)) {
-    if (value !== undefined) {
-      if (typeof value === 'number') {
-        sanitized[key] = isNaN(value) ? 0 : value;
-      } else if (value && typeof value === 'object' && !Array.isArray(value)) {
-        sanitized[key] = sanitizeData(value);
-      } else {
-        sanitized[key] = value;
-      }
+    const clean = sanitizeValue(value);
+    if (clean !== undefined) {
+      sanitized[key] = clean;
     }
   }
   return sanitized;
@@ -1513,6 +1524,30 @@ export class FirestoreSyncManager {
         invoice.invoiceNumber = sanitized.invoiceNumber;
       }
       this.notifyFeedback('error', 'Saved offline. Will sync when connected.');
+    }
+  }
+
+  public async updateInvoice(storeId: string, invoice: POSInvoice): Promise<void> {
+    this.notifyFeedback('saving', 'Updating invoice...');
+    const cleanStoreId = storeId || invoice.storeId || 'store-1';
+    const sanitized = sanitizeData({
+      ...invoice,
+      totalAmount: invoice.grandTotal,
+      storeId: cleanStoreId,
+      updatedAt: new Date().toISOString()
+    });
+    try {
+      const docRef = doc(db, 'stores', cleanStoreId, 'invoices', invoice.id);
+      await setDoc(docRef, sanitized, { merge: true });
+      this.notifyFeedback('saved', 'Invoice updated');
+    } catch (err) {
+      queueOfflineAction({
+        collection: 'invoices',
+        action: 'update',
+        docId: invoice.id,
+        data: sanitized
+      });
+      this.notifyFeedback('error', 'Updated locally. Will sync when connected.');
     }
   }
 

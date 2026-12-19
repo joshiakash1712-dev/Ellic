@@ -449,6 +449,58 @@ describe('Real-Time WebSocket Inventory Synchronization', () => {
     expect(wsManager.rooms.get('demo:store-1')?.products.get('prod-1')?.stock).toBe(10);
   });
 
+  it('does not let a customer cancel a completed order or restore stock', async () => {
+    const { client: retailer } = await joinParty('retailer', [makeProduct({ id: 'prod-done', stock: 10 })]);
+    const { client: customer } = await joinParty('customer');
+
+    const custOrder: CustomerOrder = {
+      id: 'co-done-1',
+      orderNumber: 'ORD-DONE-1',
+      customerId: 'cust-1',
+      customerName: 'Rahul',
+      customerPhone: '+91 98211 22334',
+      storeId: 'store-1',
+      storeName: 'Ellic Mart',
+      orderType: 'pickup',
+      items: [{ productId: 'prod-done', productName: 'India Gate Basmati Rice 5kg', quantity: 2, unitPrice: 540 }],
+      totalAmount: 1080,
+      paymentStatus: 'paid_online',
+      paymentMethod: 'UPI',
+      orderStatus: 'placed',
+      createdAt: '2026-11-13 10:20',
+      pickupQrCode: 'QR-DONE-1',
+      stockReserved: true
+    };
+
+    customer.send({ type: 'customer:order_create', requestId: 'req-done-create', order: custOrder });
+    await retailer.waitFor(m => m.type === 'inventory:delta' && m.source === 'customer:order_create');
+    expect(wsManager.rooms.get('demo:store-1')?.products.get('prod-done')?.stock).toBe(8);
+
+    retailer.send({
+      type: 'customer:order_status',
+      requestId: 'req-done-complete',
+      orderId: 'co-done-1',
+      status: 'completed'
+    });
+    const completeAck = await retailer.waitFor(
+      m => m.type === 'mutation:ack' && m.requestId === 'req-done-complete'
+    );
+    expect(completeAck.ok).toBe(true);
+    expect(wsManager.rooms.get('demo:store-1')?.products.get('prod-done')?.stock).toBe(8);
+
+    customer.send({
+      type: 'customer:order_status',
+      requestId: 'req-done-cancel',
+      orderId: 'co-done-1',
+      status: 'cancelled'
+    });
+    const cancelErr = await customer.waitFor(
+      m => m.type === 'mutation:error' && m.requestId === 'req-done-cancel'
+    );
+    expect(cancelErr.code).toBe('FORBIDDEN');
+    expect(wsManager.rooms.get('demo:store-1')?.products.get('prod-done')?.stock).toBe(8);
+  });
+
   it('replays idempotent requestId acknowledgements cleanly and syncs state on client reconnect', async () => {
     const { client: retailer } = await joinParty('retailer', [makeProduct({ id: 'prod-1', stock: 12 })]);
 
@@ -673,20 +725,467 @@ describe('Real-Time WebSocket Inventory Synchronization', () => {
         await wsOwnerOk.close();
 
         // 8. Allow assigned crew to join their assigned store-A
-        const crewOk = await tenantWs.verifyLiveJoinCaller({
-          idToken: CREW_ASSIGNED_TOKEN,
-          requestedParty: 'retailer',
-          storeId: 'store-A'
-        });
-        expect(crewOk.ok).toBe(true);
-        if (crewOk.ok && 'role' in crewOk) {
-          expect(crewOk.role).toBe('crew');
-          expect(crewOk.party).toBe('retailer');
-        }
-      } finally {
-        await tenantWs.close();
-        await new Promise<void>(resolve => tenantServer.close(() => resolve()));
-      }
-    });
-  });
-});
+                const crewOk = await tenantWs.verifyLiveJoinCaller({
+                  idToken: CREW_ASSIGNED_TOKEN,
+                  requestedParty: 'retailer',
+                  storeId: 'store-A'
+                });
+                expect(crewOk.ok).toBe(true);
+                if (crewOk.ok && 'role' in crewOk) {
+                  expect(crewOk.role).toBe('crew');
+                  expect(crewOk.party).toBe('retailer');
+                }
+              } finally {
+                await tenantWs.close();
+                await new Promise<void>(resolve => tenantServer.close(() => resolve()));
+              }
+            });
+
+            it('scopes customers and wholesalers to their own tenant or store assignment', async () => {
+              const CUSTOMER_A_TOKEN = 'headerpart6.payloadcustA1.signature6666';
+              const CUSTOMER_B_TOKEN = 'headerpart7.payloadcustB1.signature7777';
+              const WHOLESALER_A_TOKEN = 'headerpart8.payloadwsA1.signature8888';
+
+              const { mockAdminAuth, mockAdminDb } = makeMockFirestoreAndAuth({
+                tokens: {
+                  [CUSTOMER_A_TOKEN]: { uid: 'uid-customer-a', email: 'customer-a@example.com' },
+                  [CUSTOMER_B_TOKEN]: { uid: 'uid-customer-b', email: 'customer-b@example.com' },
+                  [WHOLESALER_A_TOKEN]: { uid: 'uid-wholesaler-a', email: 'wholesaler-a@example.com' }
+                },
+                users: {
+                  'uid-customer-a': { role: 'customer', clientId: 'client-A', status: 'active' },
+                  'uid-customer-b': { role: 'customer', clientId: 'client-B', status: 'active' },
+                  'uid-wholesaler-a': {
+                              role: 'wholesaler_admin',
+                              assignedStoreIds: ['store-A'],
+                              status: 'active'
+                            }
+                },
+                stores: {
+                  'store-A': { id: 'store-A', clientId: 'client-A' },
+                  'store-B': { id: 'store-B', clientId: 'client-B' }
+                }
+              });
+
+              const tenantServer = http.createServer();
+              const tenantWs = createInventoryWebSocketManager({
+                server: tenantServer,
+                adminDb: mockAdminDb,
+                adminAuth: mockAdminAuth,
+                path: '/ws/inventory',
+                allowUnauthenticatedLiveForTests: false
+              });
+
+              await new Promise<void>(resolve => tenantServer.listen(0, '127.0.0.1', () => resolve()));
+
+              try {
+                // A customer from tenant B cannot join tenant A's store.
+                const badCustomer = await tenantWs.verifyLiveJoinCaller({
+                  idToken: CUSTOMER_B_TOKEN,
+                  requestedParty: 'customer',
+                  storeId: 'store-A'
+                });
+                expect(badCustomer.ok).toBe(false);
+                expect('code' in badCustomer && badCustomer.code).toBe('FORBIDDEN');
+
+                // The matching customer is allowed.
+                const goodCustomer = await tenantWs.verifyLiveJoinCaller({
+                  idToken: CUSTOMER_A_TOKEN,
+                  requestedParty: 'customer',
+                  storeId: 'store-A'
+                });
+                expect(goodCustomer.ok).toBe(true);
+                if (goodCustomer.ok && 'role' in goodCustomer) {
+                  expect(goodCustomer.role).toBe('customer');
+                  expect(goodCustomer.party).toBe('customer');
+                }
+
+                // A wholesaler assigned only to store A cannot join store B.
+                const badWholesaler = await tenantWs.verifyLiveJoinCaller({
+                  idToken: WHOLESALER_A_TOKEN,
+                  requestedParty: 'wholesaler',
+                  storeId: 'store-B'
+                });
+                expect(badWholesaler.ok).toBe(false);
+                expect('code' in badWholesaler && badWholesaler.code).toBe('FORBIDDEN');
+
+                // The assigned wholesaler is allowed.
+                const goodWholesaler = await tenantWs.verifyLiveJoinCaller({
+                  idToken: WHOLESALER_A_TOKEN,
+                  requestedParty: 'wholesaler',
+                  storeId: 'store-A'
+                });
+                expect(goodWholesaler.ok).toBe(true);
+                if (goodWholesaler.ok && 'role' in goodWholesaler) {
+                  expect(goodWholesaler.role).toBe('wholesaler_admin');
+                  expect(goodWholesaler.party).toBe('wholesaler');
+                }
+              } finally {
+                      await tenantWs.close();
+                      await new Promise<void>(resolve => tenantServer.close(() => resolve()));
+                    }
+                  });
+
+                  it('binds live customer orders to the authenticated customer and prices them from the catalog', async () => {
+              const OWNER_LIVE_TOKEN = 'headerpart12.payloadownerLive1.signature121212';
+              const CUSTOMER_LIVE_TOKEN = 'headerpart13.payloadcustLive1.signature131313';
+
+              const { mockAdminAuth, mockAdminDb } = makeMockFirestoreAndAuth({
+                tokens: {
+                  [OWNER_LIVE_TOKEN]: { uid: 'uid-owner-live', email: 'owner-live@example.com' },
+                  [CUSTOMER_LIVE_TOKEN]: { uid: 'uid-customer-live', email: 'customer-live@example.com' }
+                },
+                users: {
+                  'uid-owner-live': { role: 'client', clientId: 'client-A', status: 'active' },
+                  'uid-customer-live': { role: 'customer', clientId: 'client-A', status: 'active' }
+                },
+                stores: {
+                  'store-A': { id: 'store-A', clientId: 'client-A' }
+                }
+              });
+
+              const tenantServer = http.createServer();
+              const tenantWs = createInventoryWebSocketManager({
+                server: tenantServer,
+                adminDb: mockAdminDb,
+                adminAuth: mockAdminAuth,
+                path: '/ws/inventory',
+                allowUnauthenticatedLiveForTests: false
+              });
+
+              await new Promise<void>(resolve => tenantServer.listen(0, '127.0.0.1', () => resolve()));
+              const url = `ws://127.0.0.1:${(tenantServer.address() as { port: number }).port}/ws/inventory`;
+
+              try {
+                const owner = await connectTestClient(url);
+                owner.send({
+                  type: 'join',
+                  mode: 'live',
+                  storeId: 'store-A',
+                  party: 'retailer',
+                  idToken: OWNER_LIVE_TOKEN
+                });
+                await owner.waitFor(m => m.type === 'inventory:snapshot');
+
+                owner.send({
+                  type: 'product:upsert',
+                  requestId: 'seed-live-product',
+                  product: makeProduct({ id: 'prod-live', stock: 5, sellingPrice: 500, purchasePrice: 400 })
+                });
+                const seedAck = await owner.waitFor(
+                  m => m.type === 'mutation:ack' && m.requestId === 'seed-live-product'
+                );
+                expect(seedAck.ok).toBe(true);
+
+                const customer = await connectTestClient(url);
+                customer.send({
+                  type: 'join',
+                  mode: 'live',
+                  storeId: 'store-A',
+                  party: 'customer',
+                  idToken: CUSTOMER_LIVE_TOKEN
+                });
+                await customer.waitFor(m => m.type === 'inventory:snapshot');
+
+                const forgedOrder: CustomerOrder = {
+                  id: 'co-live-forged',
+                  orderNumber: 'ORD-LIVE-FORGED',
+                  customerId: 'someone-else',
+                  customerName: 'Other Customer',
+                  customerPhone: '+91 90000 00000',
+                  storeId: 'store-A',
+                  storeName: 'Store A',
+                  orderType: 'pickup',
+                  items: [{ productId: 'prod-live', productName: 'Rice', quantity: 1, unitPrice: 1 }],
+                  totalAmount: 1,
+                  paymentStatus: 'pay_at_store',
+                  orderStatus: 'placed',
+                  createdAt: '2026-12-19 10:00',
+                  pickupQrCode: 'QR-FORGED',
+                  stockReserved: true
+                };
+
+                customer.send({
+                  type: 'customer:order_create',
+                  requestId: 'live-forged-customer',
+                  order: forgedOrder
+                });
+                const forgedErr = await customer.waitFor(
+                  m => m.type === 'mutation:error' && m.requestId === 'live-forged-customer'
+                );
+                expect(forgedErr.code).toBe('FORBIDDEN');
+
+                const ownOrder: CustomerOrder = {
+                  id: 'co-live-own',
+                  orderNumber: 'ORD-LIVE-OWN',
+                  customerId: 'uid-customer-live',
+                  customerName: 'Live Customer',
+                  customerPhone: '+91 91111 22222',
+                  storeId: 'store-A',
+                  storeName: 'Store A',
+                  orderType: 'pickup',
+                  items: [{ productId: 'prod-live', productName: 'Wrong Name', quantity: 2, unitPrice: 1 }],
+                  totalAmount: 2,
+                  paymentStatus: 'pay_at_store',
+                  orderStatus: 'placed',
+                  createdAt: '2026-12-19 10:05',
+                  pickupQrCode: 'QR-OWN',
+                  stockReserved: true
+                };
+
+                customer.send({
+                  type: 'customer:order_create',
+                  requestId: 'live-priced-order',
+                  order: ownOrder
+                });
+                const orderAck = await customer.waitFor(
+                  m => m.type === 'mutation:ack' && m.requestId === 'live-priced-order'
+                );
+                expect(orderAck.ok).toBe(true);
+                expect(orderAck.data.order.customerId).toBe('uid-customer-live');
+                expect(orderAck.data.order.items[0].unitPrice).toBe(500);
+                expect(orderAck.data.order.items[0].productName).toBe('India Gate Basmati Rice 5kg');
+                expect(orderAck.data.order.totalAmount).toBe(1000);
+                expect(tenantWs.rooms.get('live:store-A')?.products.get('prod-live')?.stock).toBe(3);
+              } finally {
+                await tenantWs.close();
+                await new Promise<void>(resolve => tenantServer.close(() => resolve()));
+              }
+            });
+
+            it('prevents live crew from changing product prices or applying POS discounts', async () => {
+                    const OWNER_TOKEN = 'headerpart9.payloadownerA1.signature9999';
+                    const CREW_PRICE_TOKEN = 'headerpart10.payloadcrewPrice1.signature101010';
+
+                    const { mockAdminAuth, mockAdminDb } = makeMockFirestoreAndAuth({
+                      tokens: {
+                        [OWNER_TOKEN]: { uid: 'uid-owner-a', email: 'owner-a@example.com' },
+                        [CREW_PRICE_TOKEN]: { uid: 'uid-crew-price', email: 'crew-price@example.com' }
+                      },
+                      users: {
+                        'uid-owner-a': { role: 'client', clientId: 'client-A', status: 'active' },
+                        'uid-crew-price': {
+                          role: 'crew',
+                          clientId: 'client-A',
+                          assignedStoreIds: ['store-A'],
+                          status: 'active'
+                        }
+                      },
+                      stores: {
+                        'store-A': { id: 'store-A', clientId: 'client-A' },
+                        'store-B': { id: 'store-B', clientId: 'client-B' }
+                      }
+                    });
+
+                    const tenantServer = http.createServer();
+                    const tenantWs = createInventoryWebSocketManager({
+                      server: tenantServer,
+                      adminDb: mockAdminDb,
+                      adminAuth: mockAdminAuth,
+                      path: '/ws/inventory',
+                      allowUnauthenticatedLiveForTests: false
+                    });
+
+                    await new Promise<void>(resolve => tenantServer.listen(0, '127.0.0.1', () => resolve()));
+                    const url = `ws://127.0.0.1:${(tenantServer.address() as { port: number }).port}/ws/inventory`;
+
+                    try {
+                      const owner = await connectTestClient(url);
+                      owner.send({
+                        type: 'join',
+                        mode: 'live',
+                        storeId: 'store-A',
+                        party: 'retailer',
+                        idToken: OWNER_TOKEN
+                      });
+                      await owner.waitFor(m => m.type === 'inventory:snapshot');
+
+                      owner.send({
+                        type: 'product:upsert',
+                        requestId: 'seed-price-product',
+                        product: makeProduct({ id: 'prod-1', stock: 10, sellingPrice: 540, purchasePrice: 420 })
+                      });
+                      const seedAck = await owner.waitFor(
+                        m => m.type === 'mutation:ack' && m.requestId === 'seed-price-product'
+                      );
+                      expect(seedAck.data.product.sellingPrice).toBe(540);
+                      await owner.close();
+
+                      const crew = await connectTestClient(url);
+                      crew.send({
+                        type: 'join',
+                        mode: 'live',
+                        storeId: 'store-A',
+                        party: 'retailer',
+                        idToken: CREW_PRICE_TOKEN
+                      });
+                      await crew.waitFor(m => m.type === 'inventory:snapshot');
+
+                      crew.send({
+                        type: 'product:upsert',
+                        requestId: 'crew-price-change',
+                        product: makeProduct({ id: 'prod-1', stock: 10, sellingPrice: 1, purchasePrice: 1 })
+                      });
+                      const priceErr = await crew.waitFor(
+                        m => m.type === 'mutation:error' && m.requestId === 'crew-price-change'
+                      );
+                      expect(priceErr.code).toBe('FORBIDDEN');
+
+                                            crew.send({
+                                              type: 'pos:sale',
+                                              requestId: 'crew-underbill-invoice',
+                                              invoice: {
+                                                id: 'inv-crew-underbill',
+                                                items: [
+                                                  {
+                                                    productId: 'prod-1',
+                                                    productName: 'India Gate Basmati Rice 5kg',
+                                                    quantity: 1,
+                                                    unitPrice: 1,
+                                                    discount: 0,
+                                                    taxRate: 0,
+                                                    taxAmount: 0,
+                                                    total: 1
+                                                  }
+                                                ],
+                                                subtotal: 1,
+                                                discountTotal: 0,
+                                                cgst: 0,
+                                                sgst: 0,
+                                                igst: 0,
+                                                grandTotal: 1,
+                                                paymentMethod: 'cash'
+                                              }
+                                            });
+                                            const underbillErr = await crew.waitFor(
+                                              m => m.type === 'mutation:error' && m.requestId === 'crew-underbill-invoice'
+                                            );
+                                            expect(underbillErr.code).toBe('INVALID_INVOICE');
+
+                                            crew.send({
+                                              type: 'pos:sale',
+                                              requestId: 'crew-forged-cashier-invoice',
+                                              invoice: {
+                                                id: 'inv-crew-forged-cashier',
+                                                cashierId: 'someone-else',
+                                                items: [
+                                                  {
+                                                    productId: 'prod-1',
+                                                    productName: 'India Gate Basmati Rice 5kg',
+                                                    quantity: 1,
+                                                    unitPrice: 540,
+                                                    discount: 0,
+                                                    taxRate: 0,
+                                                    taxAmount: 0,
+                                                    total: 540
+                                                  }
+                                                ],
+                                                subtotal: 540,
+                                                discountTotal: 0,
+                                                cgst: 0,
+                                                sgst: 0,
+                                                igst: 0,
+                                                grandTotal: 540,
+                                                paymentMethod: 'cash'
+                                              }
+                                            });
+                                            const forgedCashierErr = await crew.waitFor(
+                                              m => m.type === 'mutation:error' && m.requestId === 'crew-forged-cashier-invoice'
+                                            );
+                                            expect(forgedCashierErr.code).toBe('FORBIDDEN');
+
+                                            crew.send({
+                                              type: 'pos:sale',
+                                              requestId: 'crew-discount-invoice',
+                        invoice: {
+                          id: 'inv-crew-discount',
+                          items: [
+                            {
+                              productId: 'prod-1',
+                              productName: 'India Gate Basmati Rice 5kg',
+                              quantity: 1,
+                              unitPrice: 540,
+                              total: 540
+                            }
+                          ],
+                          subtotal: 540,
+                          cgst: 0,
+                          sgst: 0,
+                          igst: 0,
+                          grandTotal: 540,
+                          discountTotal: 100
+                        },
+                        customer: { id: 'cust-1', name: 'Test Customer', phone: '+919000000000' },
+                        auditLog: { id: 'audit-crew-discount' }
+                      });
+                      const discountErr = await crew.waitFor(
+                        m => m.type === 'mutation:error' && m.requestId === 'crew-discount-invoice'
+                      );
+                      expect(['FORBIDDEN', 'INVALID_INVOICE']).toContain(discountErr.code);
+
+                      await crew.close();
+                                          } finally {
+                                            await tenantWs.close();
+                                            await new Promise<void>(resolve => tenantServer.close(() => resolve()));
+                                          }
+                                        });
+
+                                        it('ignores initialState when joining a live room', async () => {
+                                          const OWNER_TOKEN = 'headerpart11.payloadownerSeed1.signature111111';
+
+                                          const { mockAdminAuth, mockAdminDb } = makeMockFirestoreAndAuth({
+                                            tokens: {
+                                              [OWNER_TOKEN]: { uid: 'uid-owner-seed', email: 'owner-seed@example.com' }
+                                            },
+                                            users: {
+                                              'uid-owner-seed': { role: 'client', clientId: 'client-A', status: 'active' }
+                                            },
+                                            stores: {
+                                              'store-A': { id: 'store-A', clientId: 'client-A' },
+                                              'store-B': { id: 'store-B', clientId: 'client-B' }
+                                            }
+                                          });
+
+                                          const tenantServer = http.createServer();
+                                          const tenantWs = createInventoryWebSocketManager({
+                                            server: tenantServer,
+                                            adminDb: mockAdminDb,
+                                            adminAuth: mockAdminAuth,
+                                            path: '/ws/inventory',
+                                            allowUnauthenticatedLiveForTests: false
+                                          });
+
+                                          await new Promise<void>(resolve => tenantServer.listen(0, '127.0.0.1', () => resolve()));
+                                          const url = `ws://127.0.0.1:${(tenantServer.address() as { port: number }).port}/ws/inventory`;
+
+                                          try {
+                                            const client = await connectTestClient(url);
+                                            client.send({
+                                              type: 'join',
+                                              mode: 'live',
+                                              storeId: 'store-A',
+                                              party: 'retailer',
+                                              idToken: OWNER_TOKEN,
+                                              initialState: {
+                                                products: [
+                                                  {
+                                                    id: 'injected-product',
+                                                    name: 'Injected Product',
+                                                    stock: 999,
+                                                    sellingPrice: 1,
+                                                    purchasePrice: 1
+                                                  }
+                                                ]
+                                              }
+                                            });
+                                            const snapshot = await client.waitFor(m => m.type === 'inventory:snapshot');
+                                            expect(snapshot.products.some((p: { id: string }) => p.id === 'injected-product')).toBe(false);
+                                            expect(snapshot.products.length).toBe(0);
+                                            await client.close();
+                                          } finally {
+                                            await tenantWs.close();
+                                            await new Promise<void>(resolve => tenantServer.close(() => resolve()));
+                                          }
+                                        });
+                                      });
+              });

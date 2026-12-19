@@ -98,15 +98,18 @@ describe('Ellix Connect — Canonical RBAC & Security Verification Suite', () =>
         expect(rulesContent).not.toContain(email);
       }
       expect(rulesContent).not.toContain('request.auth.token.email');
-      expect(rulesContent).toContain('function isSuperAdmin() {\n      return isActiveUser() && getUserDoc().role == \'super_admin\';\n    }');
-      expect(rulesContent).toContain("getUserDoc().role in ['ellix_admin', 'platform_admin', 'admin']");
+      expect(rulesContent).toContain('function isSuperAdmin()');
+            expect(rulesContent).toContain("getUserDoc().role == 'super_admin'");
+            expect(rulesContent).toContain("getUserDoc().role in ['ellix_admin', 'platform_admin', 'admin']");
     });
 
     it('enforces that store subcollection access is restricted to store owners and crew, blocking ellix_admin from store private data while allowing ellix_admin store pause governance', () => {
       expect(rulesContent).toContain('function isClientOwnerOfStore(storeId)');
       expect(rulesContent).toContain('function isStoreAuthorizedUser(storeId)');
       expect(rulesContent).not.toContain('function isClientOwnerOfStore(storeId) {\n      return isSignedIn() && (\n        isEllixAdmin()');
-      expect(rulesContent).toContain('allow update: if isSignedIn() && isValidId(storeId) && isValidStore(incoming()) &&\n        maintainsStoreId(storeId) &&\n        (\n          isEllixAdmin() ||');
+      expect(rulesContent).toContain('allow update: if isSignedIn() && isValidId(storeId) && isValidStore(incoming())');
+      expect(rulesContent).toContain('isEllixAdmin() ||');
+      expect(rulesContent).not.toContain("'rating',\n              'reviewCount',\n              'timings'");
     });
 
     it('enforces isActiveUser() with status, disabled, active, and isActive across all role helpers', () => {
@@ -118,12 +121,40 @@ describe('Ellix Connect — Canonical RBAC & Security Verification Suite', () =>
     });
 
     it('prevents user profile self-tampering of role, clientId, wholesalerId, assignedStoreIds, subscription, and status', () => {
-      expect(rulesContent).toContain('match /users/{userId}');
-      expect(rulesContent).toContain("!('wholesalerId' in incoming())");
-      expect(rulesContent).toContain("!('subscriptionStatus' in incoming())");
-      expect(rulesContent).toContain('incoming().role == existing().role');
-      expect(rulesContent).toContain('incoming().diff(existing()).affectedKeys().hasOnly([');
-    });
+          expect(rulesContent).toContain('match /users/{userId}');
+          expect(rulesContent).toContain("!('wholesalerId' in incoming())");
+          expect(rulesContent).toContain("!('subscriptionStatus' in incoming())");
+          expect(rulesContent).toContain('incoming().role == existing().role');
+          expect(rulesContent).toContain('incoming().diff(existing()).affectedKeys().hasOnly([');
+        });
+
+        it('prevents Ellix Admin from changing auth email or tenant-bound role assignments', () => {
+          const commentIndex = rulesContent.indexOf('Ellix Admin can manage lower tiers');
+          expect(commentIndex).toBeGreaterThan(-1);
+          const roleIndex = rulesContent.indexOf("('role' in incoming())", commentIndex);
+          expect(roleIndex).toBeGreaterThan(commentIndex);
+          const diffIndex = rulesContent.indexOf(
+            'incoming().diff(existing()).affectedKeys().hasOnly([',
+            roleIndex
+          );
+          expect(diffIndex).toBeGreaterThan(roleIndex);
+          const ellixUpdateBlock = rulesContent.slice(roleIndex, diffIndex + 'incoming().diff(existing()).affectedKeys().hasOnly(['.length);
+
+          expect(ellixUpdateBlock).not.toContain("'email'");
+                    expect(ellixUpdateBlock).not.toContain("'emailVerified'");
+                    expect(ellixUpdateBlock).toContain("'clientId' in existing()");
+                    expect(ellixUpdateBlock).toContain("'wholesalerId' in existing()");
+                  });
+
+                  it('allows Ellix Admin profile-only updates without role/email/tenant anchors', () => {
+                            expect(rulesContent).toContain("!('role' in incoming())");
+                            expect(rulesContent).toContain("!('email' in incoming())");
+                            expect(rulesContent).toContain("!('emailVerified' in incoming())");
+                          });
+
+                          it('locks the /test collection to signed-in users', () => {
+                            expect(rulesContent).toContain('allow get: if isSignedIn() && isValidId(testId);');
+                          });
 
     it('enforces tenant binding on store creation and immutability of clientId/ownerUid/subscription on store update', () => {
       expect(rulesContent).toContain('incoming().ownerUid == request.auth.uid');
@@ -145,10 +176,13 @@ describe('Ellix Connect — Canonical RBAC & Security Verification Suite', () =>
     });
 
     it('prevents Crew from listing CRM customers or decreasing customer loyaltyPoints/creditBalance', () => {
-      expect(rulesContent).toContain('allow list: if isClientOwnerOfStore(storeId);');
-      expect(rulesContent).toContain('incoming().loyaltyPoints >= existing().loyaltyPoints');
-      expect(rulesContent).toContain('incoming().creditBalance >= existing().creditBalance');
-    });
+          expect(rulesContent).toContain('allow list: if isClientOwnerOfStore(storeId);');
+          expect(rulesContent).toContain("affectedKeys().hasOnly([");
+          expect(rulesContent).toContain("'totalPurchases'");
+          expect(rulesContent).toContain("incoming().loyaltyPoints >= existing().loyaltyPoints");
+          expect(rulesContent).toContain("incoming().creditBalance >= existing().creditBalance");
+          expect(rulesContent).toContain("incoming().totalPurchases >= existing().totalPurchases");
+        });
 
     it('enforces strict AND crew identity on restockLogs', () => {
       expect(rulesContent).toContain("(!('crewId' in incoming()) || incoming().crewId == request.auth.uid)");

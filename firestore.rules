@@ -481,16 +481,55 @@ service cloud.firestore {
           isSuperAdmin() ||
           // 2. Ellix Admin can manage lower tiers (client, crew, customer, wholesaler), but CANNOT assign or modify super/ellix/platform admins
           (
-            isEllixAdmin() &&
-            ('role' in incoming()) &&
-            incoming().role in [
-              'client', 'retailer', 'owner',
-              'crew', 'employee', 'cashier', 'staff', 'manager', 'inventory_staff',
-              'customer', 'shopper', 'buyer',
-              'wholesaler_admin', 'wholesaler'
-            ] &&
-            !(existing().role in ['super_admin', 'ellix_admin', 'platform_admin', 'admin'])
-          ) ||
+                      isEllixAdmin() &&
+                      ('role' in incoming()) &&
+                      incoming().role in [
+                        'client', 'retailer', 'owner',
+                        'crew', 'employee', 'cashier', 'staff', 'manager', 'inventory_staff',
+                        'customer', 'shopper', 'buyer',
+                        'wholesaler_admin', 'wholesaler'
+                      ] &&
+                      !(existing().role in ['super_admin', 'ellix_admin', 'platform_admin', 'admin']) &&
+                      !('clientId' in existing() ||
+                        'client_id' in existing() ||
+                        'storeId' in existing() ||
+                        'store_id' in existing() ||
+                        'wholesalerId' in existing() ||
+                        ('assignedStoreIds' in existing() && existing().assignedStoreIds.size() > 0)) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly([
+                                              'displayName',
+                                              'name',
+                                              'photoURL',
+                                              'phoneNumber',
+                                              'phoneVerified',
+                                              'department',
+                                              'role',
+                                              'updatedAt'
+                                            ])
+                                          ) ||
+                                // Ellix Admin profile-only update: allowed without a role change, but still
+                                // blocked from email/auth fields, tenant anchors, and privilege changes.
+                                (
+                                  isEllixAdmin() &&
+                                  !('role' in incoming()) &&
+                                  !('email' in incoming()) &&
+                                  !('emailVerified' in incoming()) &&
+                                  !('clientId' in existing()) &&
+                                  !('client_id' in existing()) &&
+                                  !('storeId' in existing()) &&
+                                  !('store_id' in existing()) &&
+                                  !('wholesalerId' in existing()) &&
+                                  !('assignedStoreIds' in existing() && existing().assignedStoreIds.size() > 0) &&
+                                  incoming().diff(existing()).affectedKeys().hasOnly([
+                                    'displayName',
+                                    'name',
+                                    'photoURL',
+                                    'phoneNumber',
+                                    'phoneVerified',
+                                    'department',
+                                    'updatedAt'
+                                  ])
+                                ) ||
           // 3. Active user updating own profile: strict field-level immutability on all authorization & tenant anchors
           (
             isOwner(userId) &&
@@ -618,9 +657,7 @@ service cloud.firestore {
               'address',
               'city',
               'gstin',
-              'rating',
-              'reviewCount',
-              'timings',
+                            'timings',
               'image',
               'latitude',
               'longitude',
@@ -702,32 +739,32 @@ service cloud.firestore {
           maintainsClientId(storeId) &&
           (
             isClientOwnerOfStore(storeId) ||
-            (
-              isCrewAssignedToStore(storeId) &&
-              incoming().name == existing().name &&
-              incoming().phone == existing().phone &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'totalPurchases',
-                'loyaltyPoints',
-                'creditBalance',
-                'updatedAt',
-                'storeId'
-              ]) &&
-              // Crew cannot redeem/reduce loyalty points or forgive/reduce creditBalance
-              (!('loyaltyPoints' in incoming()) || !('loyaltyPoints' in existing()) || (
-                incoming().loyaltyPoints is number &&
-                incoming().loyaltyPoints >= existing().loyaltyPoints &&
-                (incoming().loyaltyPoints - existing().loyaltyPoints) <= 5000
-              )) &&
-              (!('creditBalance' in incoming()) || !('creditBalance' in existing()) || (
-                incoming().creditBalance is number &&
-                incoming().creditBalance >= existing().creditBalance
-              )) &&
-              (!('totalPurchases' in incoming()) || !('totalPurchases' in existing()) || (
-                incoming().totalPurchases is number &&
-                incoming().totalPurchases >= existing().totalPurchases
-              ))
-            )
+                        (
+                          isCrewAssignedToStore(storeId) &&
+                          incoming().name == existing().name &&
+                          incoming().phone == existing().phone &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'totalPurchases',
+                            'loyaltyPoints',
+                            'creditBalance',
+                            'updatedAt',
+                            'storeId'
+                          ]) &&
+                          // Crew cannot redeem/reduce loyalty points or forgive/reduce creditBalance
+                          (!('loyaltyPoints' in incoming()) || !('loyaltyPoints' in existing()) || (
+                            incoming().loyaltyPoints is number &&
+                            incoming().loyaltyPoints >= existing().loyaltyPoints &&
+                            (incoming().loyaltyPoints - existing().loyaltyPoints) <= 5000
+                          )) &&
+                          (!('creditBalance' in incoming()) || !('creditBalance' in existing()) || (
+                            incoming().creditBalance is number &&
+                            incoming().creditBalance >= existing().creditBalance
+                          )) &&
+                          (!('totalPurchases' in incoming()) || !('totalPurchases' in existing()) || (
+                            incoming().totalPurchases is number &&
+                            incoming().totalPurchases >= existing().totalPurchases
+                          ))
+                        )
           );
 
         allow delete: if isValidId(customerId) && isClientOwnerOfStore(storeId);
@@ -1038,8 +1075,8 @@ service cloud.firestore {
 
     // Connection Health Verification Document
     match /test/{testId} {
-      allow get: if isValidId(testId);
-    }
+          allow get: if isSignedIn() && isValidId(testId);
+        }
 
     // -------------------------------------------------------------
     // Clients & Subscriptions Collection (Multi-Tenant Billing)

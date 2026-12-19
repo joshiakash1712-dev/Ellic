@@ -191,55 +191,100 @@ I am momentarily experiencing a connection glitch, but our team is here to help!
     ]);
   };
 
-  // Helper function to render markdown-like text safely
-  const formatChatText = (text: string) => {
-    const lines = text.split('\n');
-    return lines.map((line, idx) => {
-      // Header check ###
-      if (line.startsWith('### ')) {
-        return (
-          <h4 key={idx} className="font-bold text-slate-900 dark:text-slate-100 text-sm mt-2 mb-1">
-            {line.replace('### ', '')}
-          </h4>
-        );
-      }
-      // Bullet items
-      if (line.startsWith('- ') || line.startsWith('* ')) {
-        const bulletText = line.substring(2);
-        return (
-          <div key={idx} className="flex items-start gap-1.5 ml-1 my-0.5 text-xs">
-            <span className="text-blue-600 dark:text-sky-400 font-bold">•</span>
-            <span dangerouslySetInnerHTML={{ __html: renderInlineTokens(bulletText) }} />
-          </div>
-        );
-      }
-      // Numbered items
-      if (/^\d+\.\s/.test(line)) {
-        return (
-          <div key={idx} className="ml-1 my-0.5 text-xs" dangerouslySetInnerHTML={{ __html: renderInlineTokens(line) }} />
-        );
-      }
-      // Empty lines
-      if (!line.trim()) {
-        return <div key={idx} className="h-1.5" />;
-      }
-      // Standard line
-      return (
-        <p key={idx} className="text-xs leading-relaxed my-0.5" dangerouslySetInnerHTML={{ __html: renderInlineTokens(line) }} />
-      );
-    });
-  };
+  // Safe markdown-like renderer. Text is rendered as React nodes (auto-escaped),
+    // and links are restricted to http(s), mailto, fragment and root-relative URLs.
+    const renderInlineMarkdown = (raw: string): React.ReactNode => {
+      const nodes: React.ReactNode[] = [];
+      const pattern = /(\*\*[\s\S]+?\*\*|`[^`]+`|\[([^\]]*)\]\(([^)\s]+)\))/g;
+      let lastIndex = 0;
+      let match: RegExpExecArray | null;
+      let key = 0;
 
-  // Basic inline bold and link token parser
-  const renderInlineTokens = (raw: string): string => {
-    return raw
-      .replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-950 dark:text-white font-semibold">$1</strong>')
-      .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-blue-700 dark:text-sky-300 font-mono text-[11px]">$1</code>')
-      .replace(
-        /\[(.*?)\]\((.*?)\)/g,
-        '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-sky-400 underline font-semibold hover:text-blue-700 dark:hover:text-sky-300">$1</a>'
-      );
-  };
+      while ((match = pattern.exec(raw)) !== null) {
+        if (match.index > lastIndex) nodes.push(raw.slice(lastIndex, match.index));
+
+        const token = match[0];
+        if (token.startsWith('**')) {
+          nodes.push(
+            <strong key={key++} className="text-slate-950 dark:text-white font-semibold">
+              {token.slice(2, -2)}
+            </strong>
+          );
+        } else if (token.startsWith('`')) {
+          nodes.push(
+            <code key={key++} className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-blue-700 dark:text-sky-300 font-mono text-[11px]">
+              {token.slice(1, -1)}
+            </code>
+          );
+        } else {
+          const text = match[2] || '';
+          const url = match[3] || '';
+          const safeUrl = /^(https?:\/\/|mailto:|#|\/)/i.test(url) ? url : null;
+          if (safeUrl) {
+            nodes.push(
+              <a
+                key={key++}
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 dark:text-sky-400 underline font-semibold hover:text-blue-700 dark:hover:text-sky-300"
+              >
+                {text}
+              </a>
+            );
+          } else {
+            nodes.push(text);
+          }
+        }
+
+        lastIndex = match.index + token.length;
+      }
+
+      if (lastIndex < raw.length) nodes.push(raw.slice(lastIndex));
+      return nodes;
+    };
+
+    // Helper function to render markdown-like text safely
+    const formatChatText = (text: string): React.ReactNode => {
+      const lines = text.split('\n');
+      return lines.map((line, idx) => {
+        // Header check ###
+        if (line.startsWith('### ')) {
+          return (
+            <h4 key={idx} className="font-bold text-slate-900 dark:text-slate-100 text-sm mt-2 mb-1">
+              {line.slice(4)}
+            </h4>
+          );
+        }
+        // Bullet items
+        if (line.startsWith('- ') || line.startsWith('* ')) {
+          return (
+            <div key={idx} className="flex items-start gap-1.5 ml-1 my-0.5 text-xs">
+              <span className="text-blue-600 dark:text-sky-400 font-bold">•</span>
+              <span>{renderInlineMarkdown(line.slice(2))}</span>
+            </div>
+          );
+        }
+        // Numbered items
+        if (/^\d+\.\s/.test(line)) {
+          return (
+            <div key={idx} className="ml-1 my-0.5 text-xs">
+              {renderInlineMarkdown(line)}
+            </div>
+          );
+        }
+        // Empty lines
+        if (!line.trim()) {
+          return <div key={idx} className="h-1.5" />;
+        }
+        // Standard line
+        return (
+          <p key={idx} className="text-xs leading-relaxed my-0.5">
+            {renderInlineMarkdown(line)}
+          </p>
+        );
+      });
+    };
 
   return (
     <div

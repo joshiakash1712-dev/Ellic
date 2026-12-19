@@ -33,7 +33,7 @@ import {
   serverTimestamp
 } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
-import { normalizeCanonicalRole, isUserStatusInactive } from '../types';
+import { normalizeCanonicalRole, isUserStatusInactive, BusinessCategorySelection } from '../types';
 
 export type ProfileRole =
   | 'super_admin'
@@ -75,6 +75,8 @@ export interface UserProfile {
   totpEnrolled?: boolean;
   twoFactorEnabled?: boolean;
   twoFactorType?: 'totp' | 'sms' | 'none';
+  businessCategory?: BusinessCategorySelection;
+  onboardingInquiry?: Record<string, any>;
   createdAt?: string;
   updatedAt?: string;
 }

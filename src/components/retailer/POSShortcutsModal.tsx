@@ -44,6 +44,20 @@ const SHORTCUTS: ShortcutItem[] = [
     badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40'
   },
   {
+    key: 'F5',
+    action: 'Hold / Park Current Bill',
+    description: 'Pauses the active cart so you can serve the next shopper without losing scanned items.',
+    category: 'Billing & Checkout',
+    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+  },
+  {
+    key: 'F6',
+    action: 'Recall Parked Bill',
+    description: 'Restores the most recently held cart back into the active POS register.',
+    category: 'Billing & Checkout',
+    badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+  },
+  {
     key: 'F10',
     action: 'Select Card Payment',
     description: 'Switches payment method to Credit / Debit Card swipe terminal.',

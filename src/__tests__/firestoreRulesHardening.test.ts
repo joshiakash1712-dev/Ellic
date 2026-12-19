@@ -1628,4 +1628,101 @@ describe('Phase 4A-2 — Firestore Rules Static & Behavioral Verification Suite'
       ).toBe(false);
     });
   });
+
+  describe('7. Business Category Hierarchy Persistence & Governance', () => {
+    it('allows owners to update valid structured businessCategory fields on users/{uid} and stores/{storeId} while blocking malformed maps or privilege escalation', () => {
+      const docs = baseDocs();
+
+      const validCategoryMap = {
+        mainCategoryId: 'retail_trading',
+        industryGroupId: 'retail_shops',
+        businessTypeId: 'grocery_supermarket',
+        workingModel: 'sole_proprietor',
+        updatedAt: '2026-12-18T12:00:00Z'
+      };
+
+      // Owner can save businessCategory on their own user profile
+      expect(
+        engine.evaluate({
+          op: 'update',
+          path: 'users/uid-client-a',
+          auth: { uid: 'uid-client-a' },
+          incomingData: {
+            ...docs.get('users/uid-client-a')!,
+            businessCategory: validCategoryMap
+          },
+          docs
+        })
+      ).toBe(true);
+
+      // Owner cannot smuggle role escalation alongside businessCategory
+      expect(
+        engine.evaluate({
+          op: 'update',
+          path: 'users/uid-client-a',
+          auth: { uid: 'uid-client-a' },
+          incomingData: {
+            ...docs.get('users/uid-client-a')!,
+            role: 'super_admin',
+            businessCategory: validCategoryMap
+          },
+          docs
+        })
+      ).toBe(false);
+
+      // Malformed businessCategory (missing businessTypeId) fails closed
+      expect(
+        engine.evaluate({
+          op: 'update',
+          path: 'users/uid-client-a',
+          auth: { uid: 'uid-client-a' },
+          incomingData: {
+            ...docs.get('users/uid-client-a')!,
+            businessCategory: { mainCategoryId: 'retail_trading' }
+          },
+          docs
+        })
+      ).toBe(false);
+
+      // Store owner can update structured business category fields on stores/{storeId}
+      expect(
+        engine.evaluate({
+          op: 'update',
+          path: 'stores/store-a1',
+          auth: { uid: 'uid-client-a' },
+          incomingData: {
+            ...docs.get('stores/store-a1')!,
+            mainCategoryId: 'retail_trading',
+            industryGroupId: 'retail_shops',
+            businessTypeId: 'other_custom',
+            customBusinessTypeName: 'Organic Millets Store',
+            workingModel: 'freelancer_independent',
+            businessType: 'Organic Millets Store',
+            businessCategory: {
+              ...validCategoryMap,
+              businessTypeId: 'other_custom',
+              customBusinessTypeName: 'Organic Millets Store',
+              workingModel: 'freelancer_independent'
+            }
+          },
+          docs
+        })
+      ).toBe(true);
+
+      // Store owner cannot alter status/subscriptionStatus alongside business category update
+      expect(
+        engine.evaluate({
+          op: 'update',
+          path: 'stores/store-a1',
+          auth: { uid: 'uid-client-a' },
+          incomingData: {
+            ...docs.get('stores/store-a1')!,
+            businessType: 'Grocery & Supermarket Store',
+            subscriptionStatus: 'enterprise'
+          },
+          docs
+        })
+      ).toBe(false);
+    });
+  });
 });

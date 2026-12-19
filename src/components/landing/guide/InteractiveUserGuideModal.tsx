@@ -196,7 +196,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                 <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  Choose Your Next Step with Ellic
+                  Choose Your Next Step with elic
                 </span>
               </div>
               <span className="text-[11px] font-mono text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-sky-500/10 px-2.5 py-0.5 rounded-md border border-blue-200 dark:border-sky-500/25">
@@ -222,7 +222,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                   <ArrowRight className="w-4 h-4" />
                 </div>
                 <p className="text-[11px] text-sky-50">
-                  Apply for your Ellic business workspace and start setting up your store.
+                  Apply for your elic business workspace and start setting up your store.
                 </p>
               </button>
 
@@ -272,7 +272,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                   Questions & Onboarding
                 </div>
                 <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
-                  <span>Contact Ellic</span>
+                  <span>Contact elic</span>
                   <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400">
@@ -300,7 +300,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                   <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                  Already have an Ellic account? Sign in to your business console.
+                  Already have an elic account? Sign in to your business console.
                 </p>
               </button>
 
@@ -349,7 +349,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label="Ellic Interactive User Guide"
+          aria-label="elic Interactive User Guide"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -618,7 +618,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
 
                       <div>
                         <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-                          Welcome to Ellic.
+                          Welcome to elic.
                         </h2>
                         <p className="text-sm sm:text-base text-blue-600 dark:text-sky-400 font-semibold mt-1">
                           One connected platform for running your business.
@@ -626,7 +626,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                       </div>
 
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-                        Even if you have never used POS or business-management software before, this guided tour shows how Ellic brings together your everyday operations into one connected workflow:
+                        Even if you have never used POS or business-management software before, this guided tour shows how elic brings together your everyday operations into one connected workflow:
                       </p>
 
                       {/* 7 Core Pillars */}
@@ -871,16 +871,16 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                         <span>12 / 12 · GUIDE COMPLETED</span>
                       </span>
                       <span className="text-xs text-slate-500 dark:text-slate-400">
-                        Ellic Onboarding Tour
+                        elic Onboarding Tour
                       </span>
                     </div>
 
                     <div>
                       <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-                        You&apos;re Ready to Explore Ellic.
+                        You&apos;re Ready to Explore elic.
                       </h2>
                       <p className="text-sm text-blue-600 dark:text-sky-400 font-semibold mt-1">
-                        You now understand how Ellic connects everyday business operations.
+                        You now understand how elic connects everyday business operations.
                       </p>
                     </div>
 
@@ -920,7 +920,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                       </div>
                     </div>
 
-                    {/* Three Final Choices: [Explore Ellic] [Restart Guide] [Get Started] */}
+                    {/* Three Final Choices: [Explore elic] [Restart Guide] [Get Started] */}
                     <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                       <div className="flex flex-col sm:flex-row gap-2.5">
                         <button
@@ -928,7 +928,7 @@ export const InteractiveUserGuideModal: React.FC<InteractiveUserGuideModalProps>
                           onClick={onClose}
                           className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#0A0E1A] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white cursor-pointer transition-colors"
                         >
-                          Explore Ellic
+                          Explore elic
                         </button>
                         <button
                           type="button"

@@ -211,7 +211,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                 </span>
               </div>
               <span
-                className="text-[11px] font-medium shrink-0"
+                className="text-xs font-medium shrink-0"
                 style={{ color: pal.mutedText }}
               >
                 Illustrative sample data
@@ -234,7 +234,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                   <span>{stage.name}</span>
                 </h3>
                 <p
-                  className="mt-1 text-xs sm:text-[13px] leading-relaxed"
+                  className="mt-1 text-xs sm:text-sm leading-relaxed"
                   style={{ color: pal.bodyText }}
                 >
                   {stage.summary}
@@ -266,7 +266,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                     <span className="leading-snug">{stage.mockupSnippet.title}</span>
                   </span>
                   <span
-                    className="text-[11px] font-mono px-2 py-0.5 rounded border shrink-0 font-semibold tabular-nums"
+                    className="text-xs font-mono px-2 py-0.5 rounded border shrink-0 font-semibold tabular-nums"
                     style={{
                       backgroundColor: pal.badgeBg,
                       borderColor: pal.badgeBorder,
@@ -284,11 +284,11 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                       className="py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3"
                       style={{ borderColor: pal.rowBorder }}
                     >
-                      <dt className="text-[11px]" style={{ color: pal.mutedText }}>
+                      <dt className="text-xs" style={{ color: pal.mutedText }}>
                         {l.label}
                       </dt>
                       <dd
-                        className="font-mono font-medium text-[11px] break-words tabular-nums sm:text-right"
+                        className="font-mono font-medium text-xs break-words tabular-nums sm:text-right"
                         style={{ color: pal.headingText }}
                       >
                         {l.value}
@@ -309,7 +309,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-1.5 font-semibold" style={{ color: pal.accentText }}>
                     <RefreshCw aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" style={{ color: pal.accentStrong }} />
-                    <span className="text-[11px]">How Real Modules Update:</span>
+                    <span className="text-xs">How Real Modules Update:</span>
                   </div>
                   <div className="text-xs leading-relaxed" style={{ color: pal.bodyText }}>
                     {stage.rippleEffect}
@@ -321,7 +321,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                     type="button"
                     tabIndex={isInteractive ? 0 : -1}
                     onClick={onLaunchDemo}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border flex items-center justify-center shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center justify-center shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
                       isDark
                         ? 'bg-[#070B14] hover:bg-[#0E1726] text-[#7DD3FC] hover:text-white border-[#38BDF8]/40'
                         : 'bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border-blue-200'
@@ -346,7 +346,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                 tabIndex={isInteractive ? 0 : -1}
                 disabled={index === 0}
                 onClick={onPrev}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
                   isDark ? 'hover:bg-slate-800/80' : 'hover:bg-slate-100'
                 }`}
                 style={{
@@ -359,7 +359,7 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                 <span>Prev Stage</span>
               </button>
 
-              <div className="text-[11px] font-mono font-medium whitespace-nowrap tabular-nums" style={{ color: pal.mutedText }}>
+              <div className="text-xs font-mono font-medium whitespace-nowrap tabular-nums" style={{ color: pal.mutedText }}>
                 {index + 1} / {total}
               </div>
 

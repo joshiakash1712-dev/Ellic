@@ -102,7 +102,7 @@ const TRUST_POSTURE_ITEMS: TrustPostureItem[] = [
     name: 'Third-Party Security Certifications & External Audits',
     scopeMeta: 'Status: Not Claimed · No External Audit Badges',
     explanation:
-      'Ellic does not currently hold or claim formal third-party certifications such as SOC 2, ISO/IEC 27001, ISO/IEC 27701, PCI DSS, HIPAA, or GDPR certification, nor do we claim government accreditation. Rather than displaying unverified badges, we openly publish the exact data-handling practices and privacy tools available in the product today.',
+      'elic does not currently hold or claim formal third-party certifications such as SOC 2, ISO/IEC 27001, ISO/IEC 27701, PCI DSS, HIPAA, or GDPR certification, nor do we claim government accreditation. Rather than displaying unverified badges, we openly publish the exact data-handling practices and privacy tools available in the product today.',
     referenceLabel: 'View Security & Data Protection Notice',
     referenceDetail: 'Published in Legal & Trust Center (/security)',
     legalSlug: 'security',
@@ -131,7 +131,7 @@ const TRUST_POSTURE_ITEMS: TrustPostureItem[] = [
     name: 'Information Technology Act, 2000: Grievance Redressal',
     scopeMeta: `${COMPLIANCE_APPLICABILITY_CONFIG.timelines.grievanceAcknowledgeHours}h Acknowledgment · ${COMPLIANCE_APPLICABILITY_CONFIG.timelines.grievanceResolutionDays}-Day Resolution Target`,
     explanation:
-      'Structured in accordance with Indian Information Technology rules, Ellic provides a dedicated Grievance Redressal mechanism where merchants and users can submit formal privacy, billing, or account complaints and receive a timestamped ticket ID.',
+      'Structured in accordance with Indian Information Technology rules, elic provides a dedicated Grievance Redressal mechanism where merchants and users can submit formal privacy, billing, or account complaints and receive a timestamped ticket ID.',
     referenceLabel: 'View Grievance Redressal Mechanism',
     referenceDetail: 'Published officer particulars & ticket form (/grievance-redressal)',
     legalSlug: 'grievance-redressal',
@@ -144,7 +144,7 @@ const TRUST_POSTURE_ITEMS: TrustPostureItem[] = [
     name: 'GST Invoice & Tax Schedule Formatting Scope',
     scopeMeta: `Merchant-Configured Tax Slabs · Terms v${LEGAL_CONFIG.termsVersion}`,
     explanation:
-      'Ellic generates itemized CGST, SGST, and IGST breakdowns and downloadable GSTR-1/GSTR-3B summary sheets based on the product prices, HSN codes, and tax rates you enter. Ellic is business software (not a Chartered Accountant or GST Suvidha Provider, GSP), so merchants remain responsible for verifying tax rates and filing official returns.',
+      'elic generates itemized CGST, SGST, and IGST breakdowns and downloadable GSTR-1/GSTR-3B summary sheets based on the product prices, HSN codes, and tax rates you enter. elic is business software (not a Chartered Accountant or GST Suvidha Provider, GSP), so merchants remain responsible for verifying tax rates and filing official returns.',
     referenceLabel: 'Read Tax & Invoicing Disclaimer',
     referenceDetail: 'Terms of Service, Section 2 (/terms-of-service)',
     legalSlug: 'terms-of-service',
@@ -159,7 +159,7 @@ const TRUST_POSTURE_ITEMS: TrustPostureItem[] = [
     name: 'Direct Merchant UPI QR Settlement (Zero Fund Custody)',
     scopeMeta: 'Direct Customer-to-Bank UPI · No Intermediary Holding',
     explanation:
-      'Dynamic UPI QR codes generated at the billing counter encode standard NPCI UPI intent links using your store’s own configured UPI ID (VPA). Customer payments settle directly between the customer’s UPI app and your bank account; Ellic does not hold, pool, or route your sales funds.',
+      'Dynamic UPI QR codes generated at the billing counter encode standard NPCI UPI intent links using your store’s own configured UPI ID (VPA). Customer payments settle directly between the customer’s UPI app and your bank account; elic does not hold, pool, or route your sales funds.',
     referenceLabel: 'Read Electronic Payments Scope',
     referenceDetail: 'Terms of Service, Section 3 (/terms-of-service)',
     legalSlug: 'terms-of-service',
@@ -185,7 +185,7 @@ const TRUST_POSTURE_ITEMS: TrustPostureItem[] = [
     name: 'Verifiable Consent & Privacy Request Audit Trail',
     scopeMeta: 'Timestamped Local Records · One-Click JSON Export',
     explanation:
-      'When you record cookie choices, submit an onboarding or support inquiry, or file a privacy request, Ellic logs a timestamped consent and request record with the active policy version so you can inspect or export your privacy history whenever needed.',
+      'When you record cookie choices, submit an onboarding or support inquiry, or file a privacy request, elic logs a timestamped consent and request record with the active policy version so you can inspect or export your privacy history whenever needed.',
     referenceLabel: 'Inspect or Export Consent Log',
     referenceDetail: 'Data & Privacy Rights Center (/data-privacy-rights)',
     legalSlug: 'data-privacy-rights',
@@ -1018,7 +1018,7 @@ export const SecurityComplianceSection: React.FC<SecurityComplianceSectionProps>
                       02 · Internal Company Access
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>Super Admin &amp; Ellic Admin Conditions</span>
+                    <span>Super Admin &amp; elic Admin Conditions</span>
                   </div>
                   <div className="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                     <KeyRound className="w-4 h-4" />
@@ -1042,7 +1042,7 @@ export const SecurityComplianceSection: React.FC<SecurityComplianceSectionProps>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong className="text-slate-900 dark:text-white">Level 1: Super Admin (System Creator):</strong> Holds root platform authority to provision or revoke Level 2 Ellic Admins via authenticated server endpoints (<code className="font-mono text-[11px] text-slate-800 dark:text-slate-200">/api/admin/team/*</code>) and oversee platform-wide database, security, and RBAC administration.
+                        <strong className="text-slate-900 dark:text-white">Level 1: Super Admin (System Creator):</strong> Holds root platform authority to provision or revoke Level 2 elic Admins via authenticated server endpoints (<code className="font-mono text-[11px] text-slate-800 dark:text-slate-200">/api/admin/team/*</code>) and oversee platform-wide database, security, and RBAC administration.
                       </span>
                     </li>
                     <li className="flex items-start gap-2">

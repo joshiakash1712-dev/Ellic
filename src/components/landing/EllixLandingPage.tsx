@@ -394,8 +394,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
 
     const mm = gsap.matchMedia();
 
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      // 1. Top Scroll Progress Indicator (scrubbed to page scroll)
+    mm.add('(prefers-reduced-motion: no-preference) and (min-width: 900px)', () => {
       if (progressBarRef.current) {
         gsap.fromTo(
           progressBarRef.current,
@@ -412,94 +411,6 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
           }
         );
       }
-
-      // 2. Section ScrollTrigger Choreography (Section 9: 500–700ms duration, 24px Y, 80ms stagger)
-      const sections = gsap.utils.toArray<HTMLElement>(
-        rootEl.querySelectorAll('main > section:not(.sr-only)')
-      );
-
-      sections.forEach((section, index) => {
-        // Active section ambient glow class toggle while in viewport center band
-        ScrollTrigger.create({
-          trigger: section,
-          start: 'top 68%',
-          end: 'bottom 32%',
-          toggleClass: { targets: section, className: 'ellix-section-inview' },
-        });
-
-        // Skip scroll-reveal on the top Hero section (handled by Page Load Entrance Sequence)
-        if (index === 0 || section.id === 'hero') {
-          return;
-        }
-
-        // Section Heading Block Reveal (16px -> 0, 500ms)
-        const headerBlock = section.querySelector(':scope > div > div:first-child');
-        if (headerBlock) {
-          gsap.fromTo(
-            headerBlock,
-            { y: 16, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.5,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-              scrollTrigger: {
-                trigger: section,
-                start: 'top 86%',
-                once: true,
-              },
-            }
-          );
-        }
-
-        // Staggered Interactive Entry-Point Cards Reveal (0ms, 80ms, 160ms, 240ms...)
-        const cards = section.querySelectorAll('.website-card-hover');
-        if (cards.length > 0) {
-          gsap.fromTo(
-            cards,
-            { y: 16, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.52,
-              stagger: 0.08,
-              ease: 'power3.out',
-              overwrite: 'auto',
-              onComplete: () => {
-                // Clear inline GSAP transform/opacity so CSS :hover & interactive morphing remain 100% native
-                gsap.set(cards, { clearProps: 'transform,opacity' });
-              },
-              scrollTrigger: {
-                trigger: section,
-                start: 'top 82%',
-                once: true,
-              },
-            }
-          );
-        } else {
-          // Fallback content container reveal for sections without .website-card-hover (e.g., FinalCTA)
-          const contentBlock = section.querySelector(':scope > div > div:nth-child(2), :scope > div');
-          if (contentBlock && contentBlock !== headerBlock) {
-            gsap.fromTo(
-              contentBlock,
-              { y: 16, opacity: 0 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.52,
-                ease: 'power3.out',
-                clearProps: 'transform,opacity',
-                scrollTrigger: {
-                  trigger: section,
-                  start: 'top 84%',
-                  once: true,
-                },
-              }
-            );
-          }
-        }
-      });
     });
 
     return () => {
@@ -643,6 +554,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
         {/* 1. Hero */}
         <HeroSection
           onOpenGetStarted={handleOpenGetStarted}
+          onLaunchDemo={onLaunchDemo}
         />
 
         {/* 2. Problem */}

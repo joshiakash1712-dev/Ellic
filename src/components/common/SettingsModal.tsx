@@ -37,11 +37,17 @@ import {
   Compass,
   Command,
   LayoutDashboard,
-  Receipt
+  Receipt,
+  Building2,
+  Edit3
 } from 'lucide-react';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
-import { ActiveModule, AppRole, UserRole, normalizeCanonicalRole } from '../../types';
+import { ActiveModule, AppRole, BusinessCategorySelection, UserRole, normalizeCanonicalRole } from '../../types';
+import { CUSTOM_BUSINESS_TYPE_ID, resolveBusinessCategorySummary } from '../../data/businessCategories';
+import { BusinessCategorySelector } from './BusinessCategorySelector';
 import { EllixConnectLogo } from '../branding/EllixConnectLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { LanguageIcon } from './LanguageIcon';
@@ -74,6 +80,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     stores,
     activeStore,
     setActiveStore,
+    updateStore,
     setActiveModule,
     currentUser: storeUser,
     resetToDefaultData,
@@ -89,6 +96,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     userProfile: rawUserProfile,
     openAuthModal,
     setIsSyncHubOpen,
+    refreshUserProfile,
     logout
   } = useAuth();
 
@@ -132,9 +140,80 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [cancellationCompleted, setCancellationCompleted] = React.useState(false);
   const [wipedStoreName, setWipedStoreName] = React.useState('');
 
+  // Business Category state in Profile & Account tab
+  const resolvedStoreCategory = React.useMemo(
+    () => resolveBusinessCategorySummary(activeStore || userProfile),
+    [activeStore, userProfile]
+  );
+  const [isEditingCategory, setIsEditingCategory] = React.useState(false);
+  const [draftCategory, setDraftCategory] = React.useState<BusinessCategorySelection | null>(
+    resolvedStoreCategory.selection
+  );
+  const [isSavingCategory, setIsSavingCategory] = React.useState(false);
+
+  React.useEffect(() => {
+    setDraftCategory(resolvedStoreCategory.selection);
+    setIsEditingCategory(false);
+  }, [activeStore?.id, resolvedStoreCategory.selection, isOpen]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const handleSaveBusinessCategory = async () => {
+    if (!draftCategory?.mainCategoryId || !draftCategory?.industryGroupId || !draftCategory?.businessTypeId) {
+      showToast('Please pick a main category, industry group, and business type.');
+      return;
+    }
+    if (draftCategory.businessTypeId === CUSTOM_BUSINESS_TYPE_ID && !draftCategory.customBusinessTypeName?.trim()) {
+      showToast('Please enter your custom business type name.');
+      return;
+    }
+
+    const summary = resolveBusinessCategorySummary(draftCategory);
+    const cleanSelection: BusinessCategorySelection = {
+      mainCategoryId: draftCategory.mainCategoryId,
+      industryGroupId: draftCategory.industryGroupId,
+      businessTypeId: draftCategory.businessTypeId,
+      ...(draftCategory.customBusinessTypeName?.trim()
+        ? { customBusinessTypeName: draftCategory.customBusinessTypeName.trim() }
+        : {}),
+      ...(draftCategory.workingModel ? { workingModel: draftCategory.workingModel } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+
+    setIsSavingCategory(true);
+    try {
+      if (activeStore) {
+        updateStore(activeStore.id, {
+          mainCategoryId: cleanSelection.mainCategoryId,
+          industryGroupId: cleanSelection.industryGroupId,
+          businessTypeId: cleanSelection.businessTypeId,
+          customBusinessTypeName: cleanSelection.customBusinessTypeName || '',
+          ...(cleanSelection.workingModel ? { workingModel: cleanSelection.workingModel } : {}),
+          businessType: summary.displayName,
+          businessCategory: cleanSelection,
+        });
+      }
+
+      if (!isDemoMode && authUser) {
+        try {
+          await updateDoc(doc(db, 'users', authUser.uid), {
+            businessCategory: cleanSelection,
+            updatedAt: new Date().toISOString(),
+          });
+          await refreshUserProfile();
+        } catch (err) {
+          console.warn('[SettingsModal] Could not sync business category to user doc:', err);
+        }
+      }
+
+      setIsEditingCategory(false);
+      showToast(`Business category saved: ${summary.displayName}`);
+    } finally {
+      setIsSavingCategory(false);
+    }
   };
 
   const handleRenew = async () => {
@@ -660,6 +739,100 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
               )}
+
+              {/* Business Category & Working Model */}
+              <div
+                id="settings-business-category-card"
+                className={`p-4 rounded-xl border space-y-3 ${
+                  theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#121826] border-slate-800'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                      <span>Business Category &amp; Operating Model</span>
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {activeStore
+                        ? `Configured for ${activeStore.name}`
+                        : 'Configured for your business profile'}
+                    </p>
+                  </div>
+                  {!isCrew && !isEditingCategory && (
+                    <button
+                      type="button"
+                      id="btn-edit-business-category"
+                      onClick={() => {
+                        setDraftCategory(resolvedStoreCategory.selection);
+                        setIsEditingCategory(true);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                      <span>{resolvedStoreCategory.selection ? 'Change' : 'Set Category'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {!isEditingCategory ? (
+                  <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1.5">
+                    {resolvedStoreCategory.displayName ? (
+                      <>
+                        <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                          {resolvedStoreCategory.displayName}
+                        </div>
+                        {resolvedStoreCategory.mainCategory && resolvedStoreCategory.industryGroup && (
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {resolvedStoreCategory.mainCategory.name} › {resolvedStoreCategory.industryGroup.name}
+                          </div>
+                        )}
+                        {resolvedStoreCategory.workingModel && (
+                          <div className="text-[11px] font-semibold text-blue-600 dark:text-sky-400">
+                            Working Model: {resolvedStoreCategory.workingModel.label}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        Not configured yet. All existing billing and inventory defaults continue to work normally.
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-1">
+                    <BusinessCategorySelector
+                      idPrefix="settings-bcat"
+                      value={draftCategory}
+                      onChange={setDraftCategory}
+                      compact
+                      showWorkingModel
+                    />
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftCategory(resolvedStoreCategory.selection);
+                          setIsEditingCategory(false);
+                        }}
+                        className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        id="btn-save-business-category"
+                        disabled={isSavingCategory}
+                        onClick={handleSaveBusinessCategory}
+                        className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{isSavingCategory ? 'Saving...' : 'Save Business Category'}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Role Perspective Switcher (Demo / Dev Mode) */}
               {canShowDevRoleSwitcher && (

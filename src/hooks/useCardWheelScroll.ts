@@ -160,6 +160,7 @@ export function useCardWheelScroll({
   // Main native wheel event handler
   const handleWheelNative = useCallback(
     (e: WheelEvent) => {
+      if (typeof document !== 'undefined' && document.documentElement.dataset.modalOpen === 'true') return;
       // Allow natural fluid scroll on mobile/tablet viewports (< 1024px)
       if (typeof window !== 'undefined' && window.innerWidth < 1024) return;
 
@@ -249,6 +250,7 @@ export function useCardWheelScroll({
 
   const handleTouchMoveNative = useCallback(
     (e: TouchEvent) => {
+      if (typeof document !== 'undefined' && document.documentElement.dataset.modalOpen === 'true') return;
       if (typeof window !== 'undefined' && window.innerWidth < 1024) return;
       if (e.touches.length === 0) return;
 

@@ -106,8 +106,8 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
   {
     stepNumber: 1,
     code: '01',
-    shortTitle: 'Meet Ellic',
-    title: 'Meet Ellic',
+    shortTitle: 'Meet elic',
+    title: 'Meet elic',
     breadcrumbCategory: 'Overview',
     breadcrumbTopic: 'Connected Business Platform',
     whatIsIt:
@@ -115,12 +115,12 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     whyItMatters:
       'When records are separated, a single sale requires updating multiple places manually, leading to missed stock updates, unrecorded credit, or hours spent reconciling at night.',
     howItWorks:
-      'Ellic brings billing, inventory, payments, customers, Khata, and business insights together into one connected workflow.',
+      'elic brings billing, inventory, payments, customers, Khata, and business insights together into one connected workflow.',
     whatHappensNext:
-      'Next, see how a Business Owner sets up their store environment inside Ellic.',
+      'Next, see how a Business Owner sets up their store environment inside elic.',
     keyTakeaway:
-      'Instead of juggling disconnected methods for bills, stock, and customer credit, Ellic links them into one connected business workflow.',
-    interactivePrompt: 'Click between "Before" and "With Ellic" to see how everyday operations connect →',
+      'Instead of juggling disconnected methods for bills, stock, and customer credit, elic links them into one connected business workflow.',
+    interactivePrompt: 'Click between "Before" and "With elic" to see how everyday operations connect →',
     exploreSectionHref: '#connected-workflow',
     exploreSectionLabel: 'Explore Connected Workflow →',
   },
@@ -132,7 +132,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     breadcrumbCategory: 'Onboarding',
     breadcrumbTopic: 'Store & Operational Setup',
     whatIsIt:
-      'The Client / Business Owner establishes and controls their own dedicated business environment inside Ellic.',
+      'The Client / Business Owner establishes and controls their own dedicated business environment inside elic.',
     whyItMatters:
       'Every store has its own catalog, staff members, suppliers, and customers. Keeping these structured from day one ensures clean daily operations.',
     howItWorks:
@@ -258,11 +258,11 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     breadcrumbCategory: 'Roles & Access',
     breadcrumbTopic: 'Platform & Store Permission Levels',
     whatIsIt:
-      'Ellic separates platform administration from individual store management and counter crew operations.',
+      'elic separates platform administration from individual store management and counter crew operations.',
     whyItMatters:
       'Business owners can let counter staff create bills and record payments without giving them permission to delete business records or access platform settings.',
     howItWorks:
-      'Roles are structured across 4 distinct levels: Level 1 Super Admin & Level 2 Ellic Admin (platform operations), and Level 3 Client / Business Owner & Level 4 Crew (store operations).',
+      'Roles are structured across 4 distinct levels: Level 1 Super Admin & Level 2 elic Admin (platform operations), and Level 3 Client / Business Owner & Level 4 Crew (store operations).',
     whatHappensNext:
       'With your team operating daily billing and stock, their activity generates useful business insights.',
     keyTakeaway:
@@ -300,7 +300,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     breadcrumbCategory: 'Connected System',
     breadcrumbTopic: '01 Product → 07 Insights',
     whatIsIt:
-      'This is the core of Ellic: Product, Scanned, Bill, Stock, Payment, Khata, and Insights operating as one continuous chain.',
+      'This is the core of elic: Product, Scanned, Bill, Stock, Payment, Khata, and Insights operating as one continuous chain.',
     whyItMatters:
       'A single customer checkout at the counter updates multiple parts of the business workflow without duplicate data entry.',
     howItWorks:
@@ -321,7 +321,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     breadcrumbCategory: 'Trust & Lifecycle',
     breadcrumbTopic: 'Subscriptions, Security & Data',
     whatIsIt:
-      'Ellic combines a transparent subscription lifecycle (Onboarding → Active → Renewal → Grace Period → Restricted if unresolved) with role-based security, store separation, and data privacy controls.',
+      'elic combines a transparent subscription lifecycle (Onboarding → Active → Renewal → Grace Period → Restricted if unresolved) with role-based security, store separation, and data privacy controls.',
     whyItMatters:
       'Business owners need clear rules on how their account stays active and how their store invoices, inventory, and customer records are protected.',
     howItWorks:
@@ -329,10 +329,10 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     whatHappensNext:
       'Finally, move to Step 12 to review everything you have learned and choose your next step.',
     keyTakeaway:
-      'Ellic is designed with role-based permissions, business separation, transparent subscription stages, and documented privacy and security policies.',
+      'elic is designed with role-based permissions, business separation, transparent subscription stages, and documented privacy and security policies.',
     interactivePrompt: 'Inspect the security pillars, subscription lifecycle stages, and official legal documents below →',
     exploreSectionHref: '#why-ellix',
-    exploreSectionLabel: 'Explore Why Ellic →',
+    exploreSectionLabel: 'Explore Why elic →',
   },
   {
     stepNumber: 12,
@@ -342,16 +342,16 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     breadcrumbCategory: 'Completion',
     breadcrumbTopic: 'Your Next Step',
     whatIsIt:
-      'You have walked through the complete Ellic ecosystem: from setting up products and creating bills to recording payments, managing Khata, tracking stock, and viewing insights.',
+      'You have walked through the complete elic ecosystem: from setting up products and creating bills to recording payments, managing Khata, tracking stock, and viewing insights.',
     whyItMatters:
-      'Now that you see how one business action connects across your entire store workflow, you can choose how to experience Ellic next.',
+      'Now that you see how one business action connects across your entire store workflow, you can choose how to experience elic next.',
     howItWorks:
-      'Explore the interactive Product Preview on the website, apply to get started with your business account, sign in to an existing workspace, or contact the Ellic team.',
+      'Explore the interactive Product Preview on the website, apply to get started with your business account, sign in to an existing workspace, or contact the elic team.',
     whatHappensNext:
       'Choose any action below or click "Finish Guide" to mark your guided tour as completed.',
     keyTakeaway:
-      'You now understand how Ellic connects everyday business operations into one unified platform.',
-    interactivePrompt: 'Select how you would like to continue exploring Ellic below →',
+      'You now understand how elic connects everyday business operations into one unified platform.',
+    interactivePrompt: 'Select how you would like to continue exploring elic below →',
     exploreSectionHref: '#product',
     exploreSectionLabel: 'Explore Product Preview →',
   },

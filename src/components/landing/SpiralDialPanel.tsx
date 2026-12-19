@@ -150,8 +150,8 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
           </span>
         </div>
         <span
-          className={`text-[11px] font-medium shrink-0 ${
-            isDark ? 'text-[#94A3B8]' : 'text-slate-500'
+          className={`text-xs font-medium shrink-0 ${
+            isDark ? 'text-slate-300' : 'text-slate-600'
           }`}
         >
           {sublabel}
@@ -433,7 +433,7 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
             <div className="flex items-center justify-center gap-1 mb-0.5">
               <HubIcon aria-hidden="true" strokeWidth={1.75} className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#38BDF8]' : 'text-blue-600'}`} />
               <span
-                className={`text-[10px] font-mono font-bold ${
+                className={`text-[11px] font-mono font-bold ${
                   isDark ? 'text-[#7DD3FC]' : 'text-blue-700'
                 }`}
               >
@@ -450,8 +450,8 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
             </div>
 
             <div
-              className={`text-[9px] font-medium mt-0.5 truncate max-w-[78px] xl:max-w-[92px] ${
-                isDark ? 'text-[#94A3B8]' : 'text-slate-500'
+              className={`text-[11px] font-medium mt-0.5 truncate max-w-[82px] xl:max-w-[96px] ${
+                isDark ? 'text-slate-300' : 'text-slate-600'
               }`}
             >
               {currentItem?.tagline || sublabel}
@@ -462,13 +462,13 @@ export const SpiralDialPanel: React.FC<SpiralDialPanelProps> = ({
 
       {/* Bottom Stage Quick Summary Bar */}
       <div
-        className="px-4 py-2.5 border-t flex items-center justify-between gap-2 text-[11px] shrink-0"
+        className="px-4 py-2.5 border-t flex items-center justify-between gap-2 text-xs shrink-0"
         style={{
           borderColor: isDark ? 'rgba(148, 163, 184, 0.16)' : '#E2E8F0',
           backgroundColor: isDark ? 'rgba(7, 11, 20, 0.65)' : '#F8FAFC',
         }}
       >
-        <span className={`truncate font-medium ${isDark ? 'text-[#94A3B8]' : 'text-slate-600'}`}>
+        <span className={`truncate font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
           {currentItem?.tagline || label}
         </span>
         <span className={`font-mono font-bold tabular-nums shrink-0 ${isDark ? 'text-[#7DD3FC]' : 'text-blue-700'}`}>

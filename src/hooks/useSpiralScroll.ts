@@ -328,6 +328,7 @@ export function useSpiralScroll({
 
   const handleWheelNative = useCallback(
     (e: WheelEvent) => {
+      if (typeof document !== 'undefined' && document.documentElement.dataset.modalOpen === 'true') return;
       if (typeof window !== 'undefined' && window.innerWidth < DESKTOP_SPIRAL_MIN_WIDTH) return;
       const dy = e.deltaY;
       if (Math.abs(dy) < 2) return;

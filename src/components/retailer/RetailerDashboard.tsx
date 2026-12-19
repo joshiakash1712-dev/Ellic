@@ -45,6 +45,7 @@ import { ScrollChartReveal } from '../common/ScrollChartReveal';
 import { computeStoreFinancialMetrics, getInvoiceGrandTotal } from '../../utils/analyticsMetrics';
 import { InvoiceModal } from '../common/InvoiceModal';
 import { POSInvoice } from '../../types';
+import { resolveBusinessCategorySummary } from '../../data/businessCategories';
 
 export interface RetailerDashboardProps {
   onNavigateToInventory: () => void;
@@ -684,7 +685,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
 
           <button
             onClick={onNavigateToReports || onNavigateToInventory}
-            className="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-200 hover:text-white border border-slate-700 text-xs font-bold transition-all flex items-center justify-center gap-2 mt-3 cursor-pointer"
+            className="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-bold transition-all flex items-center justify-center gap-2 mt-3 cursor-pointer"
           >
             <BarChart3 className="w-4 h-4 text-sky-400" />
             <span>Open Financial Reports</span>
@@ -1204,6 +1205,16 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             </div>
 
             <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm p-2.5 rounded-xl bg-[#070B14] border border-slate-800">
+                <span className="text-slate-300 font-medium shrink-0">Business Category</span>
+                <span
+                  className="text-white font-semibold text-xs text-right truncate"
+                  title={resolveBusinessCategorySummary(activeStore).breadcrumb || resolveBusinessCategorySummary(activeStore).displayName}
+                >
+                  {resolveBusinessCategorySummary(activeStore).displayName || activeStore?.businessType || 'General Retail'}
+                </span>
+              </div>
+
               <div className="flex items-center justify-between text-xs sm:text-sm p-2.5 rounded-xl bg-[#070B14] border border-slate-800">
                 <span className="text-slate-300 font-medium">Catalog Status</span>
                 <span className="text-white font-semibold text-xs tabular-nums">

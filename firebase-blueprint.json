@@ -99,6 +99,14 @@
         "updatedAt": {
           "type": "string",
           "description": "ISO timestamp of last credential synchronization or update"
+        },
+        "businessCategory": {
+          "type": "object",
+          "description": "Structured 3-level business category selection (mainCategoryId, industryGroupId, businessTypeId, customBusinessTypeName, workingModel)"
+        },
+        "onboardingInquiry": {
+          "type": "object",
+          "description": "Merchant onboarding setup inquiry details"
         }
       },
       "required": ["uid"]
@@ -118,6 +126,13 @@
         "email": { "type": "string", "maxLength": 128 },
         "currency": { "type": "string", "maxLength": 8 },
         "upiId": { "type": "string", "maxLength": 64 },
+        "businessType": { "type": "string", "maxLength": 128 },
+        "mainCategoryId": { "type": "string", "maxLength": 64 },
+        "industryGroupId": { "type": "string", "maxLength": 64 },
+        "businessTypeId": { "type": "string", "maxLength": 64 },
+        "customBusinessTypeName": { "type": "string", "maxLength": 128 },
+        "workingModel": { "type": "string", "maxLength": 64 },
+        "businessCategory": { "type": "object" },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },
@@ -259,6 +274,13 @@
         "ownerName": { "type": "string", "maxLength": 128 },
         "email": { "type": "string", "maxLength": 128 },
         "phone": { "type": "string", "maxLength": 32 },
+        "businessType": { "type": "string", "maxLength": 128 },
+        "mainCategoryId": { "type": "string", "maxLength": 64 },
+        "industryGroupId": { "type": "string", "maxLength": 64 },
+        "businessTypeId": { "type": "string", "maxLength": 64 },
+        "customBusinessTypeName": { "type": "string", "maxLength": 128 },
+        "workingModel": { "type": "string", "maxLength": 64 },
+        "businessCategory": { "type": "object" },
         "status": { "type": "string", "maxLength": 32 },
         "storeCount": { "type": "number" },
         "submittedAt": { "type": "string" }

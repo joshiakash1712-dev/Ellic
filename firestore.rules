@@ -212,6 +212,33 @@ service cloud.firestore {
     // -------------------------------------------------------------
     // Data Shape Validation Blueprints & Crew Invoice Validators
     // -------------------------------------------------------------
+    function isValidBusinessCategoryMap(cat) {
+      return cat is map &&
+        cat.size() <= 8 &&
+        'mainCategoryId' in cat && cat.mainCategoryId is string && cat.mainCategoryId.size() > 0 && cat.mainCategoryId.size() <= 64 &&
+        'industryGroupId' in cat && cat.industryGroupId is string && cat.industryGroupId.size() > 0 && cat.industryGroupId.size() <= 64 &&
+        'businessTypeId' in cat && cat.businessTypeId is string && cat.businessTypeId.size() > 0 && cat.businessTypeId.size() <= 64 &&
+        (!('customBusinessTypeName' in cat) || (cat.customBusinessTypeName is string && cat.customBusinessTypeName.size() <= 128)) &&
+        (!('workingModel' in cat) || (cat.workingModel is string && cat.workingModel.size() <= 64)) &&
+        (!('legacyCategoryLabel' in cat) || (cat.legacyCategoryLabel is string && cat.legacyCategoryLabel.size() <= 128)) &&
+        (!('updatedAt' in cat) || (cat.updatedAt is string && cat.updatedAt.size() <= 64));
+    }
+
+    function isValidOnboardingInquiry(inq) {
+      return inq is map &&
+        inq.size() <= 16 &&
+        (!('storeName' in inq) || (inq.storeName is string && inq.storeName.size() <= 128)) &&
+        (!('businessNeed' in inq) || (inq.businessNeed is string && inq.businessNeed.size() <= 64)) &&
+        (!('shopType' in inq) || inq.shopType == null || (inq.shopType is string && inq.shopType.size() <= 128)) &&
+        (!('businessType' in inq) || inq.businessType == null || (inq.businessType is string && inq.businessType.size() <= 128)) &&
+        (!('mainCategoryId' in inq) || inq.mainCategoryId == null || (inq.mainCategoryId is string && inq.mainCategoryId.size() <= 64)) &&
+        (!('industryGroupId' in inq) || inq.industryGroupId == null || (inq.industryGroupId is string && inq.industryGroupId.size() <= 64)) &&
+        (!('businessTypeId' in inq) || inq.businessTypeId == null || (inq.businessTypeId is string && inq.businessTypeId.size() <= 64)) &&
+        (!('customBusinessTypeName' in inq) || inq.customBusinessTypeName == null || (inq.customBusinessTypeName is string && inq.customBusinessTypeName.size() <= 128)) &&
+        (!('workingModel' in inq) || inq.workingModel == null || (inq.workingModel is string && inq.workingModel.size() <= 64)) &&
+        (!('city' in inq) || (inq.city is string && inq.city.size() <= 128));
+    }
+
     function isValidUser(data) {
       return data.uid is string &&
         data.uid.size() > 0 &&
@@ -233,7 +260,9 @@ service cloud.firestore {
         (!('disabled' in data) || data.disabled is bool) &&
         (!('totpEnrolled' in data) || data.totpEnrolled is bool) &&
         (!('twoFactorEnabled' in data) || data.twoFactorEnabled is bool) &&
-        (!('twoFactorType' in data) || (data.twoFactorType is string && data.twoFactorType.size() <= 32));
+        (!('twoFactorType' in data) || (data.twoFactorType is string && data.twoFactorType.size() <= 32)) &&
+        (!('businessCategory' in data) || isValidBusinessCategoryMap(data.businessCategory)) &&
+        (!('onboardingInquiry' in data) || isValidOnboardingInquiry(data.onboardingInquiry));
     }
 
     function isValidBusinessApplication(data) {
@@ -242,7 +271,14 @@ service cloud.firestore {
         data.ownerName is string && data.ownerName.size() > 0 && data.ownerName.size() <= 128 &&
         data.email is string && data.email.size() > 0 && data.email.size() <= 128 &&
         data.phone is string && data.phone.size() > 0 && data.phone.size() <= 32 &&
-        data.status is string && data.status.size() <= 32;
+        data.status is string && data.status.size() <= 32 &&
+        (!('businessType' in data) || (data.businessType is string && data.businessType.size() <= 128)) &&
+        (!('mainCategoryId' in data) || (data.mainCategoryId is string && data.mainCategoryId.size() <= 64)) &&
+        (!('industryGroupId' in data) || (data.industryGroupId is string && data.industryGroupId.size() <= 64)) &&
+        (!('businessTypeId' in data) || (data.businessTypeId is string && data.businessTypeId.size() <= 64)) &&
+        (!('customBusinessTypeName' in data) || (data.customBusinessTypeName is string && data.customBusinessTypeName.size() <= 128)) &&
+        (!('workingModel' in data) || (data.workingModel is string && data.workingModel.size() <= 64)) &&
+        (!('businessCategory' in data) || isValidBusinessCategoryMap(data.businessCategory));
     }
 
     function isValidStore(data) {
@@ -250,7 +286,14 @@ service cloud.firestore {
         data.id.size() > 0 && data.id.size() <= 128 &&
         data.name is string && data.name.size() > 0 && data.name.size() <= 128 &&
         (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
-        (!('clientId' in data) || (data.clientId is string && data.clientId.size() <= 128));
+        (!('clientId' in data) || (data.clientId is string && data.clientId.size() <= 128)) &&
+        (!('businessType' in data) || (data.businessType is string && data.businessType.size() <= 128)) &&
+        (!('mainCategoryId' in data) || (data.mainCategoryId is string && data.mainCategoryId.size() <= 64)) &&
+        (!('industryGroupId' in data) || (data.industryGroupId is string && data.industryGroupId.size() <= 64)) &&
+        (!('businessTypeId' in data) || (data.businessTypeId is string && data.businessTypeId.size() <= 64)) &&
+        (!('customBusinessTypeName' in data) || (data.customBusinessTypeName is string && data.customBusinessTypeName.size() <= 128)) &&
+        (!('workingModel' in data) || (data.workingModel is string && data.workingModel.size() <= 64)) &&
+        (!('businessCategory' in data) || isValidBusinessCategoryMap(data.businessCategory));
     }
 
     function isValidProduct(data) {
@@ -468,7 +511,9 @@ service cloud.firestore {
               'passwordSynchronized',
               'totpEnrolled',
               'twoFactorEnabled',
-              'twoFactorType'
+              'twoFactorType',
+              'businessCategory',
+              'onboardingInquiry'
             ])
           )
         );
@@ -582,6 +627,13 @@ service cloud.firestore {
               'isOnline',
               'currency',
               'upiId',
+              'businessType',
+              'mainCategoryId',
+              'industryGroupId',
+              'businessTypeId',
+              'customBusinessTypeName',
+              'workingModel',
+              'businessCategory',
               'updatedAt'
             ])
           )

@@ -23,7 +23,9 @@ import {
   PlayCircle,
   AlertTriangle
 } from 'lucide-react';
-import { Store } from '../../types';
+import { BusinessCategorySelection, Store } from '../../types';
+import { resolveBusinessCategorySummary } from '../../data/businessCategories';
+import { BusinessCategorySelector } from '../common/BusinessCategorySelector';
 
 interface AdminStoresProps {
   onOpenAddStore?: () => void;
@@ -65,6 +67,7 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
     longitude: 72.8777,
     isOnline: true
   });
+  const [categorySelection, setCategorySelection] = useState<BusinessCategorySelection | null>(null);
 
   const cities = useMemo(() => {
     const list = Array.from(new Set(stores.map(s => s.city)));
@@ -109,14 +112,40 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
       longitude: 72.8777,
       isOnline: true
     });
+    setCategorySelection(null);
     setIsAddModalOpen(true);
+  };
+
+  const buildCategoryPatch = (sel: BusinessCategorySelection | null) => {
+    if (!sel) return {};
+    const summary = resolveBusinessCategorySummary(sel);
+    return {
+      mainCategoryId: sel.mainCategoryId,
+      industryGroupId: sel.industryGroupId,
+      businessTypeId: sel.businessTypeId,
+      ...(sel.customBusinessTypeName?.trim()
+        ? { customBusinessTypeName: sel.customBusinessTypeName.trim() }
+        : { customBusinessTypeName: '' }),
+      ...(sel.workingModel ? { workingModel: sel.workingModel } : {}),
+      businessType: summary.displayName,
+      businessCategory: {
+        ...sel,
+        ...(sel.customBusinessTypeName?.trim()
+          ? { customBusinessTypeName: sel.customBusinessTypeName.trim() }
+          : {}),
+        updatedAt: new Date().toISOString(),
+      },
+    };
   };
 
   const handleCreateStore = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.gstin.trim()) return;
 
-    addStore(formData);
+    addStore({
+      ...formData,
+      ...buildCategoryPatch(categorySelection),
+    });
     setIsAddModalOpen(false);
   };
 
@@ -136,13 +165,17 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
       longitude: store.longitude,
       isOnline: store.isOnline
     });
+    setCategorySelection(resolveBusinessCategorySummary(store).selection);
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStore || !formData.name.trim()) return;
 
-    updateStore(editingStore.id, formData);
+    updateStore(editingStore.id, {
+      ...formData,
+      ...buildCategoryPatch(categorySelection),
+    });
     setEditingStore(null);
   };
 
@@ -286,6 +319,15 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
                       <MapPin className="w-3 h-3 text-slate-500" />
                       <span>{st.city} • {st.timings}</span>
                     </div>
+                    {(() => {
+                      const cat = resolveBusinessCategorySummary(st);
+                      return cat.displayName ? (
+                        <div className="text-[11px] text-sky-400/90 font-semibold truncate">
+                          {cat.displayName}
+                          {cat.workingModel ? ` · ${cat.workingModel.shortLabel}` : ''}
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
@@ -501,6 +543,19 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
                   </div>
                 </div>
 
+                <div className="pt-2 border-t border-slate-800 space-y-2">
+                  <label className="text-[11px] font-semibold text-slate-300 block">
+                    Business Category &amp; Operating Model (Optional)
+                  </label>
+                  <BusinessCategorySelector
+                    idPrefix="admin-add-store-bcat"
+                    value={categorySelection}
+                    onChange={setCategorySelection}
+                    compact
+                    allowClear
+                  />
+                </div>
+
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
                   <button
                     type="button"
@@ -611,6 +666,19 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
                   />
                 </div>
 
+                <div className="pt-2 border-t border-slate-800 space-y-2">
+                  <label className="text-[11px] font-semibold text-slate-300 block">
+                    Business Category &amp; Operating Model
+                  </label>
+                  <BusinessCategorySelector
+                    idPrefix="admin-edit-store-bcat"
+                    value={categorySelection}
+                    onChange={setCategorySelection}
+                    compact
+                    allowClear
+                  />
+                </div>
+
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
                   <button
                     type="button"
@@ -680,6 +748,23 @@ export const AdminStores: React.FC<AdminStoresProps> = () => {
                   <div className="text-slate-400 font-semibold">Physical Dispatch Address</div>
                   <div className="text-slate-200">{selectedStoreDetail.address}, {selectedStoreDetail.city}</div>
                 </div>
+
+                {(() => {
+                  const specCat = resolveBusinessCategorySummary(selectedStoreDetail);
+                  return (
+                    <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-1">
+                      <div className="text-slate-400 font-semibold">Business Category</div>
+                      <div className="text-slate-200 font-semibold">
+                        {specCat.breadcrumb || 'Not set (General Retail defaults)'}
+                      </div>
+                      {specCat.workingModel && (
+                        <div className="text-[11px] text-sky-400">
+                          Working Model: {specCat.workingModel.label}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <button

@@ -2904,6 +2904,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     const renewalDate = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
 
     // 1. Provision New Store
+    const categoryFields = {
+      ...(targetApp.businessType ? { businessType: targetApp.businessType } : {}),
+      ...(targetApp.mainCategoryId ? { mainCategoryId: targetApp.mainCategoryId } : {}),
+      ...(targetApp.industryGroupId ? { industryGroupId: targetApp.industryGroupId } : {}),
+      ...(targetApp.businessTypeId ? { businessTypeId: targetApp.businessTypeId } : {}),
+      ...(targetApp.customBusinessTypeName ? { customBusinessTypeName: targetApp.customBusinessTypeName } : {}),
+      ...(targetApp.workingModel ? { workingModel: targetApp.workingModel } : {}),
+      ...(targetApp.businessCategory ? { businessCategory: targetApp.businessCategory } : {}),
+    };
+
     const newStore: Store = {
       id: storeId,
       clientId,
@@ -2922,7 +2932,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       image: '',
       latitude: 19.0760,
       longitude: 72.8777,
-      isOnline: true
+      isOnline: true,
+      ...categoryFields
     };
 
     setStores(prev => {
@@ -2963,6 +2974,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
           city: newStore.city,
           ownerUid: newStore.ownerUid,
           ownerEmail: newStore.ownerEmail,
+          ...categoryFields,
           createdAt: new Date().toISOString()
         }, { merge: true });
 

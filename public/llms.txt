@@ -1,13 +1,13 @@
-# Ellic
+# elic
 
-> Business management, without the complexity. Ellic connects POS billing, GST invoice generation, real-time inventory management, customer Khata credit ledgers, multi-tender UPI payments, transaction history, and business reports into one web platform for local retailers and small businesses in India.
+> Business management, without the complexity. elic connects POS billing, GST invoice generation, real-time inventory management, customer Khata credit ledgers, multi-tender UPI payments, transaction history, and business reports into one web platform for local retailers and small businesses in India.
 
 ## Official Website
 - Canonical URL: https://ellico.ai.studio/
 - Support Email: support@ellic.com
 
 ## Product Overview & Purpose
-Ellic is a web-based business management SaaS built to replace disconnected paper registers, manual Khata notebooks, and fragmented billing sheets with a unified browser workspace that runs on standard laptops, desktops, and tablets.
+elic is a web-based business management SaaS built to replace disconnected paper registers, manual Khata notebooks, and fragmented billing sheets with a unified browser workspace that runs on standard laptops, desktops, and tablets.
 
 ## Target Businesses & Explicit Exclusion
 - Built for: Kirana & grocery stores, supermarkets & mini-marts, apparel & fashion boutiques, electronics & mobile shops, hardware/electrical suppliers, general retail merchants, and B2B wholesalers in India.
@@ -29,7 +29,7 @@ Ellic is a web-based business management SaaS built to replace disconnected pape
 
 ## Important Limitations & Scope Transparency
 - **Not a CA or GSP**: Calculates GST breakdowns & exports GSTR-1 summaries from merchant inputs; merchants remain responsible for verifying tax rates and filing statutory returns on the GST portal.
-- **Direct UPI Settlement**: Encodes the store's VPA locally in QR codes; Ellic does not custody funds or auto-verify bank webhooks inside POS.
+- **Direct UPI Settlement**: Encodes the store's VPA locally in QR codes; elic does not custody funds or auto-verify bank webhooks inside POS.
 - **Manual WhatsApp Links**: Opens `api.whatsapp.com/send` for user-triggered sharing rather than unattended Business Cloud API automation.
 - **Subscription Tax & Additional Charges**: Whether subscription prices are inclusive or exclusive of 18% GST, extra-store/extra-register fees, and custom setup fees require business confirmation before billing.
 - **Certifications**: Does not claim SOC 2, ISO 27001, PCI DSS, or tax-authority certifications.

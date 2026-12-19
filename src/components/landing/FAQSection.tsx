@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, Search, MessageCircle, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { VERIFIED_FAQ_ITEMS, type KnowledgeSlug } from '../../config/seoContent';
 
 const faqData = VERIFIED_FAQ_ITEMS;
+const DEFAULT_VISIBLE_FAQ_COUNT = 6;
 
 interface FAQSectionProps {
   onOpenContact?: () => void;
@@ -13,10 +13,10 @@ interface FAQSectionProps {
 export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact, onOpenKnowledgePage }) => {
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({
     'what-is-ellic': true,
-    'only-for-billing': true,
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [showAllFaqs, setShowAllFaqs] = useState(false);
 
   const toggleItem = (id: string) => {
     setOpenItems((prev) => ({
@@ -52,15 +52,19 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact, onOpenKno
     return matchesSearch && matchesCategory;
   });
 
+  const isFiltered = searchQuery.trim().length > 0 || selectedCategory !== 'all';
+  const visibleFaqs =
+    isFiltered || showAllFaqs ? filteredFaqs : filteredFaqs.slice(0, DEFAULT_VISIBLE_FAQ_COUNT);
+
   return (
     <section
       id="faq"
-      className="py-16 sm:py-20 md:py-28 scroll-mt-20 bg-[#F8FAFC] dark:bg-[#070B14] border-b border-slate-200 dark:border-slate-800/80 transition-colors duration-200"
+      className="py-16 sm:py-20 md:py-24 scroll-mt-20 bg-[#F8FAFC] dark:bg-[#070B14] border-b border-slate-200 dark:border-slate-800/80 transition-colors duration-200"
     >
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          <div className="text-xs font-semibold tracking-wide text-blue-600 dark:text-sky-400 select-none mb-2">
+          <div className="text-xs font-semibold tracking-wide text-blue-700 dark:text-sky-400 select-none mb-2">
             Frequently Asked Questions
           </div>
           <h2
@@ -69,8 +73,8 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact, onOpenKno
           >
             Clear answers to common questions.
           </h2>
-          <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-            Everything you need to know about adopting Ellic for your store operations.
+          <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Everything you need to know about adopting elic for your store operations.
           </p>
         </div>
 
@@ -159,64 +163,81 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact, onOpenKno
         </div>
 
         {/* Unified Architectural Hairline Accordion */}
-        {filteredFaqs.length > 0 ? (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E1726] divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
-            {filteredFaqs.map((item) => {
-              const isOpen = Boolean(openItems[item.id]);
+        {visibleFaqs.length > 0 ? (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E1726] divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
+              {visibleFaqs.map((item) => {
+                const isOpen = Boolean(openItems[item.id]);
 
-              return (
-                <div
-                  key={item.id}
-                  id={`faq-item-${item.id}`}
-                  className={`transition-colors ${
-                    isOpen ? 'bg-slate-50/70 dark:bg-slate-900/45' : ''
-                  }`}
-                >
-                  <button
-                    type="button"
-                    data-cursor="hover"
-                    onClick={() => toggleItem(item.id)}
-                    aria-expanded={isOpen}
-                    aria-controls={`faq-answer-${item.id}`}
-                    className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 cursor-pointer hover:bg-slate-50/60 dark:hover:bg-slate-900/35 transition-colors"
+                return (
+                  <div
+                    key={item.id}
+                    id={`faq-item-${item.id}`}
+                    className={`transition-colors duration-150 ${
+                      isOpen ? 'bg-slate-50/70 dark:bg-slate-900/45' : ''
+                    }`}
                   >
-                    <span className="font-semibold text-sm sm:text-base text-slate-950 dark:text-white leading-snug">
-                      {item.question}
-                    </span>
+                    <button
+                      type="button"
+                      data-cursor="hover"
+                      onClick={() => toggleItem(item.id)}
+                      aria-expanded={isOpen}
+                      aria-controls={`faq-answer-${item.id}`}
+                      className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 cursor-pointer hover:bg-slate-50/60 dark:hover:bg-slate-900/35 transition-colors duration-150"
+                    >
+                      <span className="font-semibold text-sm sm:text-base text-slate-950 dark:text-white leading-snug">
+                        {item.question}
+                      </span>
 
-                    <ChevronDown
-                      aria-hidden="true"
-                      strokeWidth={1.75}
-                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                        isOpen
-                          ? 'rotate-180 text-blue-600 dark:text-sky-400'
-                          : 'text-slate-400 dark:text-slate-500'
-                      }`}
-                    />
-                  </button>
+                      <ChevronDown
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
+                          isOpen
+                            ? 'rotate-180 text-blue-600 dark:text-sky-400'
+                            : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      />
+                    </button>
 
-                  <AnimatePresence initial={false}>
                     {isOpen && (
-                      <motion.div
+                      <div
                         id={`faq-answer-${item.id}`}
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                        className="overflow-hidden"
+                        className="px-5 sm:px-6 pb-5 pt-0.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-3xl"
                       >
-                        <div className="px-5 sm:px-6 pb-5 pt-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-                          {item.answer}
-                        </div>
-                      </motion.div>
+                        {item.answer}
+                      </div>
                     )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
+                  </div>
+                );
+              })}
+            </div>
+
+            {!isFiltered && filteredFaqs.length > DEFAULT_VISIBLE_FAQ_COUNT && (
+              <div className="flex justify-center pt-1">
+                <button
+                  id="btn-faq-show-all"
+                  type="button"
+                  onClick={() => setShowAllFaqs((prev) => !prev)}
+                  aria-expanded={showAllFaqs}
+                  className="min-h-[42px] px-5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E1726] hover:border-blue-500/40 dark:hover:border-sky-500/40 text-xs sm:text-sm font-semibold text-blue-700 dark:text-sky-400 transition-colors duration-150 inline-flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span>
+                    {showAllFaqs
+                      ? `Show top ${DEFAULT_VISIBLE_FAQ_COUNT} FAQs`
+                      : `Show all ${filteredFaqs.length} FAQs`}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    strokeWidth={1.75}
+                    className={`w-4 h-4 transition-transform duration-150 ${showAllFaqs ? 'rotate-180' : ''}`}
+                  />
+                </button>
+              </div>
+            )}
           </div>
         ) : (
-          <div className="py-12 px-4 text-center text-slate-500 dark:text-slate-400 bg-white dark:bg-[#0E1726] rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+          <div className="py-12 px-4 text-center text-slate-600 dark:text-slate-300 bg-white dark:bg-[#0E1726] rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
             <p className="text-sm font-medium">
               {searchQuery
                 ? `No matching questions found for "${searchQuery}".`
@@ -228,7 +249,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenContact, onOpenKno
                 setSearchQuery('');
                 setSelectedCategory('all');
               }}
-              className="mt-3 min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold text-blue-600 dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors"
+              className="mt-3 min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold text-blue-700 dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors"
             >
               Clear search &amp; topic filter
             </button>

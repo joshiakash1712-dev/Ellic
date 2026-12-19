@@ -128,8 +128,8 @@ describe('Ellic — AI Discoverability, SEO & Machine-Readability Suite', () => 
     const homePrerender = renderPrerenderedAppHtml('/', CANONICAL_ORIGIN);
     const combinedDocs = `${homePrerender}\n${llmsTxt}\n${llmsFullTxt}`;
 
-    // 1. What is Ellic & target audience
-    expect(combinedDocs).toContain('Ellic');
+    // 1. What is elic & target audience
+    expect(combinedDocs).toMatch(/\belic\b/);
     expect(combinedDocs).toMatch(/excluding restaurants/i);
     expect(combinedDocs).toMatch(/kirana|supermarket|wholesaler/i);
 
@@ -177,6 +177,7 @@ describe('Ellic — AI Discoverability, SEO & Machine-Readability Suite', () => 
       const rendered = renderPrerenderedAppHtml(routePath, CANONICAL_ORIGIN);
       expect(rendered).toContain('ellix-ssr-shell');
       expect(rendered).toContain('ellix-ssr-loading-status');
+      expect(rendered).not.toContain('Loading interactive interface...');
       expect(rendered).not.toMatch(/<\/?div\b/i);
     }
 
@@ -184,6 +185,7 @@ describe('Ellic — AI Discoverability, SEO & Machine-Readability Suite', () => 
     expect(homeHtml).toContain('ellix-ssr-header');
     expect(homeHtml).toContain('ellix-ssr-card');
     expect(homeHtml).toContain('ellix-ssr-footer');
+    expect(homeHtml).not.toContain('Loading interactive interface...');
 
     const authSplashMarkup = renderToStaticMarkup(
       React.createElement(AuthLoadingScreen, { label: 'Restoring session...' })

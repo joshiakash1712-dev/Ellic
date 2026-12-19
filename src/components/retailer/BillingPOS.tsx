@@ -39,7 +39,11 @@ import {
   AlertTriangle,
   Banknote,
   Landmark,
-  Clock
+  Clock,
+  PauseCircle,
+  PlayCircle,
+  ShieldCheck,
+  Wallet
 } from 'lucide-react';
 import { calculateLineItemAndBillTotals, round2 } from '../../utils/analyticsMetrics';
 import { StockStatusBadge } from '../common/StockStatusBadge';
@@ -54,6 +58,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
     isDemoMode,
     products,
     customers,
+    invoices,
     createInvoice,
     activeStore,
     addCustomer,
@@ -70,6 +75,18 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
   const isActuallyLoading = isLoading ?? isDataLoading;
 
   const [mobileTab, setMobileTab] = useState<'catalog' | 'cart'>('catalog');
+  const [posViewMode, setPosViewMode] = useState<'cashier' | 'owner'>('cashier');
+  const [parkedBills, setParkedBills] = useState<
+    Array<{
+      id: string;
+      customerId: string | null;
+      customerName: string;
+      cart: { product: Product; quantity: number; discount: number }[];
+      parkedAt: string;
+      total: number;
+    }>
+  >([]);
+  const [auditEntries, setAuditEntries] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [cart, setCart] = useState<{ product: Product; quantity: number; discount: number }[]>([]);
@@ -237,10 +254,19 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
   };
 
   const removeFromCart = (productId: string) => {
+    const removed = cart.find(item => item.product.id === productId);
+    if (removed) {
+      const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+      setAuditEntries(prev => [`${timeStr} · Removed "${removed.product.name}" (x${removed.quantity}) from bill`, ...prev.slice(0, 5)]);
+    }
     setCart(prev => prev.filter(item => item.product.id !== productId));
   };
 
   const clearCart = () => {
+    if (cart.length > 0) {
+      const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+      setAuditEntries(prev => [`${timeStr} · Cleared active cart (${cart.length} line items)`, ...prev.slice(0, 5)]);
+    }
     setCart([]);
     setBillDiscountPercent(0);
     setFlatDiscountInput('');
@@ -583,6 +609,47 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
     setIsShortcutsModalOpen(prev => !prev);
   };
 
+  // F5: Hold / Park Current Cart
+  const handleParkCurrentBill = () => {
+    if (cart.length === 0) {
+      triggerShortcutNotice('Add items before parking a bill (F5)');
+      return;
+    }
+    const parkId = `PARK-${100 + parkedBills.length + 1}`;
+    const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    setParkedBills(prev => [
+      {
+        id: parkId,
+        customerId: selectedCustomer?.id || null,
+        customerName: selectedCustomer?.name || 'Walk-in Customer',
+        cart: [...cart],
+        parkedAt: timeStr,
+        total: grandTotal
+      },
+      ...prev
+    ]);
+    setCart([]);
+    setBillDiscountPercent(0);
+    setFlatDiscountInput('');
+    triggerShortcutNotice(`Parked bill ${parkId} (${cart.length} items · ₹${grandTotal})`);
+  };
+
+  // F6: Recall Latest Parked Bill
+  const handleRecallParkedBill = (parkedId?: string) => {
+    if (parkedBills.length === 0) {
+      triggerShortcutNotice('No parked bills waiting to recall (F6)');
+      return;
+    }
+    const target = parkedId ? parkedBills.find(b => b.id === parkedId) : parkedBills[0];
+    if (!target) return;
+    setCart(target.cart);
+    const matchedCust = target.customerId ? customers.find(c => c.id === target.customerId) || null : null;
+    setSelectedCustomer(matchedCust);
+    setParkedBills(prev => prev.filter(b => b.id !== target.id));
+    setMobileTab('cart');
+    triggerShortcutNotice(`Recalled ${target.id} (${target.customerName})`);
+  };
+
   // Esc: Close open dialogs or clear search
   const handleEscapeKey = () => {
     if (isShortcutsModalOpen) {
@@ -629,6 +696,12 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
   const handleEscapeKeyRef = useRef(handleEscapeKey);
   handleEscapeKeyRef.current = handleEscapeKey;
 
+  const handleParkCurrentBillRef = useRef(handleParkCurrentBill);
+  handleParkCurrentBillRef.current = handleParkCurrentBill;
+
+  const handleRecallParkedBillRef = useRef(handleRecallParkedBill);
+  handleRecallParkedBillRef.current = handleRecallParkedBill;
+
   // Global Keyboard Shortcuts Listener
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -638,6 +711,12 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
       if (e.key === 'F2') {
         e.preventDefault();
         handleStartNewSaleRef.current();
+      } else if (e.key === 'F5') {
+        e.preventDefault();
+        handleParkCurrentBillRef.current();
+      } else if (e.key === 'F6') {
+        e.preventDefault();
+        handleRecallParkedBillRef.current();
       } else if (e.key === 'F8') {
         e.preventDefault();
         handleCompleteSaleShortcutRef.current();
@@ -712,7 +791,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
   return (
     <div key="pos-ready" className="space-y-4 ellix-fade-in">
-      {/* Active Store Visibility Header (FIX 3: Immediate Active Store Identification) */}
+      {/* Active Store Visibility Header + Cashier / Owner Mode Switch */}
       <div className="bg-[#121826] border border-emerald-500/25 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
@@ -722,10 +801,93 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
             {activeStore?.name || 'Retail Store'}{activeStore?.city ? ` · ${activeStore.city}` : ''}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-slate-400">
-          <span>Cashier: <strong className="text-slate-200">{userProfile?.displayName || storeUser?.name || (isCrew ? 'Store Crew' : 'Store Owner')}</strong></span>
+
+        <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-400">
+          <span>
+            Cashier: <strong className="text-slate-200">{userProfile?.displayName || storeUser?.name || (isCrew ? 'Store Crew' : 'Store Owner')}</strong>
+          </span>
+          {!isCrew && (
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0A0E1A] border border-slate-700/80">
+              <button
+                type="button"
+                onClick={() => setPosViewMode('cashier')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                  posViewMode === 'cashier' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Cashier Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => setPosViewMode('owner')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                  posViewMode === 'owner' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Owner Shift View
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Owner Shift Drawer Tally, Settlement, Khata Dues & Audit Panel */}
+      {!isCrew && posViewMode === 'owner' && (() => {
+        const cashSum = invoices.reduce((sum, inv) => {
+          if (inv.paymentMethod === 'cash') return sum + (inv.grandTotal || 0);
+          if (inv.paymentMethod === 'split') return sum + (inv.splitDetails?.cashAmount || 0);
+          return sum;
+        }, 0);
+        const upiSum = invoices.reduce((sum, inv) => {
+          if (inv.paymentMethod === 'upi') return sum + (inv.grandTotal || 0);
+          if (inv.paymentMethod === 'split') return sum + (inv.splitDetails?.upiAmount || 0);
+          return sum;
+        }, 0);
+        const totalKhataDue = customers.reduce((sum, c) => sum + (c.creditBalance || 0), 0);
+        const lowStockCount = products.filter(p => p.stock <= p.minThreshold).length;
+        const openingFloat = 2500;
+        const expectedDrawer = round2(openingFloat + cashSum);
+
+        return (
+          <div className="p-4 rounded-xl bg-[#121826] border border-sky-500/30 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs tabular-nums">
+            <div className="p-3 rounded-lg bg-[#0A0E1A] border border-slate-800 space-y-1">
+              <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
+                <Wallet className="w-3.5 h-3.5 text-sky-400" />
+                <span>Shift Drawer Tally</span>
+              </div>
+              <div className="text-base font-black text-emerald-400 font-mono">₹{expectedDrawer.toLocaleString('en-IN')}</div>
+              <div className="text-[11px] text-slate-400">Float ₹2,500 + Cash ₹{round2(cashSum).toLocaleString('en-IN')}</div>
+            </div>
+
+            <div className="p-3 rounded-lg bg-[#0A0E1A] border border-slate-800 space-y-1">
+              <div className="text-slate-400 font-semibold">Cash vs. UPI Settlement</div>
+              <div className="text-sm font-bold text-white font-mono">
+                UPI ₹{round2(upiSum).toLocaleString('en-IN')} · Cash ₹{round2(cashSum).toLocaleString('en-IN')}
+              </div>
+              <div className="text-[11px] text-slate-400">{invoices.length} settled invoices in register</div>
+            </div>
+
+            <div className="p-3 rounded-lg bg-[#0A0E1A] border border-slate-800 space-y-1">
+              <div className="text-slate-400 font-semibold">Khata Dues &amp; Stock Alerts</div>
+              <div className="text-sm font-bold text-amber-400 font-mono">
+                ₹{round2(totalKhataDue).toLocaleString('en-IN')} due · {lowStockCount} low-stock
+              </div>
+              <div className="text-[11px] text-slate-400">{customers.filter(c => (c.creditBalance || 0) > 0).length} active Khata accounts</div>
+            </div>
+
+            <div className="p-3 rounded-lg bg-[#0A0E1A] border border-slate-800 space-y-1">
+              <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Counter Audit Log</span>
+              </div>
+              <div className="text-[11px] text-slate-300 font-mono truncate">
+                {auditEntries[0] || 'No cart deletes/voids in current session'}
+              </div>
+              <div className="text-[10px] text-slate-500">All overrides &amp; cart clears tracked live</div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Mobile POS Navigation Segment (lg:hidden) */}
       <div className="flex lg:hidden bg-[#121826] p-1.5 rounded-xl border border-slate-800 gap-1 shadow-lg">
@@ -806,6 +968,26 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
               <kbd className="px-1 py-0.2 rounded bg-purple-500/20 text-purple-300 font-mono text-[10px] font-bold">F7</kbd>
               <span>Scanner</span>
             </button>
+
+            <button
+              type="button"
+              onClick={handleParkCurrentBill}
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors"
+              title="Hold / Park Current Bill (F5)"
+            >
+              <kbd className="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">F5</kbd>
+              <span>Hold Bill</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleRecallParkedBill()}
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors"
+              title="Recall Parked Bill (F6)"
+            >
+              <kbd className="px-1 py-0.2 rounded bg-sky-500/20 text-sky-300 font-mono text-[10px] font-bold">F6</kbd>
+              <span>Recall ({parkedBills.length})</span>
+            </button>
           </div>
         </div>
 
@@ -820,6 +1002,29 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
           <kbd className="px-1 py-0.2 rounded bg-slate-900 border border-emerald-500/40 text-emerald-300 font-mono text-[9px]">F1</kbd>
         </button>
       </div>
+
+      {/* Parked / Held Bills Bar */}
+      {parkedBills.length > 0 && (
+        <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-amber-300 font-semibold">
+            <PauseCircle className="w-4 h-4 shrink-0" />
+            <span>Parked Bills ({parkedBills.length}):</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {parkedBills.map(pb => (
+              <button
+                key={pb.id}
+                type="button"
+                onClick={() => handleRecallParkedBill(pb.id)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0A0E1A] hover:bg-slate-800 border border-amber-500/40 text-white text-[11px] font-semibold cursor-pointer transition-colors"
+              >
+                <PlayCircle className="w-3 h-3 text-amber-400" />
+                <span>{pb.id} · {pb.customerName} (₹{pb.total})</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Product Selection Catalog */}
@@ -1033,13 +1238,27 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                 {isGSTInvoice ? 'GST Invoice' : 'Non-GST Bill'}
               </button>
               {cart.length > 0 && (
-                <button
-                  onClick={clearCart}
-                  className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
-                  title="Clear Cart"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleParkCurrentBill}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/35 flex items-center gap-1.5"
+                    title="Hold / Park Current Bill (F5)"
+                  >
+                    <PauseCircle className="w-3 h-3" />
+                    <span>Hold</span>
+                    <kbd className="px-1 py-0.2 rounded bg-slate-900 border border-amber-500/40 text-[10px] font-mono text-amber-300">
+                      F5
+                    </kbd>
+                  </button>
+                  <button
+                    onClick={clearCart}
+                    className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
+                    title="Clear Cart"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </>
               )}
             </div>
           </div>

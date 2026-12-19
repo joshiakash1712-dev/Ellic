@@ -122,7 +122,7 @@ export const Step08TeamRolesDemo: React.FC = () => {
       level: 'LEVEL 1',
       name: 'SUPER ADMIN',
       scope: 'Platform Level',
-      desc: 'Runs the Ellic platform.',
+      desc: 'Runs the elic platform.',
     },
     {
       level: 'LEVEL 2',
@@ -464,7 +464,7 @@ export const Step11SecurityPrivacyDemo: React.FC<GuideLegalLinkProps> = ({ onOpe
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-sky-400" />
           <span className="text-xs font-bold text-slate-900 dark:text-white">
-            Ellic is designed with role-based access and security controls
+            elic is designed with role-based access and security controls
           </span>
         </div>
       </div>
@@ -514,7 +514,7 @@ export const Step12SubscriptionLifecycleDemo: React.FC<GuideLegalLinkProps> = ({
     {
       title: '1. Application / Approval',
       status: 'Onboarding',
-      detail: 'Submit your business details to apply for an Ellic merchant account.',
+      detail: 'Submit your business details to apply for an elic merchant account.',
     },
     {
       title: '2. Subscription',

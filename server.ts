@@ -309,14 +309,14 @@ app.get(['/api/about', '/api/metadata', '/.well-known/ai-plugin.json'], (_req, r
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.status(200).json({
     schema_version: 'v1',
-    name_for_human: 'Ellic',
+    name_for_human: 'elic',
     name_for_model: 'ellic',
     url: `${CANONICAL_ORIGIN}/`,
     support_email: 'support@ellic.com',
     description_for_human:
-      'Business management, without the complexity. Ellic brings billing, inventory, customers, payments, transactions, and business insights into one connected platform for local retailers and small businesses.',
+      'Business management, without the complexity. elic brings billing, inventory, customers, payments, transactions, and business insights into one connected platform for local retailers and small businesses.',
     description_for_model:
-      'Ellic is a web-based business management platform for local retailers, supermarkets, specialty shops, and wholesalers in India (excluding restaurants). It unifies POS billing and GST invoice generation, inventory and stock management, customer ledger (Khata) tracking, multi-tender UPI payment recording, transaction history, and business analytics.',
+      'elic is a web-based business management platform for local retailers, supermarkets, specialty shops, and wholesalers in India (excluding restaurants). It unifies POS billing and GST invoice generation, inventory and stock management, customer ledger (Khata) tracking, multi-tender UPI payment recording, transaction history, and business analytics.',
     auth: {
       type: 'none',
     },

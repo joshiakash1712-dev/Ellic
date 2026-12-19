@@ -220,7 +220,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
               type="button"
               onClick={handleGoogleSignIn}
               disabled={loading}
-              className="w-full min-h-[44px] sm:min-h-[48px] py-2.5 px-4 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 transition-all shadow-xs hover:shadow active:scale-[0.99] disabled:opacity-50"
+              className="w-full min-h-[44px] sm:min-h-[48px] py-2.5 px-4 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-900 hover:text-slate-950 dark:text-slate-100 dark:hover:text-white border border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-500 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 transition-all shadow-xs hover:shadow active:scale-[0.99] disabled:opacity-50 cursor-pointer"
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                 <path

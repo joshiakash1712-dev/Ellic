@@ -96,7 +96,7 @@ export const FirstTimeGuideBanner: React.FC<FirstTimeGuideBannerProps> = ({
                 You&apos;re on Step {guideProgressStep} of 12.
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Pick up right where you left off in the interactive Ellic platform walkthrough.
+                Pick up right where you left off in the interactive elic platform walkthrough.
               </p>
             </div>
           ) : (

@@ -26,6 +26,13 @@ import {
 import { useAuth } from '../../../context/AuthContext';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
+import type { BusinessCategorySelection } from '../../../types';
+import {
+  CUSTOM_BUSINESS_TYPE_ID,
+  deriveLegacyBusinessNeed,
+  resolveBusinessCategorySummary,
+} from '../../../data/businessCategories';
+import { BusinessCategorySelector } from '../../common/BusinessCategorySelector';
 
 interface GetStartedModalProps {
   isOpen: boolean;
@@ -79,15 +86,6 @@ interface CrewMemberInput {
   role: 'cashier' | 'manager' | 'inventory';
 }
 
-const SHOP_TYPES = [
-  'Grocery & Supermarket',
-  'Electronics & Mobile',
-  'Clothing & Apparel',
-  'Hardware & Electrical',
-  'General Retail & Mart',
-  'Wholesaler & Distributor',
-] as const;
-
 export const GetStartedModal: React.FC<GetStartedModalProps> = ({
   isOpen,
   onClose,
@@ -96,14 +94,14 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
   initialPlanId,
   initialBillingCycle = 'annual',
 }) => {
-  const { currentUser, loginWithGoogle } = useAuth();
+  const { currentUser, userProfile, loginWithGoogle } = useAuth();
   const normalizedBillingCycle: 'monthly' | 'annual' =
     initialBillingCycle === 'monthly' ? 'monthly' : 'annual';
   const selectedPlanLabel = initialPlanId
     ? formatSelectedPlanLabel(initialPlanId, normalizedBillingCycle)
     : null;
 
-  // Multi-stage flow: 1: Identity & Account, 2: Business Need & Shop Type, 3: Store & Team Setup
+  // Multi-stage flow: 1: Identity & Account, 2: Business Category & Model, 3: Store & Team Setup
   const [stage, setStage] = useState<1 | 2 | 3>(currentUser ? 2 : 1);
 
   // Stage 1: Identity
@@ -113,11 +111,9 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
 
-  // Stage 2: Business Need & Shop Type
-  const [businessNeed, setBusinessNeed] = useState<
-    'retail' | 'wholesaler' | 'wholesaler_retailer' | 'exploring' | ''
-  >('');
-  const [shopType, setShopType] = useState<string>('');
+  // Stage 2: Progressive Business Category, Working Model, & Optional Exploring Toggle
+  const [categorySelection, setCategorySelection] = useState<BusinessCategorySelection | null>(null);
+  const [isExploring, setIsExploring] = useState(false);
   const [exploringTarget, setExploringTarget] = useState<'self' | 'clients' | ''>('');
 
   // Stage 3: Store, Location, Crew & Multi-Shop
@@ -148,11 +144,17 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
         const cleaned = currentUser.phoneNumber.replace('+91', '').replace(/\D/g, '').slice(0, 10);
         if (cleaned) setPhone(cleaned);
       }
+      if (userProfile?.businessCategory && !categorySelection) {
+        const restored = resolveBusinessCategorySummary(userProfile);
+        if (restored.selection) {
+          setCategorySelection(restored.selection);
+        }
+      }
       if (stage === 1) {
         setStage(2);
       }
     }
-  }, [currentUser, stage]);
+  }, [currentUser, userProfile, stage]);
 
   // Handle Google Sign In
   const handleGoogleSignIn = async () => {
@@ -272,19 +274,36 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
     setStage(2);
   };
 
+  const resolvedCategory = resolveBusinessCategorySummary(categorySelection);
+  const derivedBusinessNeed = isExploring
+    ? 'exploring'
+    : deriveLegacyBusinessNeed(categorySelection);
+
   const handleProceedToStage3 = (e: React.FormEvent) => {
     e.preventDefault();
     setStepError(null);
-    if (!businessNeed) {
-      setStepError('Please select your business need.');
+    if (isExploring) {
+      if (!exploringTarget) {
+        setStepError('Please indicate who you are exploring elic for.');
+        return;
+      }
+      setStage(3);
       return;
     }
-    if (businessNeed !== 'exploring' && !shopType) {
-      setStepError('Please select your shop type from the dropdown.');
+
+    if (
+      !categorySelection?.mainCategoryId ||
+      !categorySelection?.industryGroupId ||
+      !categorySelection?.businessTypeId
+    ) {
+      setStepError('Please choose your main category, industry group, and specific business type.');
       return;
     }
-    if (businessNeed === 'exploring' && !exploringTarget) {
-      setStepError('Please indicate who you are exploring Ellic for.');
+    if (
+      categorySelection.businessTypeId === CUSTOM_BUSINESS_TYPE_ID &&
+      !categorySelection.customBusinessTypeName?.trim()
+    ) {
+      setStepError('Please enter your custom business type name under "Other / Not Listed".');
       return;
     }
     setStage(3);
@@ -307,33 +326,59 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
       return;
     }
 
+    const cleanCategorySelection: BusinessCategorySelection | null =
+      categorySelection && categorySelection.mainCategoryId && categorySelection.industryGroupId && categorySelection.businessTypeId
+        ? {
+            mainCategoryId: categorySelection.mainCategoryId,
+            industryGroupId: categorySelection.industryGroupId,
+            businessTypeId: categorySelection.businessTypeId,
+            ...(categorySelection.customBusinessTypeName?.trim()
+              ? { customBusinessTypeName: categorySelection.customBusinessTypeName.trim() }
+              : {}),
+            ...(categorySelection.workingModel
+              ? { workingModel: categorySelection.workingModel }
+              : {}),
+            updatedAt: new Date().toISOString(),
+          }
+        : null;
+
+    const categoryLabel = resolvedCategory.displayName || exploringTarget || 'General Business';
+
     setIsSubmitting(true);
     try {
       // 1. Record DPDPA compliance audit log
       recordConsentAudit({
         context: 'onboarding_inquiry',
         subjectIdentifier: `+91 ${phone.trim()}`,
-        purposeSummary: `Merchant onboarding inquiry for ${storeName.trim()} (${businessNeed}: ${shopType || exploringTarget}) in ${city.trim()}`,
+        purposeSummary: `Merchant onboarding inquiry for ${storeName.trim()} (${derivedBusinessNeed}: ${categoryLabel}) in ${city.trim()}`,
       });
 
       // 2. If logged in, update Firestore user profile
       if (currentUser) {
         try {
           const userDocRef = doc(db, 'users', currentUser.uid);
+          const nowIso = new Date().toISOString();
           await updateDoc(userDocRef, {
+            ...(cleanCategorySelection ? { businessCategory: cleanCategorySelection } : {}),
             onboardingInquiry: {
               storeName: storeName.trim(),
-              businessNeed,
-              shopType: shopType || null,
-              exploringTarget: exploringTarget || null,
+              businessNeed: derivedBusinessNeed,
+              shopType: resolvedCategory.displayName || null,
+              businessType: resolvedCategory.displayName || null,
+              mainCategoryId: cleanCategorySelection?.mainCategoryId || null,
+              industryGroupId: cleanCategorySelection?.industryGroupId || null,
+              businessTypeId: cleanCategorySelection?.businessTypeId || null,
+              customBusinessTypeName: cleanCategorySelection?.customBusinessTypeName || null,
+              workingModel: cleanCategorySelection?.workingModel || null,
+              exploringTarget: isExploring ? exploringTarget || null : null,
               city: city.trim(),
               phone: `+91 ${phone.trim()}`,
               crewMembers: crewMembers.filter((c) => c.name.trim()),
               isMultiStore,
               multiStoreBranches: isMultiStore ? multiStoreBranches.trim() : null,
-              submittedAt: new Date().toISOString(),
+              submittedAt: nowIso,
             },
-            updatedAt: new Date().toISOString(),
+            updatedAt: nowIso,
           });
         } catch (dbErr) {
           console.warn('[GetStartedModal] Could not update Firestore user document:', dbErr);
@@ -357,27 +402,18 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
   };
 
   const getBusinessNeedLabel = () => {
-    switch (businessNeed) {
-      case 'retail':
-        return 'Retail Store';
-      case 'wholesaler':
-        return 'Wholesaler';
-      case 'wholesaler_retailer':
-        return 'Wholesaler & Retailer';
-      case 'exploring':
-        return 'Exploring';
-      default:
-        return 'Retail';
-    }
+    if (isExploring) return 'Exploring';
+    return resolvedCategory.mainCategory?.name || 'Business Setup';
   };
 
   return (
     <MarketingModal
       isOpen={isOpen}
       onClose={onClose}
-      title="Get Started with Ellic"
-      subtitle="Tailored for retail stores, supermarkets, and wholesalers in India (excluding restaurants)."
-      maxWidth="max-w-xl"
+      title="Get Started with elic"
+      subtitle="Built for retail, wholesale, hospitality, manufacturing, service businesses & independent professionals."
+      maxWidth={stage === 2 && !submitted ? 'max-w-[1040px]' : 'max-w-xl'}
+      viewportFit
     >
       {submitted ? (
         /* ================= SUCCESS COMPLETION STATE ================= */
@@ -406,13 +442,16 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
           {/* Submission Summary Card */}
           <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-left text-xs space-y-2 max-w-md mx-auto">
             <div className="flex justify-between items-center pb-1.5 border-b border-slate-200 dark:border-slate-700">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Business Need:</span>
-              <span className="font-bold text-slate-900 dark:text-white">{getBusinessNeedLabel()}</span>
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Business Category:</span>
+              <span className="font-bold text-slate-900 dark:text-white text-right">{getBusinessNeedLabel()}</span>
             </div>
-            {shopType && (
-              <div className="flex justify-between items-center pb-1.5 border-b border-slate-200 dark:border-slate-700">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Shop Type:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{shopType}</span>
+            {resolvedCategory.displayName && (
+              <div className="flex justify-between items-center pb-1.5 border-b border-slate-200 dark:border-slate-700 gap-3">
+                <span className="text-slate-500 dark:text-slate-400 font-medium shrink-0">Business Type:</span>
+                <span className="font-bold text-slate-900 dark:text-white text-right">
+                  {resolvedCategory.displayName}
+                  {resolvedCategory.workingModel ? ` (${resolvedCategory.workingModel.shortLabel})` : ''}
+                </span>
               </div>
             )}
             <div className="flex justify-between items-center pb-1.5 border-b border-slate-200 dark:border-slate-700">
@@ -448,36 +487,33 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
           </div>
         </div>
       ) : (
-        <div className="space-y-3.5 sm:space-y-4">
-          {/* Brand Logo & Context Banner */}
-          <div className="flex items-center justify-between gap-2 pb-0.5">
-            <EllixConnectLogo size="sm" />
+        <div className="space-y-2.5 sm:space-y-3">
+          {/* Brand Logo, Plan Chip & Context Banner */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <EllixConnectLogo size="sm" />
+              {selectedPlanLabel && (
+                <div
+                  id="get-started-selected-plan-banner"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-[11px] text-blue-900 dark:text-sky-300"
+                >
+                  <span className="font-semibold">
+                    Plan: <span className="font-bold">{selectedPlanLabel}</span>
+                  </span>
+                  <span className="hidden sm:inline text-[10px] text-blue-700 dark:text-sky-300">
+                    · 14-Day Free Trial
+                  </span>
+                </div>
+              )}
+            </div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold tracking-wide bg-blue-500/10 text-blue-700 dark:text-sky-300 border border-blue-500/25 whitespace-nowrap">
               <ShieldCheck className="w-3 h-3 text-blue-600 dark:text-sky-400" />
               India Edition (GST Ready)
             </span>
           </div>
 
-          {/* Selected Plan Banner */}
-          {selectedPlanLabel && (
-            <div
-              id="get-started-selected-plan-banner"
-              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs text-blue-900 dark:text-sky-300"
-            >
-              <span className="font-semibold">
-                Plan Selected:{' '}
-                <span className="font-bold">
-                  {selectedPlanLabel}
-                </span>
-              </span>
-              <span className="text-[11px] font-semibold text-blue-700 dark:text-sky-300">
-                14-Day Free Trial Onboarding · No upfront charge
-              </span>
-            </div>
-          )}
-
           {/* Responsive 3-Stage Progress Indicator */}
-          <div className="p-1 sm:p-1.5 bg-slate-100/80 dark:bg-slate-800/70 rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
+          <div className="p-1 bg-slate-100/80 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
             {/* Desktop / Tablet Stepper (Horizontal with full step labels) */}
             <div className="hidden sm:flex items-center justify-between px-2 py-1">
               {/* Step 1 */}
@@ -530,7 +566,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
                       : 'text-slate-500 dark:text-slate-400 font-medium'
                   }`}
                 >
-                  Business Need
+                  Business Category
                 </span>
               </div>
 
@@ -661,14 +697,14 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
           {/* STAGE 1: ACCOUNT & IDENTITY (Skipped if already signed in)    */}
           {/* ============================================================== */}
           {stage === 1 && (
-            <div className="space-y-3.5 sm:space-y-4">
+            <div className="space-y-2.5 sm:space-y-3">
               {/* Google Sign-in Option */}
               <div className="space-y-1.5 sm:space-y-2">
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={isGoogleSigningIn}
-                  className="w-full min-h-[44px] sm:min-h-[48px] py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2.5 sm:gap-3 transition-all shadow-xs hover:shadow active:scale-[0.99] disabled:opacity-60"
+                  className="w-full min-h-[44px] sm:min-h-[48px] py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-500 bg-white dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-900 hover:text-slate-950 dark:text-slate-100 dark:hover:text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2.5 sm:gap-3 transition-all shadow-xs hover:shadow active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                 >
                   {isGoogleSigningIn ? (
                     <>
@@ -717,7 +753,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
               </div>
 
               {/* Identity Form */}
-              <form onSubmit={handleProceedToStage2} className="space-y-3 sm:space-y-3.5">
+              <form onSubmit={handleProceedToStage2} className="space-y-2.5">
                 <div>
                   <label htmlFor="get-started-full-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Full Name <span className="text-blue-600 dark:text-sky-400">*</span>
@@ -733,7 +769,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="e.g. Rahul Sharma"
-                      className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 dark:text-white placeholder-slate-400 transition-all shadow-2xs"
+                      className="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 dark:text-white placeholder-slate-400 transition-all shadow-2xs"
                     />
                   </div>
                 </div>
@@ -754,7 +790,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="e.g. rahul@example.com"
-                      className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 dark:text-white placeholder-slate-400 transition-all shadow-2xs"
+                      className="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 dark:text-white placeholder-slate-400 transition-all shadow-2xs"
                     />
                   </div>
                 </div>
@@ -763,8 +799,8 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
                   <label htmlFor="get-started-phone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     WhatsApp / Phone Number <span className="text-blue-600 dark:text-sky-400">*</span>
                   </label>
-                  <div className="flex h-11 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all shadow-2xs">
-                    <span className="inline-flex items-center gap-1.5 px-3 bg-slate-100 dark:bg-slate-750 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm border-r border-slate-200 dark:border-slate-700/80 select-none shrink-0">
+                  <div className="flex h-10 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all shadow-2xs">
+                    <span className="inline-flex items-center gap-1.5 px-3 bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm border-r border-slate-200 dark:border-slate-600 select-none shrink-0">
                       <span className="text-sm leading-none">🇮🇳</span>
                       <span>+91</span>
                     </span>
@@ -791,9 +827,9 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full mt-2 h-11 sm:h-12 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-950/20 hover:shadow-blue-900/30 transition-all flex items-center justify-center gap-2 group"
+                  className="w-full mt-1 h-10 sm:h-11 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-950/20 hover:shadow-blue-900/30 transition-all flex items-center justify-center gap-2 group cursor-pointer"
                 >
-                  <span>Continue to Business Need</span>
+                  <span>Continue to Business Category</span>
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
               </form>
@@ -801,215 +837,124 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
           )}
 
           {/* ============================================================== */}
-          {/* STAGE 2: BUSINESS NEED & SHOP TYPE                            */}
+          {/* STAGE 2: BUSINESS CATEGORY & WORKING MODEL                     */}
           {/* ============================================================== */}
           {stage === 2 && (
-            <form onSubmit={handleProceedToStage3} className="space-y-3.5 sm:space-y-4">
-              {currentUser && (
-                <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span className="truncate">
-                      Signed in as <strong>{currentUser.displayName || currentUser.email}</strong>
+            <form onSubmit={handleProceedToStage3} className="space-y-2 sm:space-y-2.5">
+              {/* Exploring Toggle + Verified User Strip (side-by-side on desktop when signed in) */}
+              <div className={currentUser ? 'grid grid-cols-1 md:grid-cols-2 gap-2' : ''}>
+                {currentUser && (
+                  <div className="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="truncate">
+                        Signed in as <strong>{currentUser.displayName || currentUser.email}</strong>
+                      </span>
+                    </div>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400 shrink-0 ml-2">
+                      Verified
                     </span>
                   </div>
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400 shrink-0 ml-2">
-                    Verified
-                  </span>
+                )}
+
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Compass className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+                      Just exploring or evaluating elic?
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    id="btn-toggle-exploring-mode"
+                    onClick={() => {
+                      setIsExploring((prev) => !prev);
+                      setStepError(null);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors shrink-0 cursor-pointer ${
+                      isExploring
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {isExploring ? 'Exploring Mode On' : 'Switch to Explore'}
+                  </button>
                 </div>
+              </div>
+
+              {isExploring ? (
+                <div className="space-y-2 animate-in fade-in">
+                  <div className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Who are you exploring elic for? <span className="text-blue-600 dark:text-sky-400">*</span>
+                  </div>
+                  <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExploringTarget('self');
+                        setStepError(null);
+                      }}
+                      className={`p-3 rounded-xl border text-left cursor-pointer transition-all min-h-[64px] ${
+                        exploringTarget === 'self'
+                          ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500'
+                          : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        For Myself
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Learning features or planning a future business.
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExploringTarget('clients');
+                        setStepError(null);
+                      }}
+                      className={`p-3 rounded-xl border text-left cursor-pointer transition-all min-h-[64px] ${
+                        exploringTarget === 'clients'
+                          ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500'
+                          : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        For Other Business Owners
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Consultant, CA / accountant, or retail partner.
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <BusinessCategorySelector
+                  idPrefix="onboarding-bcat"
+                  value={categorySelection}
+                  onChange={(next) => {
+                    setCategorySelection(next);
+                    setStepError(null);
+                  }}
+                  headerLabel={
+                    <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Select your business category &amp; type <span className="text-blue-600 dark:text-sky-400">*</span>
+                    </div>
+                  }
+                  viewportFit
+                  showWorkingModel
+                  allowClear={false}
+                />
               )}
 
-              <div>
-                <div className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 sm:mb-2">
-                  What best describes your business need? <span className="text-blue-600 dark:text-sky-400">*</span>
-                </div>
-                <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 sm:gap-2.5">
-                  {/* Retail */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBusinessNeed('retail');
-                      setStepError(null);
-                    }}
-                    className={`min-h-[74px] sm:min-h-[82px] p-2.5 sm:p-3 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
-                      businessNeed === 'retail'
-                        ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500 shadow-2xs'
-                        : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                        Retail
-                      </span>
-                      <Store className="w-4 h-4 text-blue-600 dark:text-sky-400" />
-                    </div>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                      Counter POS, barcode billing, and fast customer checkout.
-                    </p>
-                  </button>
-
-                  {/* Wholesaler */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBusinessNeed('wholesaler');
-                      setStepError(null);
-                    }}
-                    className={`min-h-[74px] sm:min-h-[82px] p-2.5 sm:p-3 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
-                      businessNeed === 'wholesaler'
-                        ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500 shadow-2xs'
-                        : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                        Wholesaler
-                      </span>
-                      <Building2 className="w-4 h-4 text-blue-600 dark:text-sky-400" />
-                    </div>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                      Bulk orders, customer khata credit, and multi-tier pricing.
-                    </p>
-                  </button>
-
-                  {/* Wholesaler & Retailer */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBusinessNeed('wholesaler_retailer');
-                      setStepError(null);
-                    }}
-                    className={`min-h-[74px] sm:min-h-[82px] p-2.5 sm:p-3 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
-                      businessNeed === 'wholesaler_retailer'
-                        ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500 shadow-2xs'
-                        : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                        Wholesaler &amp; Retailer
-                      </span>
-                      <Layers className="w-4 h-4 text-amber-500" />
-                    </div>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                      Hybrid model: retail walk-ins + B2B distributor deliveries.
-                    </p>
-                  </button>
-
-                  {/* Just Exploring */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBusinessNeed('exploring');
-                      setShopType('');
-                      setStepError(null);
-                    }}
-                    className={`min-h-[74px] sm:min-h-[82px] p-2.5 sm:p-3 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
-                      businessNeed === 'exploring'
-                        ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500 shadow-2xs'
-                        : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                        Just Exploring
-                      </span>
-                      <Compass className="w-4 h-4 text-sky-500" />
-                    </div>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                      Testing features, learning POS tech, or evaluating for clients.
-                    </p>
-                  </button>
-                </div>
-              </div>
-
-              {/* Conditional Area */}
-              <div className="min-h-[84px] flex flex-col justify-center transition-all duration-200">
-                {businessNeed && businessNeed !== 'exploring' && (
-                  <div className="space-y-1 animate-in fade-in">
-                    <label htmlFor="get-started-shop-type" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Select Your Shop Type / Category <span className="text-blue-600 dark:text-sky-400">*</span>
-                    </label>
-                    <select
-                      id="get-started-shop-type"
-                      required
-                      value={shopType}
-                      onChange={(e) => setShopType(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 dark:text-white font-medium"
-                    >
-                      <option value="" disabled>
-                        Select your shop type / category...
-                      </option>
-                      {SHOP_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
-                      We tailor default GST tax rates, units, and inventory barcodes to your category.
-                    </p>
-                  </div>
-                )}
-
-                {businessNeed === 'exploring' && (
-                  <div className="space-y-1.5 animate-in fade-in">
-                    <div className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Who are you exploring Ellic for? <span className="text-blue-600 dark:text-sky-400">*</span>
-                    </div>
-                    <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setExploringTarget('self')}
-                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
-                          exploringTarget === 'self'
-                            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500'
-                            : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">
-                          For Myself
-                        </div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Learning features or planning a future store.
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setExploringTarget('clients')}
-                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
-                          exploringTarget === 'clients'
-                            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500'
-                            : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">
-                          For Other Shop Owners
-                        </div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Consultant, CA / accountant, or retail partner.
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {!businessNeed && (
-                  <div className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400 dark:text-slate-500 flex items-center justify-center gap-2">
-                    <Layers className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>Select a business need above to configure category or exploring options</span>
-                  </div>
-                )}
-              </div>
-
               {/* Navigation */}
-              <div className="flex items-center gap-2 sm:gap-3 pt-1">
+              <div className="flex items-center gap-2 sm:gap-3 pt-0.5">
                 {!currentUser && (
                   <button
                     type="button"
                     onClick={() => setStage(1)}
-                    className="h-11 sm:h-12 px-3.5 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-750 shrink-0"
+                    className="h-10 sm:h-11 px-3.5 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Back</span>
@@ -1017,7 +962,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
                 )}
                 <button
                   type="submit"
-                  className="flex-1 h-11 sm:h-12 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-950/20 transition-all flex items-center justify-center gap-2 group"
+                  className="flex-1 h-10 sm:h-11 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-950/20 transition-all flex items-center justify-center gap-2 group cursor-pointer"
                 >
                   <span className="truncate">Continue to Store &amp; Team Setup</span>
                   <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
@@ -1030,7 +975,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
           {/* STAGE 3: STORE, CREW, LOCATION & MULTI-SHOP                   */}
           {/* ============================================================== */}
           {stage === 3 && (
-            <form onSubmit={handleSubmitFinal} className="space-y-3.5 sm:space-y-4">
+            <form onSubmit={handleSubmitFinal} className="space-y-2.5 sm:space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 {/* Store Name */}
                 <div>
@@ -1207,7 +1152,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
                       className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white"
                     />
                     <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                      You can also link other existing Ellic store accounts after onboarding.
+                      You can also link other existing elic store accounts after onboarding.
                     </p>
                   </div>
                 )}
@@ -1255,11 +1200,11 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
               </label>
 
               {/* Navigation & Submit */}
-              <div className="flex items-center gap-2 sm:gap-3 pt-1">
+              <div className="flex items-center gap-2 sm:gap-3 pt-0.5">
                 <button
                   type="button"
                   onClick={() => setStage(2)}
-                  className="h-11 sm:h-12 px-3.5 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-750 shrink-0"
+                  className="h-10 sm:h-11 px-3.5 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -1267,7 +1212,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
                 <button
                   type="submit"
                   disabled={!consentAccepted || isSubmitting}
-                  className="flex-1 h-11 sm:h-12 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 active:scale-[0.99] disabled:opacity-50 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-950/20 transition-all flex items-center justify-center gap-2 group"
+                  className="flex-1 h-10 sm:h-11 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 active:scale-[0.99] disabled:opacity-50 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-950/20 transition-all flex items-center justify-center gap-2 group cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
@@ -1286,10 +1231,11 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
           )}
 
           {/* Footer note */}
-          <div className="pt-1.5 sm:pt-2 text-center text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="pt-0.5 text-center text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
             <span>Free 14-day trial included · No credit card required</span>
             {onSwitchToSignIn && (
-              <span className="block mt-0.5">
+              <span className="block sm:inline sm:ml-2 mt-0.5 sm:mt-0">
+                <span className="hidden sm:inline opacity-50 mr-2">·</span>
                 Already an onboarded client?{' '}
                 <button
                   type="button"
@@ -1297,7 +1243,7 @@ export const GetStartedModal: React.FC<GetStartedModalProps> = ({
                     onClose();
                     onSwitchToSignIn();
                   }}
-                  className="text-blue-600 dark:text-sky-400 font-semibold hover:underline"
+                  className="text-blue-600 dark:text-sky-400 font-semibold hover:underline cursor-pointer"
                 >
                   Sign In here
                 </button>

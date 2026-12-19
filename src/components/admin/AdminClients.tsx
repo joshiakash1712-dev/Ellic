@@ -28,6 +28,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { BusinessApplication, normalizeCanonicalRole } from '../../types';
+import { resolveBusinessCategorySummary } from '../../data/businessCategories';
 import { Skeleton } from '../common/skeletons';
 
 interface AdminMember {
@@ -373,7 +374,23 @@ export const AdminClients: React.FC = () => {
                           {app.status}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-400 mt-1">{app.businessType} • {app.city || 'National'}</div>
+                      {(() => {
+                        const catSummary = resolveBusinessCategorySummary(app);
+                        return (
+                          <div className="text-xs text-slate-400 mt-1 space-y-0.5">
+                            <div>
+                              {catSummary.displayName || app.businessType || 'Retail Business'}
+                              {catSummary.workingModel ? ` · ${catSummary.workingModel.shortLabel}` : ''}
+                              {' '}• {app.city || 'National'}
+                            </div>
+                            {catSummary.mainCategory && catSummary.industryGroup && (
+                              <div className="text-[11px] text-slate-500">
+                                {catSummary.mainCategory.name} › {catSummary.industryGroup.name}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                     <div className="text-[10px] text-slate-500">
                       {new Date(app.appliedAt).toLocaleDateString()}
@@ -473,7 +490,7 @@ export const AdminClients: React.FC = () => {
                           )}
                         </div>
                         <div className="text-xs text-slate-400 mt-0.5">
-                          {st.city} • GSTIN: {st.gstin || 'Unregistered'} • Owner: {st.ownerName}
+                          {st.city} • {resolveBusinessCategorySummary(st).displayName || 'General Retail'} • GSTIN: {st.gstin || 'Unregistered'} • Owner: {st.ownerName}
                         </div>
                         {isPaused && st.pausedReason && (
                           <div className="text-[11px] text-amber-300/80 mt-1">
@@ -831,6 +848,12 @@ export const AdminClients: React.FC = () => {
               </p>
               <div className="pt-2 border-t border-slate-800/80 space-y-1 text-slate-400">
                 <div>Business: <strong className="text-white">{appToApprove.businessName}</strong></div>
+                <div>
+                  Category:{' '}
+                  <span className="text-slate-200">
+                    {resolveBusinessCategorySummary(appToApprove).breadcrumb || appToApprove.businessType || 'Retail Business'}
+                  </span>
+                </div>
                 <div>Owner: <span className="text-slate-200">{appToApprove.ownerName}</span></div>
                 <div>City: <span className="text-slate-200">{appToApprove.city || 'India'}</span></div>
               </div>

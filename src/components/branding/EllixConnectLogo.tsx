@@ -49,6 +49,7 @@ const SIZE_MAP: Record<LogoSize, { height: number; fullWidth: number; symbolWidt
   '2xl': { height: 64, fullWidth: 265, symbolWidth: 64 }
 };
 
+/* Visible brand wordmark standardized to "elic"; canonical domain remains https://ellico.ai.studio for domain alignment. */
 export const EllixConnectLogo: React.FC<EllixConnectLogoProps> = ({
   variant = 'full',
   size = 'md',
@@ -56,7 +57,7 @@ export const EllixConnectLogo: React.FC<EllixConnectLogoProps> = ({
   href,
   onClick,
   className = '',
-  alt = 'Ellic - Business management, without the complexity',
+  alt = 'elic - Business management, without the complexity',
   interactive = false
 }) => {
   // Resolve dimensions
@@ -229,8 +230,8 @@ export const EllixConnectLogo: React.FC<EllixConnectLogoProps> = ({
   } else if (variant === 'text') {
     content = (
       <div className={`flex flex-col justify-center leading-none select-none ${clickClasses} ${className}`}>
-        <div className="flex items-baseline font-black tracking-tight text-white font-['Plus_Jakarta_Sans',sans-serif]">
-          <span style={{ fontSize: `${height * 0.72}px` }}>ell</span>
+        <div className="flex items-baseline font-black tracking-tight text-slate-950 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">
+          <span style={{ fontSize: `${height * 0.72}px` }}>el</span>
           <span className="relative inline-block" style={{ fontSize: `${height * 0.72}px` }}>
             i
             <span
@@ -245,11 +246,11 @@ export const EllixConnectLogo: React.FC<EllixConnectLogoProps> = ({
             />
           </span>
           <span style={{ fontSize: `${height * 0.72}px` }}>
-            <span className="text-white">c</span>
+            <span className="text-slate-950 dark:text-white">c</span>
           </span>
         </div>
         <div
-          className="font-bold text-[#38BDF8] tracking-[0.38em] uppercase"
+          className="font-bold text-blue-600 dark:text-[#38BDF8] tracking-[0.34em] uppercase"
           style={{ fontSize: `${height * 0.28}px`, marginTop: `${height * 0.08}px` }}
         >
           BUSINESS OS
@@ -260,7 +261,7 @@ export const EllixConnectLogo: React.FC<EllixConnectLogoProps> = ({
     // variant === 'full'
     content = (
       <svg
-        viewBox="0 0 380 92"
+        viewBox="0 0 364 92"
         height={height}
         width={width}
         fill="none"
@@ -351,31 +352,31 @@ export const EllixConnectLogo: React.FC<EllixConnectLogoProps> = ({
             fill="#FFFFFF"
           />
 
-          {/* first 'l' */}
+          {/* 'l' */}
           <path className="ellix-logo-wordmark" d="M 67 19 L 75.5 19 L 75.5 66.5 L 67 66.5 Z" fill="#FFFFFF" />
 
-          {/* second 'l' */}
-          <path className="ellix-logo-wordmark" d="M 83 19 L 91.5 19 L 91.5 66.5 L 83 66.5 Z" fill="#FFFFFF" />
-
           {/* 'i' stem */}
-          <path className="ellix-logo-wordmark" d="M 99 32 L 107.5 32 L 107.5 66.5 L 99 66.5 Z" fill="#FFFFFF" />
+          <path className="ellix-logo-wordmark" d="M 83 32 L 91.5 32 L 91.5 66.5 L 83 66.5 Z" fill="#FFFFFF" />
 
           {/* 'i' dot: 3D mint orb */}
-          <circle cx="103.25" cy="22" r="5.2" fill="url(#ec-fl-i-dot)" />
-          <circle cx="101.8" cy="20.5" r="1.5" fill="#FFFFFF" opacity="0.8" />
+          <circle cx="87.25" cy="22" r="5.2" fill="url(#ec-fl-i-dot)" />
+          <circle cx="85.8" cy="20.5" r="1.5" fill="#FFFFFF" opacity="0.8" />
 
-          {/* 'c' main body */}
-          <path
-            className="ellix-logo-wordmark"
-            d="M 148 42 C 145.5 35 139 31 130 31 C 118 31 111 39 111 49 C 111 59 118 67.5 130 67.5 C 139 67.5 145.5 63.5 148 56.5 L 139.5 53 C 138 56.5 134.5 59.5 130 59.5 C 123 59.5 119 54.5 119 49 C 119 43.5 123 38.5 130 38.5 C 134.5 38.5 138 41.5 139.5 45 Z"
-            fill="#FFFFFF"
-          />
+          {/* 'c' letterform shifted cleanly to close second-l space */}
+          <g transform="translate(-16, 0)">
+            {/* 'c' main body */}
+            <path
+              className="ellix-logo-wordmark"
+              d="M 148 42 C 145.5 35 139 31 130 31 C 118 31 111 39 111 49 C 111 59 118 67.5 130 67.5 C 139 67.5 145.5 63.5 148 56.5 L 139.5 53 C 138 56.5 134.5 59.5 130 59.5 C 123 59.5 119 54.5 119 49 C 119 43.5 123 38.5 130 38.5 C 134.5 38.5 138 41.5 139.5 45 Z"
+              fill="#FFFFFF"
+            />
 
-          {/* 'c' sapphire top accent */}
-          <path
-            d="M 139.5 34 C 143 36 146 38.5 148 42 L 140 45 C 139 43 137.5 41 135 39.5 Z"
-            fill="#38BDF8"
-          />
+            {/* 'c' sapphire top accent */}
+            <path
+              d="M 139.5 34 C 143 36 146 38.5 148 42 L 140 45 C 139 43 137.5 41 135 39.5 Z"
+              fill="#38BDF8"
+            />
+          </g>
 
           {/* Tracked Tagline: BUSINESS OS */}
           <text
@@ -386,7 +387,7 @@ export const EllixConnectLogo: React.FC<EllixConnectLogoProps> = ({
               fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif',
               fontWeight: 700,
               fontSize: '11.5px',
-              letterSpacing: '0.38em'
+              letterSpacing: '0.34em'
             }}
           >
             BUSINESS OS

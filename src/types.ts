@@ -87,6 +87,23 @@ export function isUserStatusInactive(data: { status?: string; disabled?: boolean
   return false;
 }
 
+export type WorkingModelId =
+  | 'registered_business'
+  | 'sole_proprietor'
+  | 'freelancer_independent'
+  | 'partnership'
+  | 'other';
+
+export interface BusinessCategorySelection {
+  mainCategoryId: string;
+  industryGroupId: string;
+  businessTypeId: string;
+  customBusinessTypeName?: string;
+  workingModel?: WorkingModelId;
+  legacyCategoryLabel?: string;
+  updatedAt?: string;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -109,6 +126,7 @@ export interface User {
   totpEnrolled?: boolean;
   twoFactorEnabled?: boolean;
   twoFactorType?: 'totp' | 'sms' | 'none';
+  businessCategory?: BusinessCategorySelection;
 }
 
 export interface Store {
@@ -136,6 +154,14 @@ export interface Store {
   pausedReason?: string;
   pausedAt?: string;
   pausedBy?: string;
+  // Structured Business Category System (backward-compatible)
+  mainCategoryId?: string;
+  industryGroupId?: string;
+  businessTypeId?: string;
+  customBusinessTypeName?: string;
+  workingModel?: WorkingModelId;
+  businessType?: string;
+  businessCategory?: BusinessCategorySelection;
 }
 
 export interface Supplier {
@@ -181,15 +207,27 @@ export interface BusinessApplication {
   email: string;
   phone: string;
   city: string;
+  address?: string;
   gstin?: string;
   appliedAt: string;
-  status: 'pending_review' | 'approved' | 'rejected';
+  status: 'pending_review' | 'pending' | 'approved' | 'rejected';
   assignedAdminId?: string;
   assignedAdminName?: string;
   reviewedAt?: string;
   reviewedBy?: string;
   notes?: string;
   selectedPlanId?: string;
+  ownerUid?: string;
+  storeCount?: number;
+  businessNeed?: string;
+  businessType?: string;
+  mainCategoryId?: string;
+  industryGroupId?: string;
+  businessTypeId?: string;
+  customBusinessTypeName?: string;
+  workingModel?: WorkingModelId;
+  provisionedClientId?: string;
+  provisionedStoreId?: string;
 }
 
 export interface Product {

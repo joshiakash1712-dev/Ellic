@@ -84,7 +84,7 @@ export const KnowledgeBasePage: React.FC<KnowledgeBasePageProps> = ({
               className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 transition-colors shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Back to Ellic</span>
+              <span>Back to elic</span>
             </a>
             <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">|</span>
             <div className="hidden sm:flex items-center gap-2.5 min-w-0">
@@ -336,7 +336,7 @@ export const KnowledgeBasePage: React.FC<KnowledgeBasePageProps> = ({
               {/* CTA Strip */}
               <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-base font-bold text-slate-950 dark:text-white">See Ellic’s Live Counter Workflow</h2>
+                  <h2 className="text-base font-bold text-slate-950 dark:text-white">See elic’s Live Counter Workflow</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                     Try sample billing, inventory deduction, and customer Khata in the isolated Demo Mode.
                   </p>

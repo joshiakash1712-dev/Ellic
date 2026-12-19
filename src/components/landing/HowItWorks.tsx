@@ -1,276 +1,240 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import {
   Store,
   Receipt,
   TrendingUp,
   CheckCircle2,
-  Clock,
-  Zap,
   ArrowRight,
-  ArrowLeft,
+  Zap,
+  WifiOff,
+  FileSpreadsheet,
+  ShieldCheck,
 } from 'lucide-react';
-import { UnifiedSpiralShowcase } from './UnifiedSpiralShowcase';
-import type { SpiralDialItemDef } from './SpiralDialPanel';
-import { useSafeTheme } from '../../context/ThemeContext';
-import { getSpiralSimulatorPalette } from './spiralTheme';
 
-interface StepItem extends SpiralDialItemDef {
+interface OnboardingStep {
   id: string;
-  number: string;
   step: string;
   title: string;
-  tagline: string;
-  time: string;
+  phaseLabel: string;
   description: string;
   icon: React.ElementType;
-  preview: {
-    heading: string;
-    items: string[];
-  };
-  impact: string;
+  bullets: string[];
+  outcome: string;
 }
 
-const rawSteps = [
+const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'products',
     step: '01',
     title: 'Add your products',
-    time: 'Catalog Setup',
-    description: 'Import your catalog via spreadsheet or scan items at the counter. Set selling prices and GST slabs once.',
+    phaseLabel: 'Catalog Setup',
+    description:
+      'Import your catalog via CSV or scan items straight at the counter. Configure selling prices and GST slabs once.',
     icon: Store,
-    preview: {
-      heading: 'Catalog Ready',
-      items: [
-        'Scan EAN/UPC barcodes directly at the counter',
-        'Set purchase cost, retail price, and margin rules',
-        'Assign 0/5/12/18/28% statutory GST tax slabs',
-      ],
-    },
-    impact: 'Ready for instant optical laser barcode checkout',
+    bullets: [
+      'Scan EAN or UPC barcodes at the counter',
+      'Set purchase cost, MRP, and selling prices',
+      'Assign 0%, 5%, 12%, 18%, or 28% GST slabs',
+    ],
+    outcome: 'Ready for instant laser barcode checkout',
   },
   {
     id: 'billing',
     step: '02',
-    title: 'Bill in sub-seconds',
-    time: 'Daily Counter',
-    description: 'Cashiers scan items with any USB/Bluetooth scanner. Print thermal receipts or send digital bills via WhatsApp.',
+    title: 'Bill directly at the counter',
+    phaseLabel: 'Daily Checkout',
+    description:
+      'Cashiers scan items with any USB or Bluetooth scanner, generate dynamic UPI QRs, and print thermal receipts.',
     icon: Receipt,
-    preview: {
-      heading: 'Counter POS Checkout',
-      items: [
-        'Plug-and-play USB & Bluetooth barcode scanner input',
-        'Dynamic exact-amount UPI QR code checkout',
-        'Split tender across cash, cards, and credit Khata',
-      ],
-    },
-    impact: 'Keyboard shortcuts & instant thermal receipts',
+    bullets: [
+      'Plug-and-play USB and Bluetooth scanner input',
+      'Dynamic exact-amount UPI QR code per bill',
+      'Split tender across cash, card, UPI, and Khata',
+    ],
+    outcome: 'Keyboard shortcuts and 58mm/80mm receipt output',
   },
   {
     id: 'records',
     step: '03',
     title: 'Stay in sync automatically',
-    time: 'Always Live',
-    description: 'Every sale automatically decrements stock, updates customer Khata balances, and prepares your daily Z-report.',
+    phaseLabel: 'Always Reconciled',
+    description:
+      'Every sale deducts stock, updates customer Khata credit ledgers, and compiles your daily Z-report in real time.',
     icon: TrendingUp,
-    preview: {
-      heading: 'Auto-Reconciliation',
-      items: [
-        'Live inventory count deducted across registers',
-        'Digital customer credit balances logged automatically',
-        'End-of-shift cash drawer and tender balancing',
-      ],
-    },
-    impact: 'Zero night-time bookkeeping or spreadsheet tallies',
+    bullets: [
+      'Live stock count deducted across registers',
+      'Digital customer Khata credit updated automatically',
+      'End-of-shift drawer tally and GSTR-1 CSV export',
+    ],
+    outcome: 'Zero night-time manual tallies or spreadsheets',
   },
 ];
 
 export const HowItWorks: React.FC = () => {
-  const theme = useSafeTheme();
-  const isDark = theme === 'dark';
-  const [activeStepIndex, setActiveStepIndex] = useState(0);
-
-  const stepItems: StepItem[] = useMemo(
-    () =>
-      rawSteps.map((s) => ({
-        ...s,
-        number: s.step,
-        tagline: s.time,
-      })),
-    []
-  );
-
   return (
-    <UnifiedSpiralShowcase
-      sectionId="how-it-works"
-      eyebrow="Rapid Store Onboarding"
-      heading="Up and running in minutes."
-      description="Set up your catalog and counter register directly in the browser, with no IT specialist or local server setup required."
-      items={stepItems}
-      activeIndex={activeStepIndex}
-      onActiveChange={setActiveStepIndex}
-      dialLabel="3-Step Setup"
-      dialSublabel="Fast Onboarding"
-      prevLabel="Prev Step"
-      nextLabel="Next Step"
-      renderSimulator={(step, { index, total, isActive, isInteractive, onPrev, onNext }) => {
-        const pal = getSpiralSimulatorPalette(isDark, isActive);
-        return (
-          <div
-            className="rounded-2xl border overflow-hidden flex flex-col justify-between h-full transition-colors duration-200"
-            style={{
-              backgroundColor: pal.cardBg,
-              borderColor: pal.cardBorder,
-              boxShadow: pal.cardShadow,
-            }}
+    <section
+      id="how-it-works"
+      className="py-14 sm:py-20 lg:py-24 scroll-mt-20 bg-[#F8FAFC] dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800/80 transition-colors duration-200"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+        {/* Section Heading */}
+        <div className="max-w-3xl mx-auto text-center space-y-3">
+          <div className="text-xs font-semibold tracking-wide text-blue-700 dark:text-sky-400">
+            Rapid Store Onboarding
+          </div>
+          <h2
+            style={{ textWrap: 'balance' }}
+            className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-slate-950 dark:text-white leading-tight"
           >
-            {/* Header Chrome */}
-            <div
-              className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0"
-              style={{
-                backgroundColor: pal.chromeBg,
-                borderColor: pal.chromeBorder,
-              }}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <Clock
-                  aria-hidden="true"
-                  strokeWidth={1.75}
-                  className="w-3.5 h-3.5 shrink-0"
-                  style={{ color: pal.accentStrong }}
-                />
-                <span
-                  className="text-xs font-semibold leading-snug"
-                  style={{ color: pal.headerTitle }}
-                >
-                  Live Implementation Monitor
+            Up and running in minutes.
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            Set up your catalog and counter register directly in the browser, with no IT specialist or local server installation required.
+          </p>
+        </div>
+
+        {/* Horizontal 1 -> 2 -> 3 Stepper Track (Desktop) */}
+        <div className="hidden lg:grid grid-cols-3 items-center max-w-5xl mx-auto px-12 pb-1">
+          {ONBOARDING_STEPS.map((item, idx) => (
+            <div key={item.id} className="flex items-center">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-full bg-blue-600 text-white font-mono text-sm font-bold flex items-center justify-center shrink-0 tabular-nums shadow-sm">
+                  {item.step}
+                </span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                  {item.phaseLabel}
                 </span>
               </div>
-              <span
-                className="text-[11px] font-mono font-semibold shrink-0"
-                style={{ color: pal.accentText }}
-              >
-                {step.time}
-              </span>
+              {idx < ONBOARDING_STEPS.length - 1 && (
+                <div className="flex-1 flex items-center mx-4" aria-hidden="true">
+                  <div className="h-px flex-1 bg-slate-300 dark:bg-slate-700" />
+                  <ArrowRight className="w-4 h-4 text-blue-600 dark:text-sky-400 ml-1 shrink-0" />
+                </div>
+              )}
             </div>
+          ))}
+        </div>
 
-            {/* Step Details */}
-            <div className="flex-1 p-4 sm:p-5 space-y-3.5">
-              <div>
-                <div
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums"
-                  style={{ color: pal.accentStrong }}
-                >
-                  <Clock aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5" />
-                  <span>Step {step.step} · {step.time}</span>
-                </div>
-                <h3
-                  className="text-lg sm:text-xl font-bold mt-1 tracking-tight"
-                  style={{ color: pal.headingText }}
-                >
-                  {step.title}
-                </h3>
-                <p
-                  className="mt-1 text-xs sm:text-[13px] leading-relaxed"
-                  style={{ color: pal.bodyText }}
-                >
-                  {step.description}
-                </p>
-              </div>
-
-              {/* Operational Impact Block */}
-              <div
-                className="py-2.5 px-3 rounded-xl border"
-                style={{
-                  backgroundColor: pal.insetBg,
-                  borderColor: pal.insetBorder,
-                }}
+        {/* Horizontal 3-Step Cards Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          {ONBOARDING_STEPS.map((item) => {
+            const StepIcon = item.icon;
+            return (
+              <article
+                key={item.id}
+                data-onboarding-step={item.step}
+                className="website-card-hover rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between gap-5 transition-colors duration-150"
               >
-                <div
-                  className="text-[11px] font-semibold mb-1"
-                  style={{ color: pal.mutedText }}
-                >
-                  Operational Impact
-                </div>
-                <div
-                  className="text-xs font-semibold flex items-center gap-1.5"
-                  style={{ color: pal.headingText }}
-                >
-                  <Zap aria-hidden="true" strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" style={{ color: pal.accentStrong }} />
-                  <span>{step.impact}</span>
-                </div>
-              </div>
-
-              {/* Execution Checklist */}
-              <div className="pt-1 space-y-2">
-                <div
-                  className="text-xs font-semibold"
-                  style={{ color: pal.mutedText }}
-                >
-                  {step.preview.heading}
-                </div>
-                {step.preview.items.map((it, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start gap-2 text-xs"
-                    style={{ color: pal.listText }}
-                  >
-                    <CheckCircle2
-                      aria-hidden="true"
-                      strokeWidth={1.75}
-                      className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                      style={{ color: pal.accentStrong }}
-                    />
-                    <span className="leading-snug">{it}</span>
+                <div className="space-y-4">
+                  {/* Mobile / Tablet Step Header */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="lg:hidden w-8 h-8 rounded-full bg-blue-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                        {item.step}
+                      </span>
+                      <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-sky-500/30 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+                        <StepIcon aria-hidden="true" strokeWidth={1.75} className="w-4.5 h-4.5" />
+                      </div>
+                      <span className="text-xs font-semibold text-blue-700 dark:text-sky-400">
+                        Step {item.step} · {item.phaseLabel}
+                      </span>
+                    </div>
                   </div>
-                ))}
+
+                  {/* Step Title & Copy */}
+                  <div>
+                    <h3 className="text-lg sm:text-xl font-bold tracking-tight text-slate-950 dark:text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+
+                  {/* Step Bullets */}
+                  <ul className="space-y-2">
+                    {item.bullets.map((bullet, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200"
+                      >
+                        <CheckCircle2
+                          aria-hidden="true"
+                          strokeWidth={1.75}
+                          className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5"
+                        />
+                        <span className="leading-snug">{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Bottom Operational Outcome */}
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  <Zap
+                    aria-hidden="true"
+                    strokeWidth={1.75}
+                    className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0"
+                  />
+                  <span>{item.outcome}</span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Offline-First & CA Handoff Proof Band */}
+        <div
+          data-testid="offline-ca-proof"
+          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <div className="text-xs font-semibold tracking-wide text-blue-700 dark:text-sky-400">
+                Reliability &amp; Statutory Handoff
               </div>
+              <h3 className="text-lg sm:text-xl font-bold text-slate-950 dark:text-white tracking-tight mt-0.5">
+                Offline-First Counter Continuity &amp; CA-Ready Exports
+              </h3>
+            </div>
+            <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+              Keep billing through internet drops and hand your CA clean GST files at month-end
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:divide-x divide-slate-200 dark:divide-slate-800">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white">
+                <WifiOff aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+                <span>True Offline-First Billing &amp; Auto-Sync</span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                Continue scanning items, parking carts, and printing thermal receipts when shop broadband drops. Queued bills auto-sync when connectivity returns.
+              </p>
             </div>
 
-            {/* Bottom Controls */}
-            <div
-              className="px-4 py-2.5 border-t flex items-center justify-between gap-2 shrink-0"
-              style={{
-                backgroundColor: pal.chromeBg,
-                borderColor: pal.chromeBorder,
-              }}
-            >
-              <button
-                type="button"
-                tabIndex={isInteractive ? 0 : -1}
-                disabled={index === 0}
-                onClick={onPrev}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 transition-colors ${
-                  isDark ? 'hover:bg-slate-800/80' : 'hover:bg-slate-100'
-                }`}
-                style={{
-                  backgroundColor: pal.secondaryBtnBg,
-                  borderColor: pal.secondaryBtnBorder,
-                  color: pal.secondaryBtnText,
-                }}
-              >
-                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                <span>Prev Step</span>
-              </button>
-
-              <div className="text-[11px] font-mono font-medium whitespace-nowrap tabular-nums" style={{ color: pal.mutedText }}>
-                {index + 1} / {total}
+            <div className="pt-4 md:pt-0 md:pl-5 space-y-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white">
+                <ShieldCheck aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+                <span>CGST / SGST / IGST + HSN/SAC Exports</span>
               </div>
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                Every invoice records itemized intra-state CGST+SGST or inter-state IGST tax splits with merchant-entered HSN/SAC codes across 0% to 28% slabs.
+              </p>
+            </div>
 
-              <button
-                type="button"
-                tabIndex={isInteractive ? 0 : -1}
-                onClick={onNext}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors border ${
-                  isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
-                }`}
-              >
-                <span>{index === total - 1 ? 'Next Section' : 'Next Step'}</span>
-                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-              </button>
+            <div className="pt-4 md:pt-0 md:pl-5 space-y-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white">
+                <FileSpreadsheet aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+                <span>Tally-Friendly CA Handoffs</span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                Export structured GSTR-1 sales registers, HSN tax tables, and CSV/PDF reports your Chartered Accountant can import into Tally without re-typing.
+              </p>
             </div>
           </div>
-        );
-      }}
-    />
+        </div>
+      </div>
+    </section>
   );
 };

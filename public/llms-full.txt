@@ -1,7 +1,7 @@
-# Ellic: Complete Product & Technical Reference
+# elic: Complete Product & Technical Reference
 
 ## 1. Identity & Official URL
-- **Product Name**: Ellic
+- **Product Name**: elic
 - **Canonical Website**: https://ellico.ai.studio/
 - **Category**: Web-based Retail Operations, POS Billing, Invoicing, Inventory & Store Management SaaS
 - **Primary Support Contact**: support@ellic.com
@@ -46,18 +46,18 @@
 
 ## 5. Explicit Limitations, Trade-Offs & Pending Disclosures
 1. **Excludes Restaurants**: Built for retail & wholesale commerce; does not provide dine-in table maps or KOT workflows.
-2. **Tax Filing Boundary**: Formats GST invoices and GSTR-1 export sheets from user-entered rates; Ellic is not a Chartered Accountant or GST Suvidha Provider (GSP) and does not submit returns directly to the GST portal.
+2. **Tax Filing Boundary**: Formats GST invoices and GSTR-1 export sheets from user-entered rates; elic is not a Chartered Accountant or GST Suvidha Provider (GSP) and does not submit returns directly to the GST portal.
 3. **UPI Payment Confirmation**: Encodes merchant VPA directly in QR codes without fund custody or automated bank webhook settlement confirmation inside POS.
 4. **WhatsApp Delivery Mode**: Opens `api.whatsapp.com/send` in the browser for manual send confirmation rather than automated WhatsApp Business Cloud API delivery.
 5. **Estimated Gross Margin**: When historical unit cost is missing in reports, analytics estimates COGS at ~68% of net subtotal.
 6. **Storage & Residency**: Uses unencrypted browser `localStorage` for offline caching and Google Cloud Firestore for cloud sync without customer-selectable regional residency controls.
-7. **Certifications**: Ellic does not claim SOC 2, ISO 27001, PCI DSS, or government agency certifications, and publishes zero synthetic customer ratings or reviews.
+7. **Certifications**: elic does not claim SOC 2, ISO 27001, PCI DSS, or government agency certifications, and publishes zero synthetic customer ratings or reviews.
 8. **Corporate Legal Placeholders**: Certain statutory entity fields in legal disclosures (registered corporate entity name, physical address, GSTIN/CIN/LLPIN, grievance officer details) remain marked for pre-commercial owner population in `src/config/legal.config.ts`.
 
 ## 6. Frequently Asked Questions
-- **Is Ellic invoicing software?** Yes—supports barcode POS billing, GST/Non-GST invoice generation across 0%/5%/12%/18%/28% slabs, 58/80mm thermal and A4 prints, and GSTR-1 summary exports.
+- **Is elic invoicing software?** Yes—supports barcode POS billing, GST/Non-GST invoice generation across 0%/5%/12%/18%/28% slabs, 58/80mm thermal and A4 prints, and GSTR-1 summary exports.
 - **Does inventory update automatically?** Yes—every completed POS sale deducts SKU stock in real time and flags items below minimum threshold.
-- **Is Ellic suitable for small businesses?** Yes—designed specifically for local kirana shops, boutiques, specialty retailers, supermarkets, and wholesalers running on standard web browsers.
+- **Is elic suitable for small businesses?** Yes—designed specifically for local kirana shops, boutiques, specialty retailers, supermarkets, and wholesalers running on standard web browsers.
 
 ## 7. Complete Public URL Directory & Machine Endpoints
 - Home: `https://ellico.ai.studio/`

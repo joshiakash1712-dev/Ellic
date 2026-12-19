@@ -227,32 +227,33 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           isScrolled ? 'h-14 sm:h-[4.25rem]' : 'h-16 sm:h-20'
         }`}
       >
-        {/* Brand Logo & Homepage Reset */}
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className="flex items-center gap-3 group cursor-pointer shrink-0"
-          aria-label="Ellic - Business management, without the complexity"
-        >
-          <div className="hidden sm:block">
-            <EllixConnectLogo size="md" />
-          </div>
-          <div className="sm:hidden flex items-center gap-2">
-            <EllixConnectLogo variant="symbol" size={32} />
-            <span className="font-extrabold text-base tracking-tight text-slate-950 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">
-              Ellic
-            </span>
-          </div>
-        </a>
+        <div className="flex items-center gap-6 xl:gap-8 min-w-0">
+          {/* Brand Logo & Homepage Reset */}
+          <a
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-3 group cursor-pointer shrink-0"
+            aria-label="elic - Business management, without the complexity"
+          >
+            <div className="hidden sm:block">
+              <EllixConnectLogo size="md" />
+            </div>
+            <div className="sm:hidden flex items-center gap-2">
+              <EllixConnectLogo variant="symbol" size={32} />
+              <span className="font-extrabold text-base tracking-tight text-slate-950 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">
+                elic
+              </span>
+            </div>
+          </a>
 
-        {/* Desktop Public SaaS Navigation */}
-        <nav
-          className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 text-[13px] xl:text-sm font-medium shrink-0"
-          aria-label="Public website navigation"
-        >
+          {/* Desktop Public SaaS Navigation */}
+          <nav
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1 text-[13px] font-medium shrink-0"
+            aria-label="Public website navigation"
+          >
           {/* 1. Product Dropdown */}
           <div
             className="relative"
@@ -265,7 +266,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               onClick={() => toggleDropdown('product')}
               aria-expanded={activeDropdown === 'product'}
               aria-haspopup="true"
-              className={`px-2.5 xl:px-3 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
+              className={`px-2 xl:px-2.5 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
                 activeDropdown === 'product' || activeSection === 'features'
                   ? 'text-blue-600 dark:text-sky-400 font-semibold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -412,7 +413,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             href="#workflow"
             id="nav-link-how-it-works"
             onClick={(e) => scrollToSection(e, '#workflow')}
-            className={`px-2.5 xl:px-3 py-1.5 transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
+            className={`px-2 xl:px-2.5 py-1.5 transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
               activeSection === 'workflow'
                 ? 'text-blue-600 dark:text-sky-400 font-semibold'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -433,7 +434,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               onClick={() => toggleDropdown('solutions')}
               aria-expanded={activeDropdown === 'solutions'}
               aria-haspopup="true"
-              className={`px-2.5 xl:px-3 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
+              className={`px-2 xl:px-2.5 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
                 activeDropdown === 'solutions' || activeSection === 'solutions'
                   ? 'text-blue-600 dark:text-sky-400 font-semibold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -557,7 +558,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             href="#pricing"
             id="nav-link-pricing"
             onClick={(e) => scrollToSection(e, '#pricing')}
-            className={`px-2.5 xl:px-3 py-1.5 transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
+            className={`px-2 xl:px-2.5 py-1.5 transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
               activeSection === 'pricing'
                 ? 'text-blue-600 dark:text-sky-400 font-semibold'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -578,7 +579,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               onClick={() => toggleDropdown('support')}
               aria-expanded={activeDropdown === 'support'}
               aria-haspopup="true"
-              className={`px-2.5 xl:px-3 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
+              className={`px-2 xl:px-2.5 py-1.5 transition-colors flex items-center gap-1 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md ${
                 activeDropdown === 'support'
                   ? 'text-blue-600 dark:text-sky-400 font-semibold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -727,15 +728,19 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             </AnimatePresence>
           </div>
         </nav>
+        </div>
 
-        {/* Header Right Actions (Language, Theme, and Conditional Auth/Admin) */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Global Language Switcher */}
-          <LanguageSwitcher variant="landing" />
-
-          {/* Theme Toggle Button */}
-          <div data-cursor="hover">
-            <ThemeToggle id="btn-theme-toggle-header" />
+        {/* Header Right Actions (Compact Secondary Utilities + Auth CTAs) */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Secondary Utility Controls: collapsed cleanly on tablet/compact desktop so nav & primary CTAs breathe */}
+          <div className="flex items-center gap-1.5 lg:pr-2 lg:mr-0.5 lg:border-r lg:border-slate-200 dark:lg:border-slate-800">
+            <LanguageSwitcher
+              variant="landing"
+              className="[&>button>span]:hidden [&>button>svg+span+svg]:hidden xl:[&>button>span]:inline xl:[&>button>svg+span+svg]:inline [&>button]:px-2 [&>button]:py-1.5"
+            />
+            <div data-cursor="hover">
+              <ThemeToggle id="btn-theme-toggle-header" />
+            </div>
           </div>
 
           {/* Tablet Quick Action (sm to lg) */}

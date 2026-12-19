@@ -390,15 +390,6 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                   Math.abs(pose.ty) < 0.5 &&
                   Math.abs(pose.rotY) < 0.1;
 
-                const outgoingRecedingBlur =
-                  !prefersReducedMotion &&
-                  !pose.isCenterFocus &&
-                  idx === activeIndex &&
-                  pose.tz < -20 &&
-                  !pose.hidden
-                    ? `blur(${Math.min(2.2, Math.abs(pose.tz + 20) * 0.025).toFixed(2)}px)`
-                    : 'none';
-
                 return (
                   <div
                     key={item.id}
@@ -438,7 +429,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                             zIndex: pose.zIndex,
                             transformStyle: 'flat',
                             backfaceVisibility: 'hidden',
-                            filter: outgoingRecedingBlur,
+                            filter: 'none',
                             willChange: 'transform, opacity',
                             pointerEvents: pose.hidden ? 'none' : 'auto',
                           }

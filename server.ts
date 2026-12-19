@@ -1989,6 +1989,21 @@ function isHtmlPageRequest(req: express.Request): boolean {
   return accept.includes('text/html') || accept.includes('*/*');
 }
 
+const apiNotFoundHandler = (req: express.Request, res: express.Response) => {
+  res.status(404).json({ error: 'API endpoint not found', path: req.originalUrl });
+};
+
+const errorHandler = (
+  err: any,
+  _req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+) => {
+  console.error('Unhandled server error:', err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: 'Internal Server Error' });
+};
+
 async function startServer() {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
@@ -2096,11 +2111,7 @@ async function startServer() {
   }
 
   // Global Express Error Handler
-  app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-    console.error('Unhandled server error:', err);
-    if (res.headersSent) return next(err);
-    res.status(500).json({ error: 'Internal Server Error' });
-  });
+    app.use(errorHandler);
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Ellic Enterprise Server running on http://0.0.0.0:${PORT} [mode: ${isProduction ? 'production' : 'development'}]`);
@@ -2151,7 +2162,12 @@ export function createApp(overrides?: ServerRouteOverrides): express.Express {
 
 export { app };
 
-if (process.env.VITEST !== 'true') {
+const isCloudFunctionsRuntime = Boolean(process.env.K_SERVICE || process.env.FUNCTIONS_EMULATOR);
+
+if (isCloudFunctionsRuntime) {
+  app.use('/api', apiNotFoundHandler);
+  app.use(errorHandler);
+} else if (process.env.VITEST !== 'true') {
   startServer().catch((err) => {
     console.error('Fatal server initialization error:', err);
     process.exit(1);

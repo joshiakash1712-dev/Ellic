@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import type { AddressInfo } from 'node:net';
-import { createApp, getAuthenticatedCaller } from '../../server';
+import { createApp, getAuthenticatedCaller, activateSubscriptionPayment, getTelemetryStats } from '../../server';
 
 // Well-formed 3-part JWT shape required by server.ts isWellFormedJwt()
 const VALID_JWT = 'eyJhbGciOiJSUzI1NiJ9.eyJ1aWQiOiJ0ZXN0LXVzZXIifQ.c2lnbmF0dXJlMTIzNDU2';
@@ -106,20 +107,29 @@ class InMemoryFirestoreMock {
   }
 
   batch() {
-    const ops: Array<() => void> = [];
-    return {
-      delete: (ref: any) => {
-        ops.push(() => {
-          this.writesCount += 1;
-          this.docs.delete(ref.path);
-        });
-      },
-      commit: async () => {
-        for (const fn of ops) fn();
+      const ops: Array<() => void> = [];
+      return {
+        delete: (ref: any) => {
+          ops.push(() => {
+            this.writesCount += 1;
+            this.docs.delete(ref.path);
+          });
+        },
+        commit: async () => {
+          for (const fn of ops) fn();
+        }
+      };
+    }
+
+    async runTransaction(callback: (tx: any) => Promise<any>) {
+          const tx = {
+            get: async (ref: any) => ref.get(),
+            set: async (ref: any, data: Record<string, any>, options?: { merge?: boolean }) =>
+              ref.set(data, options)
+          };
+          return callback(tx);
+        }
       }
-    };
-  }
-}
 
 class MockFirebaseAuth {
   public tokenMap = new Map<string, MockTokenClaims>();
@@ -171,6 +181,57 @@ async function startTestServer(db: InMemoryFirestoreMock | null, auth: MockFireb
   return { server, baseUrl };
 }
 
+describe('Telemetry stats aggregates', () => {
+  const fakeDb = {
+    collection(_name: string) {
+      const values = {
+        clientCount: 7,
+        customerCount: 12,
+        onlineStores: 5,
+        pausedStores: 2,
+        totalReviews: 100,
+        averageRating: 4.5
+      };
+      const col = {
+        where(_field: string, _op: string, _value: unknown) {
+          return {
+            aggregate(_spec: Record<string, unknown>) {
+              return { get: async () => ({ data: () => values }) };
+            }
+          };
+        },
+        aggregate(_spec: Record<string, unknown>) {
+          return { get: async () => ({ data: () => values }) };
+        }
+      };
+      return col;
+    }
+  };
+
+  it('returns all dashboard fields from aggregate queries without downloading documents', async () => {
+    const stats = await getTelemetryStats(fakeDb as any);
+    expect(stats).toEqual({
+      clientCount: 7,
+      customerCount: 12,
+      onlineStores: 5,
+      pausedStores: 2,
+      totalReviews: 100,
+      averageRating: 4.5
+    });
+  });
+
+  it('returns zeros when no database is configured', async () => {
+    await expect(getTelemetryStats(null)).resolves.toEqual({
+      clientCount: 0,
+      customerCount: 0,
+      onlineStores: 0,
+      pausedStores: 0,
+      totalReviews: 0,
+      averageRating: 0
+    });
+  });
+});
+
 describe('Phase 4A-2 — Real Server HTTP Authorization Hardening Integration Tests', () => {
   let db: InMemoryFirestoreMock;
   let auth: MockFirebaseAuth;
@@ -186,11 +247,27 @@ describe('Phase 4A-2 — Real Server HTTP Authorization Hardening Integration Te
   });
 
   afterEach(async () => {
-    if (server) {
-      await new Promise<void>((resolve) => server!.close(() => resolve()));
-      server = null;
-    }
-  });
+      if (server) {
+        await new Promise<void>((resolve) => server!.close(() => resolve()));
+        server = null;
+      }
+    });
+
+    const signWebhook = async (event: string, payload: any) => {
+      const raw = JSON.stringify({ event, payload });
+      const signature = crypto
+        .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET || '')
+        .update(raw)
+        .digest('hex');
+      return fetch(`${baseUrl}/api/subscription/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-razorpay-signature': signature
+        },
+        body: raw
+      });
+    };
 
   describe('1. Email-Based Privilege Escalation Removal', () => {
     it('rejects ellixorrr@gmail.com and ellic.admin11@gmail.com when Firestore users/{uid} lacks an admin role', async () => {
@@ -494,7 +571,14 @@ describe('Phase 4A-2 — Real Server HTTP Authorization Hardening Integration Te
       auth.registerToken(clientToken, { uid: 'uid-ca', email: 'owner@storea.com', email_verified: true });
       db.seed('users/uid-ca', { uid: 'uid-ca', role: 'client', clientId: 'client-a', status: 'active' });
       db.seed('stores/store-a1', { id: 'store-a1', clientId: 'client-a', name: 'Store A1' });
-      db.seed('stores/store-a1/products/p1', { id: 'p1', name: 'Milk' });
+            db.seed('stores/store-a1/products/p1', { id: 'p1', name: 'Milk' });
+            db.seed('clients/client-a/subscription/current', { status: 'active', renewalDate: '2027-01-01' });
+            db.seed('clients/client-a/subscriptionPayments/pay-1', {
+              paymentId: 'pay-1',
+              status: 'paid',
+              amount: 1499
+            });
+            db.seed('users/uid-owner2', { uid: 'uid-owner2', role: 'client', clientId: 'client-a', status: 'active' });
 
       auth.registerToken(clientNoTenantToken, { uid: 'uid-c0', email: 'unlinked@example.com', email_verified: true });
       db.seed('users/uid-c0', { uid: 'uid-c0', role: 'client', status: 'active' });
@@ -555,8 +639,220 @@ describe('Phase 4A-2 — Real Server HTTP Authorization Hardening Integration Te
       });
       expect(ownPurge.status).toBe(200);
       expect(db.getDocData('stores/store-a1')).toBeUndefined();
-      expect(db.getDocData('stores/store-a1/products/p1')).toBeUndefined();
-      expect(db.getDocData('clients/client-a/subscription/current')?.status).toBe('cancelled');
+            expect(db.getDocData('stores/store-a1/products/p1')).toBeUndefined();
+                  expect(db.getDocData('clients/client-a')).toBeUndefined();
+                  expect(db.getDocData('clients/client-a/subscription/current')).toBeUndefined();
+                  expect(db.getDocData('clients/client-a/subscriptionPayments/pay-1')).toBeUndefined();
+                  expect(db.getDocData('users/uid-owner2')).toBeUndefined();
+                });
+
+                it('purges stores and users that use the legacy client_id alias', async () => {
+      const legacyClientToken = makeJwtToken('client-legacy-tok');
+      auth.registerToken(legacyClientToken, {
+        uid: 'uid-legacy-owner',
+        email: 'legacy-owner@example.com',
+        email_verified: true
+      });
+      db.seed('users/uid-legacy-owner', {
+        uid: 'uid-legacy-owner',
+        role: 'client',
+        client_id: 'client-legacy',
+        status: 'active'
+      });
+      db.seed('stores/store-legacy', {
+        id: 'store-legacy',
+        client_id: 'client-legacy',
+        name: 'Legacy Store'
+      });
+      db.seed('stores/store-legacy/products/p1', { id: 'p1', name: 'Legacy Milk' });
+      db.seed('users/uid-legacy-customer', {
+        uid: 'uid-legacy-customer',
+        role: 'customer',
+        client_id: 'client-legacy',
+        status: 'active'
+      });
+
+      const legacyPurge = await fetch(`${baseUrl}/api/admin/tenant/purge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${legacyClientToken}` },
+        body: JSON.stringify({ clientId: 'client-legacy' })
+      });
+      expect(legacyPurge.status).toBe(200);
+      expect(db.getDocData('stores/store-legacy')).toBeUndefined();
+      expect(db.getDocData('stores/store-legacy/products/p1')).toBeUndefined();
+      expect(db.getDocData('users/uid-legacy-customer')).toBeUndefined();
+      expect(db.getDocData('clients/client-legacy')).toBeUndefined();
     });
-  });
-});
+
+    it('does not extend a subscription when the same payment is activated twice', async () => {
+                      db.seed('clients/client-a/subscription/current', {
+                                              status: 'active',
+                                              renewalDate: '2026-01-01',
+                                              renewalPaused: true
+                                            });
+
+                      const plan = {
+                        planId: 'growth',
+                        billingCycle: 'monthly' as const,
+                        amountPaise: 249900,
+                        renewalDays: 30
+                      };
+                      const params = {
+                                              db: db as any,
+                                              clientId: 'client-a',
+                                              paymentId: 'pay_test_1',
+                                              orderId: 'order_test_1',
+                                              plan
+                                            };
+
+                      const first = await activateSubscriptionPayment(params);
+                      expect(first.alreadyProcessed).toBe(false);
+                      const renewalAfterFirst = db.getDocData('clients/client-a/subscription/current')?.renewalDate;
+                                            expect(renewalAfterFirst).toBeTruthy();
+                                            expect(db.getDocData('clients/client-a/subscription/current')?.renewalPaused).toBe(false);
+
+                      const second = await activateSubscriptionPayment(params);
+                      expect(second.alreadyProcessed).toBe(true);
+                      expect(db.getDocData('clients/client-a/subscription/current')?.renewalDate).toBe(renewalAfterFirst);
+                      expect(db.getDocData('clients/client-a/subscriptionPayments/pay_test_1')?.status).toBe('paid');
+                                          });
+
+                                          it('marks a full refund, ignores duplicate refund events, and handles partial refunds', async () => {
+                                            const originalSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+                                            process.env.RAZORPAY_WEBHOOK_SECRET = 'test_webhook_secret';
+                                            try {
+                                              db.seed('clients/client-a/subscription/current', {
+                                                status: 'active',
+                                                renewalDate: '2026-12-31'
+                                              });
+                                              db.seed('clients/client-a/subscriptionPayments/pay_1', {
+                                                                                              amount: 2499,
+                                                                                              amountPaise: 249900,
+                                                                                              status: 'paid',
+                                                                                              refundedAmount: 0,
+                                                                                              refundedAmountPaise: 0
+                                                                                            });
+
+                                              const refund = {
+                                                refund: {
+                                                  entity: {
+                                                    id: 'rf_1',
+                                                    payment_id: 'pay_1',
+                                                    amount: 249900,
+                                                    status: 'processed',
+                                                    notes: { clientId: 'client-a' }
+                                                  }
+                                                }
+                                              };
+
+                                              const first = await signWebhook('refund.processed', refund);
+                                              expect(first.status).toBe(200);
+                                              const firstJson = await first.json();
+                                              expect(firstJson.refunded).toBe(true);
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_1')?.status).toBe('refunded');
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.status).toBe('refunded');
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.renewalDate).toBeNull();
+
+                                              const duplicate = await signWebhook('refund.processed', refund);
+                                              expect(duplicate.status).toBe(200);
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_1')?.refundedAmount).toBe(2499);
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_1')?.refundedAmountPaise).toBe(249900);
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_1')?.refundIds).toEqual(['rf_1']);
+
+                                              db.seed('clients/client-a/subscriptionPayments/pay_2', {
+                                                                                              amount: 2499,
+                                                                                              amountPaise: 249900,
+                                                                                              status: 'paid',
+                                                                                              refundedAmount: 0,
+                                                                                              refundedAmountPaise: 0
+                                                                                            });
+                                              db.seed('clients/client-a/subscription/current', {
+                                                status: 'active',
+                                                renewalDate: '2026-12-31'
+                                              });
+
+                                              const partial = await signWebhook('refund.created', {
+                                                refund: {
+                                                  entity: {
+                                                    id: 'rf_2',
+                                                    payment_id: 'pay_2',
+                                                    amount: 100000,
+                                                    status: 'created',
+                                                    notes: { clientId: 'client-a' }
+                                                  }
+                                                }
+                                              });
+                                              expect(partial.status).toBe(200);
+                                              const partialJson = await partial.json();
+                                              expect(partialJson.partiallyRefunded).toBe(true);
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_2')?.status).toBe('partially_refunded');
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_2')?.refundedAmount).toBe(1000);
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_2')?.refundedAmountPaise).toBe(100000);
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.status).toBe('active');
+                                            } finally {
+                                              if (originalSecret === undefined) delete process.env.RAZORPAY_WEBHOOK_SECRET;
+                                              else process.env.RAZORPAY_WEBHOOK_SECRET = originalSecret;
+                                            }
+                                          });
+
+                                          it('rate limits the unauthenticated support chat endpoint', async () => {
+                      const statuses: number[] = [];
+                      for (let i = 0; i < 21; i += 1) {
+                        const response = await fetch(`${baseUrl}/api/support/chat`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ message: 'rate limit probe' })
+                        });
+                        statuses.push(response.status);
+                      }
+                      expect(statuses.slice(0, 20).every(status => status === 200)).toBe(true);
+                      expect(statuses[20]).toBe(429);
+                                          });
+
+                                          it('flags disputes, pauses renewal, and restores the term when a dispute is won', async () => {
+                                            const originalSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+                                            process.env.RAZORPAY_WEBHOOK_SECRET = 'test_webhook_secret';
+                                            try {
+                                              db.seed('clients/client-a/subscription/current', {
+                                                status: 'active',
+                                                renewalDate: '2026-12-31'
+                                              });
+                                              db.seed('clients/client-a/subscriptionPayments/pay_3', {
+                                                amount: 249900,
+                                                status: 'paid',
+                                                refundedAmount: 0
+                                              });
+
+                                              const disputeEntity = {
+                                                id: 'dp_1',
+                                                payment_id: 'pay_3',
+                                                status: 'open',
+                                                notes: { clientId: 'client-a' }
+                                              };
+
+                                              const created = await signWebhook('dispute.created', { dispute: { entity: disputeEntity } });
+                                              expect(created.status).toBe(200);
+                                              const createdJson = await created.json();
+                                              expect(createdJson.disputed).toBe(true);
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_3')?.status).toBe('disputed');
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.status).toBe('disputed');
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.renewalPaused).toBe(true);
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.renewalDate).toBe('2026-12-31');
+
+                                              const closed = await signWebhook('dispute.closed', {
+                                                dispute: { entity: { ...disputeEntity, status: 'won' } }
+                                              });
+                                              expect(closed.status).toBe(200);
+                                              const closedJson = await closed.json();
+                                              expect(closedJson.disputeResolved).toBe(true);
+                                              expect(db.getDocData('clients/client-a/subscriptionPayments/pay_3')?.status).toBe('dispute_won');
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.status).toBe('active');
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.renewalPaused).toBe(false);
+                                              expect(db.getDocData('clients/client-a/subscription/current')?.renewalDate).toBe('2026-12-31');
+                                            } finally {
+                                              if (originalSecret === undefined) delete process.env.RAZORPAY_WEBHOOK_SECRET;
+                                              else process.env.RAZORPAY_WEBHOOK_SECRET = originalSecret;
+                                            }
+                                          });
+                                    });
+            });

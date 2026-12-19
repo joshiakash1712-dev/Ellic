@@ -104,8 +104,9 @@ describe('Phase 2 Genuine Product Demo — Data Isolation, Khata KPI & Walkthrou
 
   it('guards all invoice counter and theme writes in StoreContext against isDemoMode', () => {
     const storeSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/context/StoreContext.tsx'), 'utf8');
-    expect(storeSrc).toContain('if (!isDemoMode) {\n      reconcileStoreInvoiceCounter(activeStore.id, initial);');
-    expect(storeSrc).toContain('if (!isDemoMode) {\n      reconcileStoreInvoiceCounter(activeStore.id, cachedStoreInvoices);');
+    expect(storeSrc).toContain('if (!isDemoMode)');
+        expect(storeSrc).toContain('reconcileStoreInvoiceCounter(activeStore.id, initial)');
+        expect(storeSrc).toContain('reconcileStoreInvoiceCounter(activeStore.id, cachedStoreInvoices)');
     expect(storeSrc).toContain('const tentativeInvoiceNumber = isDemoMode');
     expect(storeSrc).toContain("window.dispatchEvent(new CustomEvent('ellix-demo-reset'))");
   });

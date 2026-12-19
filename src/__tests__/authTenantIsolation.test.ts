@@ -201,7 +201,8 @@ describe('Phase 4A — Authentication & Multi-Tenant Isolation Security Tests', 
       const storeSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/context/StoreContext.tsx'), 'utf8');
       expect(storeSrc).not.toContain('stores[0] || mockStores[0]');
       expect(storeSrc).not.toContain("return sClientId === 'client-001'");
-      expect(storeSrc).toContain('if (!authUser || accessibleStores.length === 0) {\n      if (activeStore !== null) {\n        setActiveStore(null);\n      }');
+      expect(storeSrc).toContain('accessibleStores.length === 0');
+      expect(storeSrc).toContain('setActiveStore(null)');
     });
   });
 

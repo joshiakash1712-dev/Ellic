@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { initializeApp, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, AggregateField } from 'firebase-admin/firestore';
 import type { Firestore, CollectionReference } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import type { Auth } from 'firebase-admin/auth';
@@ -32,6 +32,59 @@ app.use(express.json({
     req.rawBody = buf;
   }
 }));
+
+// Small in-process rate limiter for unauthenticated abuse surfaces. A production
+// deployment with multiple instances should move this to a shared store.
+const rateLimitBuckets = new Map<string, { count: number; resetAt: number }>();
+function rateLimit(maxRequests: number, windowMs: number) {
+  return (req: any, res: any, next: any) => {
+    const key = `${req.method}:${req.path}:${req.ip || req.socket?.remoteAddress || 'unknown'}`;
+    const now = Date.now();
+    if (rateLimitBuckets.size > 10000) {
+      for (const [bucketKey, bucket] of rateLimitBuckets) {
+        if (now >= bucket.resetAt) rateLimitBuckets.delete(bucketKey);
+      }
+    }
+    const entry = rateLimitBuckets.get(key);
+    if (!entry || now >= entry.resetAt) {
+      rateLimitBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > maxRequests) {
+      res.status(429).json({ error: 'Too many requests. Please try again later.' });
+      return;
+    }
+    next();
+  };
+}
+
+// Security headers for all responses, including static assets and API JSON.
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Content-Security-Policy': [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://code.iconify.design https://checkout.razorpay.com",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' https: data:",
+      "font-src 'self' https: data:",
+      "connect-src 'self' https://api.razorpay.com https://*.firebaseio.com https://*.googleapis.com",
+      "frame-src https://checkout.razorpay.com",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'none'"
+    ].join('; ')
+  });
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 
 // ==========================================
 // FIREBASE ADMIN SDK INITIALIZATION
@@ -569,7 +622,8 @@ I am your 24/7 AI assistant for **Ellic**. I can assist you with:
 Feel free to ask a specific question above or reach our helpline at **+91 98765 43210**.`;
 }
 
-app.post('/api/support/chat', async (req, res) => {
+function registerSupportChatRoute(targetApp: express.Express) {
+  targetApp.post('/api/support/chat', rateLimit(20, 60_000), async (req, res) => {
   try {
     const { message, history } = req.body || {};
     if (!message || typeof message !== 'string') {
@@ -630,15 +684,140 @@ app.post('/api/support/chat', async (req, res) => {
       reply: 'Our support service is momentarily reconnecting. Please contact our 24/7 WhatsApp helpline at +91 98765 43210 or email support@ellic.com.'
     });
   }
-});
 
-// ==========================================
-// 1. SUBSCRIPTION & PAYMENT GATEWAY (RAZORPAY)
+    });
+  }
+
+  // ==========================================
+  // 1. SUBSCRIPTION & PAYMENT GATEWAY (RAZORPAY)
 // ==========================================
 
 interface ServerRouteOverrides {
   adminDb?: Firestore | null;
   adminAuth?: Auth | null;
+}
+
+type PlanCycle = {
+  planId: string;
+  billingCycle: 'monthly' | 'annual';
+  amountPaise: number;
+  renewalDays: number;
+};
+
+// Pricing is authoritative on the server. Never trust a plan id/cycle sent by
+// the browser to imply a different amount or renewal period.
+function resolvePlan(planId: unknown, billingCycle: unknown): PlanCycle | null {
+  const tier = VERIFIED_PRICING_TIERS.find(t => t.id === planId);
+  if (!tier) return null;
+  const cycle: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly';
+  if (cycle === 'annual') {
+    const inr = Number((tier as any).annualTotalInr ?? 0);
+    if (!Number.isFinite(inr) || inr <= 0) return null;
+    return {
+      planId: String(planId),
+      billingCycle: 'annual',
+      amountPaise: Math.round(inr * 100),
+      renewalDays: 365
+    };
+  }
+  const monthlyInr = Number((tier as any).monthlyInr ?? 0);
+  if (!Number.isFinite(monthlyInr) || monthlyInr <= 0) return null;
+  return {
+    planId: String(planId),
+    billingCycle: 'monthly',
+    amountPaise: Math.round(monthlyInr * 100),
+    renewalDays: 30
+  };
+}
+
+function planFromOrder(order: any): PlanCycle | null {
+  const plan = resolvePlan(order?.notes?.planId, order?.notes?.billingCycle);
+  if (!plan) return null;
+  if (Number(order?.amount) !== plan.amountPaise) return null;
+  return plan;
+}
+
+async function fetchRazorpayEntity(path: string, keyId: string, keySecret: string): Promise<any> {
+  const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+  const response = await fetch(`https://api.razorpay.com${path}`, {
+    headers: { Authorization: `Basic ${authHeader}` }
+  });
+  if (!response.ok) throw new Error(`Razorpay API request failed with ${response.status}`);
+  return response.json();
+}
+
+// Atomically check the payment ledger, then extend the subscription and record
+// the payment. Repeated calls with the same payment id never extend the term.
+export async function activateSubscriptionPayment(params: {
+  db: Firestore;
+  clientId: string;
+  paymentId: string;
+  orderId: string;
+  plan: PlanCycle;
+}): Promise<{ alreadyProcessed: boolean; renewalDate: string }> {
+  const ledgerRef = params.db
+    .collection('clients')
+    .doc(params.clientId)
+    .collection('subscriptionPayments')
+    .doc(params.paymentId);
+  const subscriptionRef = params.db
+    .collection('clients')
+    .doc(params.clientId)
+    .collection('subscription')
+    .doc('current');
+
+  return params.db.runTransaction(async (tx: any) => {
+    const ledgerSnap = await tx.get(ledgerRef);
+    if (ledgerSnap.exists) {
+      const existing = ledgerSnap.data() as any;
+      return {
+        alreadyProcessed: true,
+        renewalDate: String(existing.renewalDate || '')
+      };
+    }
+
+    const subscriptionSnap = await tx.get(subscriptionRef);
+    const current = subscriptionSnap.data() || {};
+    const currentRenewal = current.renewalDate ? new Date(String(current.renewalDate)) : new Date(0);
+    const base = currentRenewal.getTime() > Date.now() ? currentRenewal : new Date();
+    const renewalDate = new Date(
+      base.getTime() + params.plan.renewalDays * 24 * 60 * 60 * 1000
+    ).toISOString().split('T')[0];
+    const now = new Date().toISOString();
+
+    tx.set(subscriptionRef, {
+      status: 'active',
+            renewalDate,
+            renewalPaused: false,
+            gracePeriodEndsAt: null,
+      lastPaymentId: params.paymentId,
+      planId: params.plan.planId,
+      billingCycle: params.plan.billingCycle,
+      lastPaymentAmount: params.plan.amountPaise / 100,
+      updatedAt: now
+    }, { merge: true });
+
+    tx.set(ledgerRef, {
+      paymentId: params.paymentId,
+      gateway: 'razorpay',
+      gatewayOrderId: params.orderId,
+      gatewayPaymentId: params.paymentId,
+      clientId: params.clientId,
+      amount: params.plan.amountPaise / 100,
+            amountPaise: params.plan.amountPaise,
+            currency: 'INR',
+            status: 'paid',
+            paidAt: now,
+            createdAt: now,
+            planId: params.plan.planId,
+            billingCycle: params.plan.billingCycle,
+            renewalDate,
+            refundedAmount: 0,
+            refundedAmountPaise: 0
+          }, { merge: false });
+
+    return { alreadyProcessed: false, renewalDate };
+  });
 }
 
 function registerSubscriptionAndAdminRoutes(
@@ -648,9 +827,11 @@ function registerSubscriptionAndAdminRoutes(
   const resolveDb = () =>
     overrides && overrides.adminDb !== undefined ? overrides.adminDb : adminDb;
   const resolveAuth = () =>
-    overrides && overrides.adminAuth !== undefined ? overrides.adminAuth : adminAuth;
+      overrides && overrides.adminAuth !== undefined ? overrides.adminAuth : adminAuth;
 
-  // Create Checkout Session / Order
+    registerSupportChatRoute(targetApp);
+
+    // Create Checkout Session / Order
   targetApp.post('/api/subscription/create-checkout', async (req, res) => {
     try {
       const caller = await authenticateActiveCaller(req, res, { adminAuth: resolveAuth(), adminDb: resolveDb() });
@@ -684,13 +865,21 @@ function registerSubscriptionAndAdminRoutes(
       }
 
       if (!targetClientId || !isValidSafeDocId(targetClientId)) {
-        return res.status(400).json({ error: 'Missing or invalid authorized clientId for subscription checkout' });
-      }
+              return res.status(400).json({ error: 'Missing or invalid authorized clientId for subscription checkout' });
+            }
 
-      const keyId = process.env.RAZORPAY_KEY_ID;
-      const keySecret = process.env.RAZORPAY_KEY_SECRET;
-      const amountPaise = 149900; // ₹1,499.00 in paise
-      const currency = 'INR';
+            const plan = resolvePlan(planId, billingCycle);
+            if (!plan) {
+              return res.status(400).json({
+                error: 'Invalid planId or billingCycle',
+                message: 'The selected plan or billing cycle is not available for purchase.'
+              });
+            }
+
+            const keyId = process.env.RAZORPAY_KEY_ID;
+            const keySecret = process.env.RAZORPAY_KEY_SECRET;
+            const amountPaise = plan.amountPaise;
+            const currency = 'INR';
 
       if (keyId && keySecret) {
         // Live Gateway Integration: Invoke Razorpay Order API
@@ -700,11 +889,11 @@ function registerSubscriptionAndAdminRoutes(
           currency,
           receipt: `rcpt_${targetClientId}_${Date.now()}`,
           notes: {
-            clientId: targetClientId,
-            storeId: storeId || '',
-            planId,
-            billingCycle
-          }
+                      clientId: targetClientId,
+                      storeId: storeId || '',
+                      planId: plan.planId,
+                      billingCycle: plan.billingCycle
+                    }
         };
 
         const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
@@ -744,10 +933,11 @@ function registerSubscriptionAndAdminRoutes(
           message: 'LIVE PAYMENT GATEWAY: NOT ACTIVE — CREDENTIALS NOT CONFIGURED',
           details: 'Server environment lacks RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET. Untrusted client renewal is strictly disabled.',
           plan: {
-            id: planId,
-            amount: 1499,
-            currency: 'INR'
-          },
+                      id: plan.planId,
+                      amount: plan.amountPaise / 100,
+                      billingCycle: plan.billingCycle,
+                      currency: 'INR'
+                    },
           clientId: targetClientId
         });
       }
@@ -796,42 +986,200 @@ function registerSubscriptionAndAdminRoutes(
       const orderEntity = req.body?.payload?.order?.entity;
 
       if (event === 'order.paid' || event === 'payment.captured') {
-        const clientId = paymentEntity?.notes?.clientId || orderEntity?.notes?.clientId;
-        const paymentId = paymentEntity?.id || `pay_${Date.now()}`;
-        const orderId = orderEntity?.id || paymentEntity?.order_id || '';
-        const amount = paymentEntity?.amount ? paymentEntity.amount / 100 : 1499;
-        const activeDb = resolveDb();
+              const activeDb = resolveDb();
+              const clientId = paymentEntity?.notes?.clientId || orderEntity?.notes?.clientId;
+              const paymentId = paymentEntity?.id || `pay_${Date.now()}`;
+              const orderId = orderEntity?.id || paymentEntity?.order_id || '';
+              const plan = planFromOrder(orderEntity) ||
+                planFromOrder({ notes: paymentEntity?.notes, amount: paymentEntity?.amount });
 
-        if (isValidSafeDocId(clientId) && isValidSafeDocId(paymentId) && activeDb) {
-          const renewalDate = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+              if (activeDb && isValidSafeDocId(clientId) && isValidSafeDocId(paymentId) && plan) {
+                const result = await activateSubscriptionPayment({
+                  db: activeDb,
+                  clientId,
+                  paymentId,
+                  orderId,
+                  plan
+                });
 
-          // Authoritative server-side update in Firestore
-          await activeDb.collection('clients').doc(clientId).collection('subscription').doc('current').set({
-            status: 'active',
-            renewalDate,
-            gracePeriodEndsAt: null,
-            lastPaymentId: paymentId,
-            lastPaymentAmount: amount,
-            updatedAt: new Date().toISOString()
-          }, { merge: true });
+                if (result.alreadyProcessed) {
+                  console.log(`[Authoritative Payment] Duplicate webhook ignored for payment ${paymentId}`);
+                } else {
+                  console.log(`[Authoritative Payment] Client ${clientId} subscription renewed via Razorpay webhook`);
+                }
+              } else {
+                console.warn('[Authoritative Payment] Webhook payment missing valid plan, amount, or tenant; ignored.', {
+                  event,
+                  clientId,
+                  paymentId,
+                  planId: plan?.planId,
+                  billingCycle: plan?.billingCycle
+                });
+              }
+            } else if (event === 'refund.created' || event === 'refund.processed') {
+                          const activeDb = resolveDb();
+                          const refund = req.body?.payload?.refund?.entity;
+                          const paymentId = refund?.payment_id;
+                          const refundId = refund?.id;
+                          const refundAmount = Number(refund?.amount || 0);
+                          const clientId = refund?.notes?.clientId ||
+                            paymentEntity?.notes?.clientId ||
+                            orderEntity?.notes?.clientId;
 
-          // Authoritative payment history ledger
-          await activeDb.collection('clients').doc(clientId).collection('subscriptionPayments').doc(paymentId).set({
-            paymentId,
-            gateway: 'razorpay',
-            gatewayOrderId: orderId,
-            gatewayPaymentId: paymentId,
-            clientId,
-            amount,
-            currency: 'INR',
-            status: 'paid',
-            paidAt: new Date().toISOString(),
-            createdAt: new Date().toISOString()
-          });
+                          if (activeDb && isValidSafeDocId(clientId) && isValidSafeDocId(paymentId) && refundId && refundAmount > 0) {
+                            const ledgerRef = activeDb
+                              .collection('clients')
+                              .doc(clientId)
+                              .collection('subscriptionPayments')
+                              .doc(paymentId);
+                            const subscriptionRef = activeDb
+                              .collection('clients')
+                              .doc(clientId)
+                              .collection('subscription')
+                              .doc('current');
+                            const now = new Date().toISOString();
 
-          console.log(`[Authoritative Payment] Client ${clientId} subscription renewed via Razorpay webhook`);
-        }
-      }
+                            const result = await activeDb.runTransaction(async (tx: any) => {
+                              const ledgerSnap = await tx.get(ledgerRef);
+                              if (!ledgerSnap.exists) return { exists: false };
+                              const ledger = ledgerSnap.data() as any;
+                                                                              const alreadyProcessed = Array.isArray(ledger.refundIds) && ledger.refundIds.includes(refundId);
+                                                                                                          if (alreadyProcessed) {
+                                                                                                            return { exists: true, isFullRefund: true, alreadyProcessed: true };
+                                                                                                          }
+                                                                                                          // Razorpay amounts are in paise. New ledgers store amountPaise /
+                                                                                                          // refundedAmountPaise explicitly; older ledgers store rupees, so
+                                                                                                          // convert them instead of mixing units in one comparison.
+                                                                                                          const paidPaise = Number(ledger.amountPaise || (Number(ledger.amount || 0) * 100));
+                                                                                                          const alreadyRefundedPaise = Number(ledger.refundedAmountPaise || (Number(ledger.refundedAmount || 0) * 100));
+                                                                                                          const totalRefundedPaise = alreadyRefundedPaise + refundAmount;
+                                                                                                          const isFullRefund = paidPaise > 0 && totalRefundedPaise + 1 >= paidPaise;
+                                                                                                          const nextStatus = isFullRefund ? 'refunded' : 'partially_refunded';
+                                                                                                          const refundedRupees = totalRefundedPaise / 100;
+                                                                                                          const refundIds = Array.from(
+                                                                                                            new Set([...(Array.isArray(ledger.refundIds) ? ledger.refundIds : []), refundId])
+                                                                                                          );
+
+                                                                                                          tx.set(ledgerRef, {
+                                                                                                            status: nextStatus,
+                                                                                                            refundedAmount: refundedRupees,
+                                                                                                            refundedAmountPaise: totalRefundedPaise,
+                                                                                                            refundedAt: isFullRefund ? now : ledger.refundedAt || null,
+                                                                                                            lastRefundId: refundId,
+                                                                                                            refundIds,
+                                                                                                            updatedAt: now
+                                                                                                          }, { merge: true });
+
+                                                                                                          if (isFullRefund) {
+                                                                                                            tx.set(subscriptionRef, {
+                                                                                                              status: 'refunded',
+                                                                                                              renewalDate: null,
+                                                                                                              gracePeriodEndsAt: null,
+                                                                                                              lastRefundId: refundId,
+                                                                                                              refundedAmount: refundedRupees,
+                                                                                                              refundedAmountPaise: totalRefundedPaise,
+                                                                                                              updatedAt: now
+                                                                                                            }, { merge: true });
+                                                                                                          } else {
+                                                                                                            tx.set(subscriptionRef, {
+                                                                                                              lastRefundId: refundId,
+                                                                                                              refundedAmount: refundedRupees,
+                                                                                                              refundedAmountPaise: totalRefundedPaise,
+                                                                                                              updatedAt: now
+                                                                                                            }, { merge: true });
+                                                                                                          }
+
+                                                                                                          return { exists: true, isFullRefund };
+                            });
+
+                            if (result.exists) {
+                              return res.status(200).json({
+                                status: 'ok',
+                                received: true,
+                                refunded: result.isFullRefund,
+                                partiallyRefunded: !result.isFullRefund,
+                                clientId,
+                                paymentId,
+                                refundId
+                              });
+                            }
+                          }
+                        } else if (event === 'dispute.created' || event === 'dispute.updated' || event === 'dispute.closed') {
+                          const activeDb = resolveDb();
+                          const dispute = req.body?.payload?.dispute?.entity;
+                          const paymentId = dispute?.payment_id;
+                          const disputeId = dispute?.id;
+                          const clientId = dispute?.notes?.clientId ||
+                            paymentEntity?.notes?.clientId ||
+                            orderEntity?.notes?.clientId;
+                          const disputeStatus = dispute?.status || 'open';
+                          const isClosedWon = event === 'dispute.closed' && disputeStatus === 'won';
+                          const isClosedLost = event === 'dispute.closed' && disputeStatus === 'lost';
+
+                          if (activeDb && isValidSafeDocId(clientId) && isValidSafeDocId(paymentId) && disputeId) {
+                            const ledgerRef = activeDb
+                              .collection('clients')
+                              .doc(clientId)
+                              .collection('subscriptionPayments')
+                              .doc(paymentId);
+                            const subscriptionRef = activeDb
+                              .collection('clients')
+                              .doc(clientId)
+                              .collection('subscription')
+                              .doc('current');
+                            const now = new Date().toISOString();
+
+                            const result = await activeDb.runTransaction(async (tx: any) => {
+                              const ledgerSnap = await tx.get(ledgerRef);
+                              if (!ledgerSnap.exists) return { exists: false };
+                              const ledger = ledgerSnap.data() as any;
+                                                const subscriptionSnap = await tx.get(subscriptionRef);
+                                                const subscription = subscriptionSnap.data() || {};
+                                                const nextLedgerStatus = isClosedWon
+                                ? 'dispute_won'
+                                : isClosedLost
+                                  ? 'refund_due'
+                                  : 'disputed';
+                              const nextSubscriptionStatus = isClosedWon ? 'active' : isClosedLost ? 'refund_due' : 'disputed';
+
+                              tx.set(ledgerRef, {
+                                status: nextLedgerStatus,
+                                disputeId,
+                                disputeStatus,
+                                disputedAt: ledger.disputedAt || now,
+                                updatedAt: now
+                              }, { merge: true });
+
+                              tx.set(subscriptionRef, {
+                                status: nextSubscriptionStatus,
+                                lastDisputeId: disputeId,
+                                disputeStatus,
+                                // A lost dispute must not auto-renew; an open dispute also pauses renewal
+                                                  // until it is resolved. A won dispute keeps the existing term
+                                                  // and clears the pause.
+                                                  renewalDate: subscription.renewalDate ?? null,
+                                                                    gracePeriodEndsAt: subscription.gracePeriodEndsAt ?? null,
+                                                  renewalPaused: !isClosedWon,
+                                                  updatedAt: now
+                              }, { merge: true });
+
+                              return { exists: true };
+                            });
+
+                            if (result.exists) {
+                              return res.status(200).json({
+                                status: 'ok',
+                                received: true,
+                                disputed: !isClosedWon,
+                                disputeResolved: isClosedWon || isClosedLost,
+                                clientId,
+                                paymentId,
+                                disputeId,
+                                disputeStatus
+                              });
+                            }
+                          }
+                        }
 
       return res.status(200).json({ status: 'ok', received: true });
     } catch (error: any) {
@@ -891,8 +1239,8 @@ function registerSubscriptionAndAdminRoutes(
       }
 
       const generatedSignature = crypto.createHmac('sha256', keySecret)
-        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-        .digest('hex');
+              .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+              .digest('hex');
 
       const sigBuf = Buffer.from(String(razorpay_signature), 'utf8');
       const genBuf = Buffer.from(generatedSignature, 'utf8');
@@ -903,39 +1251,85 @@ function registerSubscriptionAndAdminRoutes(
       }
 
       const activeDb = resolveDb();
-      if (!activeDb) {
-        return res.status(500).json({ error: 'Database service unavailable' });
-      }
+            if (!activeDb) {
+              return res.status(500).json({ error: 'Database service unavailable' });
+            }
 
-      const renewalDate = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+            const keyId = process.env.RAZORPAY_KEY_ID;
+            if (!keyId) {
+              return res.status(400).json({
+                error: 'LIVE PAYMENT GATEWAY: NOT ACTIVE — CREDENTIALS NOT CONFIGURED',
+                message: 'Cannot verify payment because RAZORPAY_KEY_ID is not configured on the server.'
+              });
+            }
 
-      await activeDb.collection('clients').doc(targetClientId).collection('subscription').doc('current').set({
-        status: 'active',
-        renewalDate,
-        gracePeriodEndsAt: null,
-        lastPaymentId: razorpay_payment_id,
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
+            // Idempotency: a replay of a verified payment must not extend the term.
+            const ledgerRef = activeDb
+              .collection('clients')
+              .doc(targetClientId)
+              .collection('subscriptionPayments')
+              .doc(razorpay_payment_id);
+            const ledgerSnap = await ledgerRef.get();
+            if (ledgerSnap.exists) {
+              const existing = ledgerSnap.data() as any;
+              return res.status(200).json({
+                status: 'ok',
+                verified: true,
+                idempotent: true,
+                message: 'Payment already processed. No additional term was applied.',
+                renewalDate: String(existing.renewalDate || '')
+              });
+            }
 
-      await activeDb.collection('clients').doc(targetClientId).collection('subscriptionPayments').doc(razorpay_payment_id).set({
-        paymentId: razorpay_payment_id,
-        gateway: 'razorpay',
-        gatewayOrderId: razorpay_order_id,
-        gatewayPaymentId: razorpay_payment_id,
-        clientId: targetClientId,
-        amount: 1499,
-        currency: 'INR',
-        status: 'paid',
-        paidAt: new Date().toISOString(),
-        createdAt: new Date().toISOString()
-      });
+            const order = await fetchRazorpayEntity(
+              `/v1/orders/${encodeURIComponent(razorpay_order_id)}`,
+              keyId,
+              keySecret
+            );
+            const payment = await fetchRazorpayEntity(
+              `/v1/payments/${encodeURIComponent(razorpay_payment_id)}`,
+              keyId,
+              keySecret
+            );
 
-      return res.status(200).json({
-        status: 'ok',
-        verified: true,
-        message: 'Payment cryptographically verified. Subscription activated.',
-        renewalDate
-      });
+            if (order?.id !== razorpay_order_id ||
+                payment?.order_id !== razorpay_order_id ||
+                payment?.status !== 'captured') {
+              return res.status(400).json({ error: 'Payment or order not found or not captured by Razorpay.' });
+            }
+
+            const plan = planFromOrder(order);
+            if (!plan ||
+                Number(order?.amount) !== plan.amountPaise ||
+                Number(payment?.amount) !== plan.amountPaise ||
+                order?.notes?.clientId !== targetClientId) {
+              return res.status(400).json({
+                error: 'Payment amount, plan, or tenant does not match the authorized client.'
+              });
+            }
+
+            const result = await activateSubscriptionPayment({
+              db: activeDb,
+              clientId: targetClientId,
+              paymentId: razorpay_payment_id,
+              orderId: razorpay_order_id,
+              plan
+            });
+
+            return res.status(200).json({
+              status: 'ok',
+              verified: true,
+              idempotent: result.alreadyProcessed,
+              message: result.alreadyProcessed
+                ? 'Payment already processed. No additional term was applied.'
+                : 'Payment cryptographically verified. Subscription activated.',
+              renewalDate: result.renewalDate,
+              plan: {
+                id: plan.planId,
+                billingCycle: plan.billingCycle,
+                amount: plan.amountPaise / 100
+              }
+            });
     } catch (error: any) {
       console.error('Verify payment error:', error);
       return res.status(500).json({ error: 'Internal server error while verifying payment' });
@@ -1002,53 +1396,89 @@ function registerSubscriptionAndAdminRoutes(
         }
       }
 
-      // 1. Locate all stores belonging to targetClientId
-      const storesSnapshot = await activeDb.collection('stores')
-        .where('clientId', '==', targetClientId)
-        .get();
+      // 1. Locate all stores belonging to targetClientId. Both clientId and the
+                  // legacy client_id alias are checked so a tenant cannot survive a purge
+                  // just because its records use the older field name.
+                  const storeSnapshots = await Promise.all([
+                    activeDb.collection('stores').where('clientId', '==', targetClientId).get(),
+                    activeDb.collection('stores').where('client_id', '==', targetClientId).get()
+                  ]);
+                  const storeDocs = new Map<string, any>();
+                  for (const snapshot of storeSnapshots) {
+                    for (const storeDoc of snapshot.docs) storeDocs.set(storeDoc.id, storeDoc);
+                  }
 
-      const subcollectionsList = [
-        'products',
-        'invoices',
-        'customers',
-        'employees',
-        'suppliers',
-        'restock_logs',
-        'restockLogs',
-        'restockOrders',
-        'customerOrders',
-        'notifications',
-        'auditLogs',
-        'wholesalers'
-      ];
+                  const subcollectionsList = [
+              'products',
+              'invoices',
+              'customers',
+              'employees',
+              'suppliers',
+              'restock_logs',
+              'restockLogs',
+              'restockOrders',
+              'customerOrders',
+              'notifications',
+              'auditLogs',
+              'wholesalers',
+              'counters'
+            ];
 
-      let purgedStoresCount = 0;
+            let purgedStoresCount = 0;
+            let purgedUsersCount = 0;
 
-      for (const storeDoc of storesSnapshot.docs) {
-        const storeId = storeDoc.id;
-        for (const subcol of subcollectionsList) {
-          const subcolRef = activeDb.collection('stores').doc(storeId).collection(subcol);
-          await deleteSubcollection(subcolRef);
-        }
-        await storeDoc.ref.delete();
-        purgedStoresCount++;
-      }
+            for (const [storeId, storeDoc] of storeDocs) {
+                          for (const subcol of subcollectionsList) {
+                            const subcolRef = activeDb.collection('stores').doc(storeId).collection(subcol);
+                            await deleteSubcollection(subcolRef);
+                          }
+                          await storeDoc.ref.delete();
+                          purgedStoresCount++;
+                        }
 
-      // 2. Mark subscription as cancelled in /clients/{clientId}/subscription/current
-      await activeDb.collection('clients').doc(targetClientId).collection('subscription').doc('current').set({
-        status: 'cancelled',
-        cancelledAt: new Date().toISOString(),
-        cancellationReason: 'Tenant permanently purged by authorized user'
-      }, { merge: true });
+                        // Remove the tenant's user records and Firebase Auth identities. Platform
+                        // administrators are never deleted by a tenant purge.
+                        const userSnapshots = await Promise.all([
+                          activeDb.collection('users').where('clientId', '==', targetClientId).get(),
+                          activeDb.collection('users').where('client_id', '==', targetClientId).get()
+                        ]);
+                        const userDocs = new Map<string, any>();
+                        for (const snapshot of userSnapshots) {
+                          for (const userDoc of snapshot.docs) userDocs.set(userDoc.id, userDoc);
+                        }
+                        for (const [uid, userDoc] of userDocs) {
+                          const userRole = normalizeCanonicalRole(userDoc.data()?.role);
+                          if (['super_admin', 'ellix_admin', 'admin', 'platform_admin'].includes(userRole)) continue;
+                          await activeDb.collection('users').doc(uid).delete();
+                          purgedUsersCount++;
+                          const activeAuth = resolveAuth();
+                          if (activeAuth && typeof (activeAuth as any).deleteUser === 'function') {
+                            try {
+                              await (activeAuth as any).deleteUser(uid);
+                            } catch (authError: any) {
+                              if (authError?.code !== 'auth/user-not-found') {
+                                console.warn('Could not delete Firebase Auth user during tenant purge:', uid, authError?.message);
+                              }
+                            }
+                          }
+                        }
 
-      return res.status(200).json({
-        status: 'ok',
-        message: `Tenant ${targetClientId} securely purged. ${purgedStoresCount} stores and all subcollections deleted.`,
-        purgedStoresCount
-      });
+            // Remove the client record and its subscription/payment ledgers. The old
+            // implementation marked the subscription but left the client and ledger
+            // documents behind.
+            await deleteSubcollection(activeDb.collection('clients').doc(targetClientId).collection('subscription'));
+            await deleteSubcollection(activeDb.collection('clients').doc(targetClientId).collection('subscriptionPayments'));
+            await activeDb.collection('clients').doc(targetClientId).delete();
+
+            return res.status(200).json({
+              status: 'ok',
+              message: `Tenant ${targetClientId} purged: ${purgedStoresCount} stores, ${purgedUsersCount} users, client record, and subscription/payment ledgers deleted.`,
+              purgedStoresCount,
+              purgedUsersCount
+            });
     } catch (error: any) {
       console.error('Tenant purge error:', error);
-      return res.status(500).json({ error: 'Failed to securely purge tenant data', details: error?.message });
+      return res.status(500).json({ error: 'Failed to securely purge tenant data', details: 'Internal server error' });
     }
   }
 
@@ -1106,7 +1536,7 @@ function registerSubscriptionAndAdminRoutes(
       });
     } catch (err: any) {
       console.error('Admin subscription status update error:', err);
-      return res.status(500).json({ error: 'Failed to update subscription status', details: err?.message });
+      return res.status(500).json({ error: 'Failed to update subscription status', details: 'Internal server error' });
     }
   });
 
@@ -1220,7 +1650,7 @@ function registerSubscriptionAndAdminRoutes(
       });
     } catch (err: any) {
       console.error('Create admin error:', err);
-      return res.status(500).json({ error: 'Failed to create Ellic Admin', details: err?.message });
+      return res.status(500).json({ error: 'Failed to create Ellic Admin', details: 'Internal server error' });
     }
   });
 
@@ -1272,7 +1702,7 @@ function registerSubscriptionAndAdminRoutes(
       });
     } catch (err: any) {
       console.error('Revoke admin error:', err);
-      return res.status(500).json({ error: 'Failed to revoke admin access', details: err?.message });
+      return res.status(500).json({ error: 'Failed to revoke admin access', details: 'Internal server error' });
     }
   });
 }
@@ -1303,8 +1733,12 @@ function getCleanActiveSessions(): number {
   return sessionMap.size;
 }
 
-app.post('/api/telemetry/visit', (req, res) => {
+app.post('/api/telemetry/visit', rateLimit(120, 60_000), (req, res) => {
   const sessionId = String(req.body?.sessionId || req.headers['x-forwarded-for'] || `anon-${Math.random()}`);
+  getCleanActiveSessions();
+  if (sessionMap.size >= 10000) {
+    return res.status(429).json({ error: 'Telemetry session capacity reached. Try again later.' });
+  }
   sessionMap.set(sessionId, Date.now());
   totalPlatformVisits += 1;
   const dayKey = getLocalDayKey(new Date());
@@ -1313,12 +1747,7 @@ app.post('/api/telemetry/visit', (req, res) => {
   return res.status(200).json({ status: 'ok', activeNow, totalVisits: totalPlatformVisits });
 });
 
-app.get('/api/telemetry/stats', async (_req, res) => {
-  const activeNow = getCleanActiveSessions();
-  const today = new Date();
-  const todayKey = getLocalDayKey(today);
-  const todayVisitors = dailyVisitCounts.get(todayKey) || 0;
-
+export async function getTelemetryStats(db: Firestore | null) {
   let dbStats = {
     clientCount: 0,
     customerCount: 0,
@@ -1328,78 +1757,83 @@ app.get('/api/telemetry/stats', async (_req, res) => {
     averageRating: 0
   };
 
-  if (adminDb) {
+  if (db) {
     try {
-      const [usersSnap, storesSnap] = await Promise.all([
-        adminDb.collection('users').get(),
-        adminDb.collection('stores').get()
+      // Server-side aggregates only: no document downloads and no per-tenant reads.
+      const usersCol = db.collection('users');
+      const storesCol = db.collection('stores');
+      const [clientsAgg, customersAgg, onlineAgg, pausedAgg, reviewsAgg, ratingAgg] = await Promise.all([
+        usersCol.where('role', 'in', ['client', 'retailer', 'owner']).aggregate({
+          clientCount: AggregateField.count()
+        }).get(),
+        usersCol.where('role', '==', 'customer').aggregate({
+          customerCount: AggregateField.count()
+        }).get(),
+        storesCol.where('status', '!=', 'paused').aggregate({
+          onlineStores: AggregateField.count()
+        }).get(),
+        storesCol.where('status', '==', 'paused').aggregate({
+          pausedStores: AggregateField.count()
+        }).get(),
+        storesCol.aggregate({
+          totalReviews: AggregateField.sum('reviewCount')
+        }).get(),
+        storesCol.where('rating', '>', 0).aggregate({
+          averageRating: AggregateField.average('rating')
+        }).get()
       ]);
-      let clients = 0;
-      let customers = 0;
-      usersSnap.docs.forEach(doc => {
-        const data = doc.data();
-        const role = normalizeCanonicalRole(data.role);
-        if (role === 'client') clients++;
-        else if (role === 'customer') customers++;
-      });
-      let online = 0;
-      let paused = 0;
-      let reviewCountSum = 0;
-      let ratingSum = 0;
-      let ratedStores = 0;
-      storesSnap.docs.forEach(doc => {
-        const st = doc.data();
-        if (st.status === 'paused') paused++;
-        else online++;
-        if (typeof st.reviewCount === 'number') reviewCountSum += st.reviewCount;
-        if (typeof st.rating === 'number' && st.rating > 0) {
-          ratingSum += st.rating;
-          ratedStores += 1;
-        }
-      });
+
       dbStats = {
-        clientCount: clients,
-        customerCount: customers,
-        onlineStores: online,
-        pausedStores: paused,
-        totalReviews: reviewCountSum,
-        averageRating: ratedStores > 0 ? Number((ratingSum / ratedStores).toFixed(2)) : 0
+        clientCount: clientsAgg.data().clientCount || 0,
+        customerCount: customersAgg.data().customerCount || 0,
+        onlineStores: onlineAgg.data().onlineStores || 0,
+        pausedStores: pausedAgg.data().pausedStores || 0,
+        totalReviews: reviewsAgg.data().totalReviews || 0,
+        averageRating: ratingAgg.data().averageRating || 0
       };
-    } catch {
-      // ignore lookup error
+    } catch (dbError: any) {
+      console.warn('Telemetry aggregate lookup failed; returning visitor-only stats:', dbError?.message);
     }
   }
 
-  // 14-day trailing real visitor trends
-  const dailyTrends = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = getLocalDayKey(d);
-    const dateStr = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const visitors = dailyVisitCounts.get(key) || 0;
-    dailyTrends.push({
-      date: dateStr,
-      visitors,
-      pageViews: visitors,
-      conversions: 0
-    });
-  }
+  return dbStats;
+}
 
-  const conversionRate =
-    totalPlatformVisits > 0
-      ? Number(((dbStats.customerCount / totalPlatformVisits) * 100).toFixed(1))
-      : 0;
+app.get('/api/telemetry/stats', rateLimit(120, 60_000), async (_req, res) => {
+  const activeNow = getCleanActiveSessions();
+  const today = new Date();
+  const todayKey = getLocalDayKey(today);
+  const todayVisitors = dailyVisitCounts.get(todayKey) || 0;
 
-  return res.status(200).json({
-    activeVisitors: activeNow,
-    totalVisitors: totalPlatformVisits,
-    todayVisitors,
-    dailyTrends,
-    conversionRate,
-    lastUpdated: new Date().toISOString(),
-    ...dbStats
-  });
+    // 14-day trailing real visitor trends
+    const dailyTrends = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const key = getLocalDayKey(d);
+      const dateStr = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const visitors = dailyVisitCounts.get(key) || 0;
+      dailyTrends.push({
+        date: dateStr,
+        visitors,
+        pageViews: visitors,
+        conversions: 0
+      });
+    }
+
+    const conversionRate = 0;
+
+        const dbStats = await getTelemetryStats(adminDb);
+
+                return res.status(200).json({
+                  activeVisitors: activeNow,
+                  totalVisitors: totalPlatformVisits,
+                  todayVisitors,
+                  dailyTrends,
+                  conversionRate,
+                  lastUpdated: new Date().toISOString(),
+                  ...dbStats
+                });
 });
 
 function registerRoleAndStoreStatusRoutes(
@@ -1462,7 +1896,7 @@ function registerRoleAndStoreStatusRoutes(
 
       return res.status(200).json({ status: 'ok', uid, role: targetRole });
     } catch (err: any) {
-      return res.status(500).json({ error: 'Failed to update user role', details: err?.message });
+      return res.status(500).json({ error: 'Failed to update user role', details: 'Internal server error' });
     }
   });
 
@@ -1502,7 +1936,7 @@ function registerRoleAndStoreStatusRoutes(
         isPaused
       });
     } catch (err: any) {
-      return res.status(500).json({ error: 'Failed to update store status', details: err?.message });
+      return res.status(500).json({ error: 'Failed to update store status', details: 'Internal server error' });
     }
   });
 }
@@ -1554,6 +1988,21 @@ function isHtmlPageRequest(req: express.Request): boolean {
   const accept = String(req.headers.accept || '*/*');
   return accept.includes('text/html') || accept.includes('*/*');
 }
+
+const apiNotFoundHandler = (req: express.Request, res: express.Response) => {
+  res.status(404).json({ error: 'API endpoint not found', path: req.originalUrl });
+};
+
+const errorHandler = (
+  err: any,
+  _req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+) => {
+  console.error('Unhandled server error:', err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: 'Internal Server Error' });
+};
 
 async function startServer() {
   const __filename = fileURLToPath(import.meta.url);
@@ -1662,11 +2111,7 @@ async function startServer() {
   }
 
   // Global Express Error Handler
-  app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-    console.error('Unhandled server error:', err);
-    if (res.headersSent) return next(err);
-    res.status(500).json({ error: 'Internal Server Error', message: err?.message || 'Unknown error' });
-  });
+    app.use(errorHandler);
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Ellic Enterprise Server running on http://0.0.0.0:${PORT} [mode: ${isProduction ? 'production' : 'development'}]`);
@@ -1717,7 +2162,12 @@ export function createApp(overrides?: ServerRouteOverrides): express.Express {
 
 export { app };
 
-if (process.env.VITEST !== 'true') {
+const isCloudFunctionsRuntime = Boolean(process.env.K_SERVICE || process.env.FUNCTIONS_EMULATOR);
+
+if (isCloudFunctionsRuntime) {
+  app.use('/api', apiNotFoundHandler);
+  app.use(errorHandler);
+} else if (process.env.VITEST !== 'true') {
   startServer().catch((err) => {
     console.error('Fatal server initialization error:', err);
     process.exit(1);

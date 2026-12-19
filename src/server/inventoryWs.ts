@@ -501,24 +501,77 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
         }
 
         if (role === 'crew') {
-          if (!cleanAssignedStoreIds.includes(normalizedStoreId)) {
-            return {
-              ok: false,
-              code: 'FORBIDDEN',
-              message: `Crew member is not assigned to store ${normalizedStoreId}.`
-            };
-          }
-          if (cleanClientId && storeClientId && cleanClientId !== storeClientId) {
-            return {
-              ok: false,
-              code: 'FORBIDDEN',
-              message: `Crew member tenant mismatch for store ${normalizedStoreId}.`
-            };
-          }
-        }
-      }
+                  if (!cleanAssignedStoreIds.includes(normalizedStoreId)) {
+                    return {
+                      ok: false,
+                      code: 'FORBIDDEN',
+                      message: `Crew member is not assigned to store ${normalizedStoreId}.`
+                    };
+                  }
+                  if (cleanClientId && storeClientId && cleanClientId !== storeClientId) {
+                    return {
+                      ok: false,
+                      code: 'FORBIDDEN',
+                      message: `Crew member tenant mismatch for store ${normalizedStoreId}.`
+                    };
+                  }
+                }
+              }
 
-      let effectiveParty: WebSocketParty = requestedParty;
+              // Customers and wholesalers must also be scoped to a specific store. Do not
+              // allow either party to join an arbitrary store room just by knowing its ID.
+              if ((role === 'customer' || role === 'wholesaler_admin') && !adminDb) {
+                return {
+                  ok: false,
+                  code: 'AUTH_UNAVAILABLE',
+                  message: 'Store authorization registry unavailable.'
+                };
+              }
+              if (role === 'customer' || role === 'wholesaler_admin') {
+                const storeSnap = await adminDb!.collection('stores').doc(normalizedStoreId).get();
+                if (!storeSnap.exists) {
+                  return {
+                    ok: false,
+                    code: 'FORBIDDEN',
+                    message: `Store ${normalizedStoreId} does not exist or is unauthorized.`
+                  };
+                }
+                const storeData = storeSnap.data() || {};
+                const storeClientId = typeof (storeData.clientId ?? storeData.client_id) === 'string'
+                  ? String(storeData.clientId ?? storeData.client_id).trim()
+                  : '';
+
+                if (role === 'customer') {
+                  if (!cleanClientId || !storeClientId || cleanClientId !== storeClientId) {
+                    return {
+                      ok: false,
+                      code: 'FORBIDDEN',
+                      message: `Customer tenant mismatch or missing clientId for store ${normalizedStoreId}.`
+                    };
+                  }
+                } else {
+                  const assigned = cleanAssignedStoreIds.includes(normalizedStoreId);
+                  let connected = assigned;
+                  if (!connected && wholesalerId) {
+                    const wholesalerSnap = await adminDb!
+                      .collection('stores')
+                      .doc(normalizedStoreId)
+                      .collection('wholesalers')
+                      .doc(wholesalerId)
+                      .get();
+                    connected = wholesalerSnap.exists;
+                  }
+                  if (!connected) {
+                    return {
+                      ok: false,
+                      code: 'FORBIDDEN',
+                      message: `Wholesaler is not connected to store ${normalizedStoreId}.`
+                    };
+                  }
+                }
+              }
+
+              let effectiveParty: WebSocketParty = requestedParty;
       if (role === 'customer') effectiveParty = 'customer';
       else if (role === 'wholesaler_admin') effectiveParty = 'wholesaler';
       else if (role === 'crew') effectiveParty = 'retailer';
@@ -570,6 +623,33 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
 
       const eventId = `evt-${crypto.randomUUID()}`;
 
+      const crewPos = room.mode === 'live' && client.role === 'crew';
+      const sanitizeCustomerForCrew = (customer: CustomerProfile): CustomerProfile => {
+        const safe: any = {
+          id: customer.id,
+          name: customer.name,
+          phone: customer.phone,
+          storeId: room.storeId
+        };
+        if ((customer as any).createdAt) safe.createdAt = (customer as any).createdAt;
+        if ((customer as any).email) safe.email = (customer as any).email;
+        return safe as CustomerProfile;
+      };
+      const buildCrewAuditLog = (invoice: POSInvoice): AuditLog => ({
+        id: `audit-${crypto.randomUUID()}`,
+        storeId: room.storeId,
+        action: 'pos:sale',
+        userId: client.uid,
+        timestamp: new Date().toISOString(),
+        invoiceId: invoice.id,
+        amount: invoice.grandTotal,
+        details: {
+          cashierId: client.uid,
+          invoiceId: invoice.id,
+          total: invoice.grandTotal
+        }
+      } as unknown as AuditLog);
+
       switch (msg.type) {
         case 'room:reset': {
           if (room.mode !== 'demo') {
@@ -610,38 +690,160 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
             return;
           }
 
-          const invoice = msg.invoice as POSInvoice | undefined;
+          let invoice = msg.invoice as POSInvoice | undefined;
           const customer = msg.customer as CustomerProfile | undefined;
           const auditLog = msg.auditLog as AuditLog | undefined;
 
           if (!invoice || !Array.isArray(invoice.items) || invoice.items.length === 0) {
-            sendJson(client.ws, {
-              type: 'mutation:error',
-              requestId,
-              code: 'INVALID_PAYLOAD',
-              message: 'Invoice items are required.'
-            });
-            return;
-          }
+                      sendJson(client.ws, {
+                        type: 'mutation:error',
+                        requestId,
+                        code: 'INVALID_PAYLOAD',
+                        message: 'Invoice items are required.'
+                      });
+                      return;
+                    }
 
-          if (room.mode === 'live' && client.role === 'crew') {
-            const hasDiscount =
-              Number(invoice.discountTotal || 0) > 0 ||
-              Number(invoice.discountAmount || 0) > 0 ||
-              Number(invoice.discountPercent || 0) > 0 ||
-              invoice.items.some(it => Number(it.discount || 0) > 0);
-            if (hasDiscount || Number(invoice.loyaltyPointsRedeemed || 0) > 0) {
-              sendJson(client.ws, {
-                type: 'mutation:error',
-                requestId,
-                code: 'FORBIDDEN',
-                message: 'Crew members are not authorized to apply discounts or redeem points.'
-              });
-              return;
-            }
-          }
+                    if (crewPos) {
+                      // Crew is authenticated as a cashier, not a price owner. Reject any
+                      // explicit tenant/cashier claim they try to attach, then bind the
+                      // invoice to their own UID and this store.
+                      if (invoice.storeId && invoice.storeId !== room.storeId) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'FORBIDDEN',
+                          message: 'Invoice store does not match the joined store.'
+                        });
+                        return;
+                      }
+                      if (invoice.cashierId && invoice.cashierId !== client.uid) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'FORBIDDEN',
+                          message: 'Crew cannot forge the cashier identity on an invoice.'
+                        });
+                        return;
+                      }
+                      if (invoice.createdById && invoice.createdById !== client.uid) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'FORBIDDEN',
+                          message: 'Crew cannot forge the invoice creator identity.'
+                        });
+                        return;
+                      }
+                      if (invoice.clientId && (!client.clientId || invoice.clientId !== client.clientId)) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'FORBIDDEN',
+                          message: 'Crew cannot attach another tenant to an invoice.'
+                        });
+                        return;
+                      }
 
-          const requestedByProduct = new Map<string, { qty: number; name: string }>();
+                      const pricedInvoice: POSInvoice = {
+                        ...invoice,
+                        storeId: room.storeId,
+                        cashierId: client.uid,
+                        createdById: client.uid
+                      };
+                      if (client.clientId) pricedInvoice.clientId = client.clientId;
+                      else delete (pricedInvoice as any).clientId;
+
+                      // Recompute item prices against the live catalog. A crew member can
+                      // sell at the catalog price, but cannot underbill by editing unit price.
+                      for (const item of pricedInvoice.items) {
+                        const product = room.products.get(item.productId);
+                        if (!product) {
+                          sendJson(client.ws, {
+                            type: 'mutation:error',
+                            requestId,
+                            code: 'INVALID_INVOICE',
+                            message: `Invoice contains a product that is not available in this store: ${item.productId}.`
+                          });
+                          return;
+                        }
+                        const unitPrice = Number(item.unitPrice);
+                        if (!Number.isFinite(unitPrice) || Math.abs(unitPrice - Number(product.sellingPrice)) > 0.01) {
+                          sendJson(client.ws, {
+                            type: 'mutation:error',
+                            requestId,
+                            code: 'INVALID_INVOICE',
+                            message: `Invoice price for "${product.name}" does not match the current catalog price.`
+                          });
+                          return;
+                        }
+                        const expectedItemTotal = Number(item.quantity) * unitPrice + Number(item.taxAmount || 0);
+                        if (!Number.isFinite(Number(item.total)) || Math.abs(Number(item.total) - expectedItemTotal) > 0.02) {
+                          sendJson(client.ws, {
+                            type: 'mutation:error',
+                            requestId,
+                            code: 'INVALID_INVOICE',
+                            message: `Invoice line total for "${product.name}" does not match quantity, price, and tax.`
+                          });
+                          return;
+                        }
+                      }
+
+                      invoice = pricedInvoice;
+                    }
+
+                    if (crewPos) {
+                      const hasDiscount =
+                        Number(invoice.discountTotal || 0) > 0 ||
+                        Number(invoice.discountAmount || 0) > 0 ||
+                        Number(invoice.discountPercent || 0) > 0 ||
+                        Number((invoice as any).flatDiscount || 0) > 0 ||
+                                      Number((invoice as any).discountFlat || 0) > 0 ||
+                        invoice.items.some(it =>
+                          Number(it.discount || 0) > 0 ||
+                          Number((it as any).discountAmount || 0) > 0 ||
+                          Number((it as any).discountPercent || 0) > 0 ||
+                          Number((it as any).discountFlat || 0) > 0
+                        );
+                      if (hasDiscount || Number(invoice.loyaltyPointsRedeemed || 0) > 0) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'FORBIDDEN',
+                          message: 'Crew members are not authorized to apply discounts or redeem points.'
+                        });
+                        return;
+                      }
+
+                      // Recompute the invoice bounds server-side. Crew cannot underbill a
+                      // subtotal, tax, grand total, or item total. The same lower-bound
+                      // checks used by the Firestore rules are applied here.
+                      const gross = invoice.items.reduce(
+                        (sum, item) => sum + Number(item.quantity || 0) * Number(item.unitPrice || 0),
+                        0
+                      );
+                      const tax = Number(invoice.cgst || 0) + Number(invoice.sgst || 0) + Number(invoice.igst || 0);
+                      const subtotal = Number(invoice.subtotal || 0);
+                      const grandTotal = Number(invoice.grandTotal || 0);
+                      const itemTotal = invoice.items.reduce((sum, item) => sum + Number((item as any).total || 0), 0);
+                      const tolerance = 0.25;
+
+                      if (subtotal + tolerance < gross ||
+                                                grandTotal + tolerance < gross + tax ||
+                                                grandTotal + tolerance < subtotal + tax ||
+                                                grandTotal + tolerance < itemTotal ||
+                                                ((invoice as any).totalAmount !== undefined && Number((invoice as any).totalAmount) + 0.02 < grandTotal)) {
+                                              sendJson(client.ws, {
+                                                type: 'mutation:error',
+                                                requestId,
+                                                code: 'INVALID_INVOICE',
+                                                message: 'Invoice totals do not match the line items and tax for a crew sale.'
+                                              });
+                                              return;
+                                            }
+                                                            }
+
+                                                                                                                        const requestedByProduct = new Map<string, { qty: number; name: string }>();
           for (const item of invoice.items) {
             const qty = Number(item.quantity);
             if (!Number.isFinite(qty) || qty <= 0) {
@@ -679,8 +881,28 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
             }
           }
 
-          // Live Firestore transaction if available & hydrated
-          let firestoreTxCommitted = false;
+          let customerToWrite: CustomerProfile | undefined = crewPos && customer ? sanitizeCustomerForCrew(customer) : customer;
+                    let auditLogToWrite: AuditLog | undefined = crewPos ? buildCrewAuditLog(invoice) : auditLog;
+
+                    // Crew must not overwrite an existing customer profile (name/phone/
+                    // balances) through a POS sale. If the customer is new, create a
+                    // minimal profile without credit/loyalty/total-purchase fields.
+                    if (crewPos && customer?.id && room.mode === 'live' && adminDb && room.hydratedFromFirestore) {
+                      const customerSnap = await adminDb
+                        .collection('stores')
+                        .doc(room.storeId)
+                        .collection('customers')
+                        .doc(customer.id)
+                        .get();
+                      if (customerSnap.exists) {
+                        customerToWrite = undefined;
+                      } else {
+                        customerToWrite = sanitizeCustomerForCrew(customer);
+                      }
+                    }
+
+                    // Live Firestore transaction if available & hydrated
+                    let firestoreTxCommitted = false;
           if (room.mode === 'live' && adminDb && room.hydratedFromFirestore) {
             try {
               const storeRef = adminDb.collection('stores').doc(room.storeId);
@@ -719,17 +941,17 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
                 }
 
                 tx.set(invRef, sanitizeForFirestore({ ...invoice, storeId: room.storeId }), { merge: true });
-                if (customer?.id) {
-                  tx.set(
-                    storeRef.collection('customers').doc(customer.id),
-                    sanitizeForFirestore({ ...customer, storeId: room.storeId }),
-                    { merge: true }
-                  );
-                }
-                if (auditLog?.id) {
-                  tx.set(
-                    storeRef.collection('auditLogs').doc(auditLog.id),
-                    sanitizeForFirestore({ ...auditLog, storeId: room.storeId }),
+                if (customerToWrite?.id) {
+                                  tx.set(
+                                    storeRef.collection('customers').doc(customerToWrite.id),
+                                    sanitizeForFirestore({ ...customerToWrite, storeId: room.storeId }),
+                                    { merge: true }
+                                  );
+                                }
+                                if (auditLogToWrite?.id) {
+                                  tx.set(
+                                    storeRef.collection('auditLogs').doc(auditLogToWrite.id),
+                    sanitizeForFirestore({ ...auditLogToWrite, storeId: room.storeId }),
                     { merge: true }
                   );
                 }
@@ -796,8 +1018,8 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
               version: room.version,
               eventId,
               invoice,
-              customer,
-              auditLog
+                            customer: customerToWrite,
+                            auditLog: auditLogToWrite
             },
             c => c.party === 'retailer' || c.party === 'admin'
           );
@@ -815,18 +1037,68 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
             return;
           }
 
-          const order = msg.order as CustomerOrder | undefined;
+          let order = msg.order as CustomerOrder | undefined;
           if (!order || !order.id || !Array.isArray(order.items) || order.items.length === 0) {
-            sendJson(client.ws, {
-              type: 'mutation:error',
-              requestId,
-              code: 'INVALID_PAYLOAD',
-              message: 'Customer order items are required.'
-            });
-            return;
-          }
+                      sendJson(client.ws, {
+                        type: 'mutation:error',
+                        requestId,
+                        code: 'INVALID_PAYLOAD',
+                        message: 'Customer order items are required.'
+                      });
+                      return;
+                    }
 
-          // Idempotent duplicate order guard
+                    // A live customer may only create an order for themselves, and the
+                    // server prices every line from the catalog. Client-supplied prices
+                    // and customer identities are never trusted for this write.
+                    if (room.mode === 'live' && client.party === 'customer' && client.uid) {
+                      if (order.customerId !== client.uid) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'FORBIDDEN',
+                          message: 'Customers can only create orders for their own account.'
+                        });
+                        return;
+                      }
+
+                      const pricedItems: CustomerOrder['items'] = [];
+                      let invalidProductId = '';
+                      for (const item of order.items) {
+                        const product = room.products.get(item.productId);
+                        if (!product) {
+                          invalidProductId = item.productId;
+                          break;
+                        }
+                        pricedItems.push({
+                          ...item,
+                          productName: product.name,
+                          unitPrice: product.sellingPrice
+                        });
+                      }
+                      if (invalidProductId) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'INVALID_INVOICE',
+                          message: `Order contains a product that is not available in this store: ${invalidProductId}.`
+                        });
+                        return;
+                      }
+
+                      const totalAmount = pricedItems.reduce(
+                        (sum, item) => sum + Number(item.quantity || 0) * Number(item.unitPrice || 0),
+                        0
+                      );
+                      order = {
+                        ...order,
+                        customerId: client.uid,
+                        items: pricedItems,
+                        totalAmount
+                      };
+                    }
+
+                    // Idempotent duplicate order guard
           const existingOrder = room.customerOrders.get(order.id);
           if (existingOrder) {
             const ackData = {
@@ -1020,9 +1292,27 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
           }
 
           const shouldRestoreStock =
-            nextStatus === 'cancelled' &&
-            existing.orderStatus !== 'cancelled' &&
-            existing.stockReserved !== false;
+                      nextStatus === 'cancelled' &&
+                      existing.orderStatus !== 'cancelled' &&
+                      existing.stockReserved !== false;
+
+                    // Customers may only cancel an order before it moves beyond placement
+                    // confirmation. Cancelled/completed orders must not be reopened and
+                    // their reserved stock returned by a customer message.
+                    if (
+                      client.party === 'customer' &&
+                                            nextStatus === 'cancelled' &&
+                                            existing.orderStatus !== 'cancelled' &&
+                                            !['placed', 'confirmed'].includes(existing.orderStatus)
+                    ) {
+                      sendJson(client.ws, {
+                        type: 'mutation:error',
+                        requestId,
+                        code: 'FORBIDDEN',
+                        message: 'Customers can only cancel orders that are placed or confirmed.'
+                      });
+                      return;
+                    }
 
           const updatedProducts: Product[] = [];
           if (shouldRestoreStock) {
@@ -1123,28 +1413,73 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
           }
 
           const existing = room.products.get(incoming.id);
-          if (room.mode === 'live' && client.role === 'crew' && existing) {
-            if (Number(incoming.stock) < Number(existing.stock)) {
-              sendJson(client.ws, {
-                type: 'mutation:error',
-                requestId,
-                code: 'FORBIDDEN',
-                message: 'Crew cannot manually reduce product stock.'
-              });
-              return;
-            }
-          }
+                    const isCrew = room.mode === 'live' && client.role === 'crew';
 
-          const nextProduct: Product = {
-            ...(existing || {}),
-            ...incoming,
-            storeId: room.storeId,
-            stock: Math.max(0, Number(incoming.stock ?? existing?.stock ?? 0)),
-            sharedWithWholesalers:
-              room.mode === 'live' && client.role === 'crew'
-                ? Boolean(existing?.sharedWithWholesalers ?? false)
-                : Boolean(incoming.sharedWithWholesalers)
-          };
+                    if (isCrew && !existing) {
+                      sendJson(client.ws, {
+                        type: 'mutation:error',
+                        requestId,
+                        code: 'FORBIDDEN',
+                        message: 'Crew members cannot create products. Only store owners or admins can add products.'
+                      });
+                      return;
+                    }
+
+                    if (isCrew && existing) {
+                      if (Number(incoming.stock) < Number(existing.stock)) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'FORBIDDEN',
+                          message: 'Crew cannot manually reduce product stock.'
+                        });
+                        return;
+                      }
+
+                      // Crew may only change stock/audit fields. Price, cost, name, sharing
+                      // and catalog metadata must stay owner/admin-controlled.
+                      const allowedStockFields = new Set([
+                        'stock',
+                        'updatedAt',
+                        'lastRestockedAt',
+                        'lastRestockedBy',
+                        'lastRestockedQty'
+                      ]);
+                      const changedKeys = Object.keys(incoming).filter(key => {
+                        if (!(key in existing)) return true;
+                        return JSON.stringify((incoming as any)[key]) !== JSON.stringify((existing as any)[key]);
+                      });
+                      const disallowedKeys = changedKeys.filter(key => !allowedStockFields.has(key));
+                      if (disallowedKeys.length > 0) {
+                        sendJson(client.ws, {
+                          type: 'mutation:error',
+                          requestId,
+                          code: 'FORBIDDEN',
+                          message: `Crew members can only update stock fields. Not allowed: ${disallowedKeys.join(', ')}`
+                        });
+                        return;
+                      }
+                    }
+
+                    const nextProduct: Product = isCrew && existing
+                      ? ({
+                          ...existing,
+                          stock: Math.max(0, Number(incoming.stock ?? existing.stock)),
+                          updatedAt: new Date().toISOString(),
+                          ...( (incoming as any).lastRestockedAt !== undefined ? { lastRestockedAt: (incoming as any).lastRestockedAt } : {}),
+                                          ...( (incoming as any).lastRestockedBy !== undefined ? { lastRestockedBy: (incoming as any).lastRestockedBy } : {}),
+                                          ...( (incoming as any).lastRestockedQty !== undefined ? { lastRestockedQty: (incoming as any).lastRestockedQty } : {})
+                        } as Product)
+                      : {
+                          ...(existing || {}),
+                          ...incoming,
+                          storeId: room.storeId,
+                          stock: Math.max(0, Number(incoming.stock ?? existing?.stock ?? 0)),
+                          sharedWithWholesalers:
+                            room.mode === 'live' && client.role === 'crew'
+                              ? Boolean(existing?.sharedWithWholesalers ?? false)
+                              : Boolean(incoming.sharedWithWholesalers)
+                        };
 
           const wasShared = Boolean(existing?.sharedWithWholesalers);
           const isSharedNow = Boolean(nextProduct.sharedWithWholesalers);
@@ -1617,8 +1952,12 @@ export function createInventoryWebSocketManager(options: InventoryWsManagerOptio
 
         const room = getOrCreateRoom(mode, storeId);
         await withRoomLock(room, async () => {
-          await hydrateRoomFromFirestore(room);
-          seedRoomIfEmpty(room, msg.initialState as InitialRoomState | undefined);
+                  await hydrateRoomFromFirestore(room);
+                  // Demo rooms may be seeded by the client. Live rooms must come from
+                  // Firestore only; never let a client inject authoritative inventory.
+                  if (room.mode === 'demo') {
+                    seedRoomIfEmpty(room, msg.initialState as InitialRoomState | undefined);
+                  }
 
           activeClient = {
             id: clientId,

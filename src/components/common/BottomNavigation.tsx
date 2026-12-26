@@ -177,13 +177,13 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
       : adminTabs;
 
   // Secondary views that live inside the More/Drawer menu
-  const extendedViews = ['suppliers', 'reports', 'templates', 'employees', 'journey_map'];
+  const extendedViews = ['suppliers', 'reports', 'templates', 'employees', 'journey_map', 'wholesaler_sla'];
 
   return (
     <nav
       id="native-android-bottom-navigation"
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 glass-panel border-t border-slate-800 md:hidden min-h-[68px] px-1.5 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-lg flex items-center justify-around select-none safe-area-bottom overflow-hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-sidebar border-t border-sidebar-border md:hidden min-h-[68px] px-1.5 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-lg flex items-center justify-around select-none safe-area-bottom overflow-hidden"
     >
       {currentTabs.map(tab => {
         const isMoreTab = tab.id === 'more';
@@ -204,7 +204,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
                 onSelectView(tab.id);
               }
             }}
-            className="flex-1 h-full min-w-[48px] min-h-[48px] p-1.5 flex flex-col items-center justify-center transition-colors active:scale-95 group focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl focus:outline-none touch-manipulation"
+            className="flex-1 h-full min-w-[48px] min-h-[48px] p-1.5 flex flex-col items-center justify-center transition-colors active:scale-95 group focus-visible:ring-2 focus-visible:ring-ring rounded-xl focus:outline-none touch-manipulation"
             aria-current={isActive ? 'page' : undefined}
             title={tab.label}
           >
@@ -212,8 +212,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             <div
               className={`relative min-w-[48px] min-h-[32px] flex items-center justify-center px-3.5 sm:px-4 py-1.5 rounded-full transition-colors duration-150 ${
                 isActive
-                  ? 'bg-blue-500/20 text-sky-400 border border-blue-500/35'
-                  : 'text-slate-400 group-hover:text-slate-200'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground group-hover:text-foreground'
               }`}
             >
               {tab.icon}
@@ -221,10 +221,10 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               {/* Notification / Alert Badge */}
               {tab.badgeCount !== undefined && (
                 <span
-                  className={`absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black flex items-center justify-center border border-slate-900 tabular-nums ${
+                  className={`absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black flex items-center justify-center border border-sidebar tabular-nums ${
                     tab.highlightBadge
-                      ? 'bg-amber-500 text-slate-950'
-                      : 'bg-blue-600 text-white'
+                      ? 'bg-amber-500 text-zinc-950'
+                      : 'bg-primary text-primary-foreground'
                   }`}
                 >
                   {tab.badgeCount}
@@ -235,7 +235,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             {/* Tab Label - Short, robust and unclipped on 360px+ screens */}
             <span
               className={`text-[10px] mt-0.5 tracking-tight truncate max-w-[68px] text-center transition-colors ${
-                isActive ? 'font-bold text-sky-400' : 'font-medium text-slate-400 group-hover:text-slate-300'
+                isActive ? 'font-bold text-foreground' : 'font-medium text-muted-foreground group-hover:text-foreground'
               }`}
             >
               {tab.label}

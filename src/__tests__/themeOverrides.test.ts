@@ -2,63 +2,65 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
-describe('Ellix Connect — Light Theme & Daylight Contrast Rules Verification', () => {
+describe('Ellic — Dark-Only Theme Enforcement Verification', () => {
   const cssPath = path.resolve(process.cwd(), 'src/index.css');
   const cssContent = fs.readFileSync(cssPath, 'utf8');
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
 
-  it('contains dedicated html.light / html.theme-light design tokens', () => {
-    expect(cssContent).toContain('html.light,');
-    expect(cssContent).toContain('--ellix-bg-level-0: #F1F5F9;');
-    expect(cssContent).toContain('--ellix-surface-level-1: #FFFFFF;');
-    expect(cssContent).toContain('--ellix-text-primary: #0F172A;');
+  it('defaults :root design tokens to dark monochrome palette', () => {
+    expect(cssContent).toContain('--background: #09090B;');
+    expect(cssContent).toContain('--foreground: #FAFAFA;');
+    expect(cssContent).toContain('--card: #111113;');
+    expect(cssContent).toContain('--border: #27272A;');
   });
 
-  it('sets application shell background and primary text color in daylight mode', () => {
-    expect(cssContent).toMatch(/:where\(html\.light,\s*html\.theme-light\)\s*\.ellix-app-shell\s*\{[^}]*background-color:\s*#F1F5F9/);
-    expect(cssContent).toMatch(/:where\(html\.light,\s*html\.theme-light\)\s*\.ellix-app-shell\s*\{[^}]*color:\s*#0F172A/);
+  it('removes all html.light and html.theme-light override blocks from stylesheet', () => {
+    expect(cssContent).not.toContain('html.light');
+    expect(cssContent).not.toContain('html.theme-light');
+    expect(cssContent).not.toContain('color-scheme: light');
+    expect(cssContent).not.toContain('HIGH-CONTRAST DAYLIGHT');
   });
 
-  it('maps level 0 dark backgrounds to daylight surfaces', () => {
-    expect(cssContent).toContain('.bg-\\[\\#0A0E1A\\],');
-    expect(cssContent).toContain('.bg-slate-950,');
-    expect(cssContent).toMatch(/background-color:\s*#F8FAFC\s*!important;/);
+  it('locks index.html to dark mode with no light theme meta or CSS rules', () => {
+    expect(indexHtml).toContain('<html lang="en" class="dark');
+    expect(indexHtml).not.toContain('prefers-color-scheme: light');
+    expect(indexHtml).not.toContain('html.light');
+    expect(indexHtml).not.toContain('color-scheme: light');
+    expect(indexHtml).toContain("localStorage.removeItem('ellix_theme')");
   });
 
-  it('maps level 1 dark card surfaces to pure white (#FFFFFF)', () => {
-    expect(cssContent).toContain('.bg-\\[\\#121826\\],');
-    expect(cssContent).toContain('.bg-slate-900,');
-    expect(cssContent).toMatch(/background-color:\s*#FFFFFF\s*!important;/);
+  it('removes ThemeToggle component and light theme controls from Settings and headers', () => {
+    expect(fs.existsSync(path.resolve(process.cwd(), 'src/components/ThemeToggle.tsx'))).toBe(false);
+
+    const settings = fs.readFileSync(path.resolve(process.cwd(), 'src/components/common/SettingsModal.tsx'), 'utf8');
+    expect(settings).not.toContain('theme-card-light');
+    expect(settings).not.toContain('btn-toggle-theme-switch');
+    expect(settings).not.toContain('High-Contrast Light');
+    expect(settings).not.toContain('toggleTheme');
+
+    const landingHeader = fs.readFileSync(path.resolve(process.cwd(), 'src/components/landing/LandingHeader.tsx'), 'utf8');
+    expect(landingHeader).not.toContain('ThemeToggle');
+
+    const kbPage = fs.readFileSync(path.resolve(process.cwd(), 'src/components/landing/KnowledgeBasePage.tsx'), 'utf8');
+    expect(kbPage).not.toContain('ThemeToggle');
+
+    const legalHub = fs.readFileSync(path.resolve(process.cwd(), 'src/components/legal/LegalComplianceHub.tsx'), 'utf8');
+    expect(legalHub).not.toContain('ThemeToggle');
   });
 
-  it('maps level 2 dropdowns, popovers, and elevated modals to white', () => {
-    expect(cssContent).toContain('.bg-\\[\\#161D2C\\],');
-    expect(cssContent).toContain('.bg-slate-800,');
-    expect(cssContent).toMatch(/background-color:\s*#F1F5F9\s*!important;/);
-  });
+  it('locks ThemeContext, StoreContext, and AuthContext strictly to dark mode', () => {
+    const themeCtx = fs.readFileSync(path.resolve(process.cwd(), 'src/context/ThemeContext.tsx'), 'utf8');
+    expect(themeCtx).not.toContain('toggleTheme');
+    expect(themeCtx).not.toContain("theme === 'light'");
+    expect(themeCtx).toContain("localStorage.removeItem('ellix_theme')");
 
-  it('converts text-white and text-slate-100 to high-contrast ink (#0F172A) on cards', () => {
-    expect(cssContent).toContain('.text-white,');
-    expect(cssContent).toContain('.text-slate-100');
-    expect(cssContent).toMatch(/color:\s*#0F172A\s*!important;/);
-  });
+    const storeCtx = fs.readFileSync(path.resolve(process.cwd(), 'src/context/StoreContext.tsx'), 'utf8');
+    expect(storeCtx).not.toContain('toggleTheme');
+    expect(storeCtx).not.toContain("theme === 'light'");
+    expect(storeCtx).toContain("localStorage.removeItem('ellix_theme')");
 
-  it('preserves crisp white (#FFFFFF) text on solid saturated buttons and badges', () => {
-    expect(cssContent).toContain('.bg-blue-600,');
-    expect(cssContent).toContain('.bg-sky-500,');
-    expect(cssContent).toContain('.bg-rose-600,');
-    expect(cssContent).toContain('.bg-indigo-600,');
-    expect(cssContent).toMatch(/color:\s*#FFFFFF\s*!important;/);
-  });
-
-  it('neutralizes dark borders and shadows for crisp daylight elevation', () => {
-    expect(cssContent).toMatch(/border-color:\s*#CBD5E1\s*!important;/);
-    expect(cssContent).toMatch(/border-color:\s*#E2E8F0\s*!important;/);
-    expect(cssContent).toMatch(/box-shadow:\s*0 2px 10px rgba\(15, 23, 42, 0\.06\)/);
-  });
-
-  it('provides light theme overrides for Recharts data visualizations', () => {
-    expect(cssContent).toContain('.recharts-cartesian-grid line');
-    expect(cssContent).toContain('.recharts-default-tooltip');
-    expect(cssContent).toContain('.recharts-tooltip-label');
+    const authCtx = fs.readFileSync(path.resolve(process.cwd(), 'src/context/AuthContext.tsx'), 'utf8');
+    expect(authCtx).not.toContain('isLight');
+    expect(authCtx).toContain("localStorage?.removeItem('ellix_theme')");
   });
 });

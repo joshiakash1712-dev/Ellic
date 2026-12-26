@@ -42,6 +42,7 @@ const VIEW_TITLES: Record<string, string> = {
   wholesaler_portal: 'Orders & Quotes',
   wholesaler_catalog: 'Bulk Catalog',
   wholesaler_retailers: 'Connected Retailers',
+  wholesaler_sla: 'Performance SLA',
   customer_catalog: 'Product Catalog',
   customer_stores: 'Nearby Stores',
   customer_orders: 'My Orders & QR',
@@ -158,7 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       tabIndex={-1}
       role="banner"
       aria-label="Application Header"
-      className="sticky top-0 z-40 glass-panel border-b border-slate-800 text-slate-100 shadow-xs w-full max-w-full outline-none"
+      className="sticky top-0 z-40 bg-background border-b border-border text-foreground shadow-xs w-full max-w-full outline-none"
     >
       <div className="w-full px-3 sm:px-5 lg:px-6">
         <div className="flex items-center justify-between h-14 sm:h-[56px] gap-2 flex-nowrap min-w-0">
@@ -168,11 +169,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="btn-hamburger-menu"
               onClick={onOpenMobileDrawer}
-              className="md:hidden min-w-[42px] min-h-[42px] p-2 -ml-1 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 active:scale-95 transition-colors flex items-center justify-center shrink-0"
+              className="md:hidden min-w-[42px] min-h-[42px] p-2 -ml-1 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-colors flex items-center justify-center shrink-0"
               aria-label="Open Navigation Drawer"
               title="Open Navigation Menu"
             >
-              <Menu className="w-5 h-5 text-slate-200" />
+              <Menu className="w-5 h-5" />
             </button>
 
             {/* Brand mark shown ONLY below md where the sidebar is collapsed */}
@@ -185,54 +186,54 @@ export const Navbar: React.FC<NavbarProps> = ({
                   title="Return to Website"
                 >
                   <EllixConnectLogo variant="symbol" size={24} alt="Ellic" />
-                  <span className="text-sm font-bold tracking-tight text-white">Ellic</span>
+                  <span className="text-sm font-bold tracking-tight text-foreground">Ellic</span>
                 </button>
               ) : (
                 <div className="flex items-center gap-1.5">
                   <EllixConnectLogo variant="symbol" size={24} alt="Ellic" />
-                  <span className="text-sm font-bold tracking-tight text-white">Ellic</span>
+                  <span className="text-sm font-bold tracking-tight text-foreground">Ellic</span>
                 </div>
               )}
             </div>
 
             {/* Desktop Contextual Page Title */}
             <div className="hidden md:flex items-center gap-2.5 min-w-0">
-              <h2 className="text-sm font-bold text-white tracking-tight truncate">
+              <h2 className="text-sm font-bold text-foreground tracking-tight truncate">
                 {currentViewTitle}
               </h2>
               {isPlatformAdmin ? (
                 <span
                   id={isSuperAdmin ? 'badge-navbar-admin-super' : 'badge-navbar-admin-platform'}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/80 text-[11px] font-semibold text-slate-300 shrink-0"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-secondary border border-border text-[11px] font-semibold text-secondary-foreground shrink-0"
                 >
                   {isSuperAdmin ? (
-                    <ShieldAlert className="w-3 h-3 text-sky-400 shrink-0" />
+                    <ShieldAlert className="w-3 h-3 text-muted-foreground shrink-0" />
                   ) : (
-                    <ShieldCheck className="w-3 h-3 text-sky-400 shrink-0" />
+                    <ShieldCheck className="w-3 h-3 text-muted-foreground shrink-0" />
                   )}
                   <span>{isSuperAdmin ? 'Super Admin' : 'Platform Admin'}</span>
                 </span>
               ) : allowedStores.length > 1 ? (
                 <>
-                  <span className="text-slate-600 select-none">/</span>
+                  <span className="text-muted-foreground select-none">/</span>
                   <div ref={storeDropdownRef} className="relative shrink min-w-0">
                     <button
                       id="btn-navbar-store-select"
                       type="button"
                       onClick={() => setShowStoreDropdown(!showStoreDropdown)}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 text-xs font-semibold text-slate-200 transition-colors max-w-[220px] min-w-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-secondary hover:bg-accent border border-border text-xs font-semibold text-foreground transition-colors max-w-[220px] min-w-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       title={activeStore ? `Switch Store (${activeStore.name})` : 'Select Store'}
                     >
-                      <StoreIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <StoreIcon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <span className="truncate">
                         {activeStore ? `${activeStore.name}${activeStore.city ? ` · ${activeStore.city}` : ''}` : 'Select Store'}
                       </span>
-                      <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+                      <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
                     </button>
 
                     {showStoreDropdown && (
-                      <div className="absolute left-0 mt-2 w-64 max-w-[calc(100vw-24px)] rounded-xl bg-[#161D2C] border border-slate-700/80 shadow-2xl p-2 z-50">
-                        <div className="text-[10px] uppercase tracking-wider font-bold text-slate-400 px-2 py-1 flex items-center justify-between">
+                      <div className="absolute left-0 mt-2 w-64 max-w-[calc(100vw-24px)] rounded-xl bg-popover border border-border shadow-2xl p-2 z-50">
+                        <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground px-2 py-1 flex items-center justify-between">
                           <span>Switch Store</span>
                           {isCrew && <span className="text-amber-400 text-[9px] font-mono">Assigned</span>}
                         </div>
@@ -246,16 +247,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                               }}
                               className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
                                 activeStore?.id === store.id
-                                  ? 'bg-sky-500/10 text-sky-400 border border-sky-500/30 font-bold'
-                                  : 'text-slate-300 hover:bg-slate-800/80'
+                                  ? 'bg-accent text-foreground border border-border font-bold'
+                                  : 'text-popover-foreground hover:bg-accent'
                               }`}
                             >
                               <div className="truncate">
-                                <div className="font-semibold text-slate-200 truncate">{store.name}</div>
-                                <div className="text-[10px] text-slate-500 truncate">{store.address}</div>
+                                <div className="font-semibold text-foreground truncate">{store.name}</div>
+                                <div className="text-[10px] text-muted-foreground truncate">{store.address}</div>
                               </div>
                               {activeStore?.id === store.id && (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0 ml-1.5" />
+                                <CheckCircle2 className="w-3.5 h-3.5 text-foreground shrink-0 ml-1.5" />
                               )}
                             </button>
                           ))}
@@ -288,25 +289,25 @@ export const Navbar: React.FC<NavbarProps> = ({
               id="btn-nav-notifications"
               type="button"
               onClick={() => onOpenNotifications ? onOpenNotifications() : setIsNotificationModalOpen(true)}
-              className="relative min-w-[38px] min-h-[38px] p-2 rounded-lg bg-slate-800/70 border border-slate-700/60 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="relative min-w-[38px] min-h-[38px] p-2 rounded-lg bg-secondary border border-border hover:bg-accent text-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Notifications"
               aria-label="Open notifications"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-sky-500 text-[10px] font-extrabold text-white flex items-center justify-center border-2 border-slate-900 tabular-nums">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground flex items-center justify-center border-2 border-background tabular-nums">
                   {unreadCount}
                 </span>
               )}
             </button>
 
-            {/* Settings (Profile, Theme, Language, Shortcuts, Billing) */}
+            {/* Settings (Profile, Language, Shortcuts, Billing) */}
             <button
               id="btn-nav-settings"
               type="button"
               onClick={() => setIsSettingsModalOpen(true)}
-              className="min-w-[38px] min-h-[38px] p-2 rounded-lg bg-slate-800/70 border border-slate-700/60 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              title="Settings (Profile, Theme, Language & Shortcuts)"
+              className="min-w-[38px] min-h-[38px] p-2 rounded-lg bg-secondary border border-border hover:bg-accent text-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title="Settings (Profile, Language & Shortcuts)"
               aria-label="Open settings"
             >
               <Settings className="w-4 h-4" />
@@ -333,10 +334,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     id="btn-nav-return-website"
                     type="button"
                     onClick={onNavigateToWebsite}
-                    className="hidden sm:flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium transition-all shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className="hidden sm:flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-secondary border border-border hover:bg-accent text-foreground text-xs font-medium transition-all shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     title="Return to Website"
                   >
-                    <Globe className="w-3.5 h-3.5 text-sky-400" />
+                    <Globe className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>Website</span>
                   </button>
                 )}
@@ -345,7 +346,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     id="btn-nav-sign-in"
                     type="button"
                     onClick={() => openAuthModal('login')}
-                    className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-sm shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold transition-all shadow-sm shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     title="Sign In"
                   >
                     <LogIn className="w-3.5 h-3.5" />
@@ -366,7 +367,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         onClose={() => setIsNotificationModalOpen(false)}
       />
 
-      {/* System Settings Modal (Theme, Profile, Language, Shortcuts, Billing) */}
+      {/* System Settings Modal (Profile, Language, Shortcuts, Billing) */}
       <SettingsModal
         isOpen={isSettingsModalOpen}
         onClose={() => setIsSettingsModalOpen(false)}

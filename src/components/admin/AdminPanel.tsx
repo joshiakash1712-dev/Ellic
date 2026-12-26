@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -11,9 +10,10 @@ import {
   Lock,
   Activity,
   Truck,
-  Layers,
-  Sparkles
+  ShieldCheck
 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { AdminOverview } from './AdminOverview';
 import { AdminOverviewSummary } from './AdminOverviewSummary';
 import { AdminStores } from './AdminStores';
@@ -41,9 +41,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     stores,
     wholesalers,
     employees,
-    products,
-    invoices,
-    customers,
     auditLogs,
     businessApplications,
     activeRole,
@@ -58,11 +55,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     authUser?.email?.toLowerCase() === 'superadmin@ellic.com' ||
     normalizeCanonicalRole(activeRole) === 'super_admin' ||
     normalizeCanonicalRole(userProfile?.role) === 'super_admin';
-
-  const isPlatformAdmin =
-    isSuperAdmin ||
-    normalizeCanonicalRole(activeRole) === 'ellix_admin' ||
-    normalizeCanonicalRole(userProfile?.role) === 'ellix_admin';
 
   const [activeTab, setActiveTab] = useState<AdminTab>(() => {
     if (!isSuperAdmin && (initialTab === 'security' || initialTab === 'database')) {
@@ -100,26 +92,71 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const pendingAppsCount = businessApplications?.filter(a => a.status === 'pending').length || 0;
 
   const navTabs: { id: AdminTab; label: string; icon: React.ReactNode; badge?: number | string }[] = [
-    { id: 'overview', label: 'Platform Console', icon: <Sliders className="w-4 h-4" /> },
+    { id: 'overview', label: 'Platform Console', icon: <Sliders className="size-4 shrink-0" /> },
     {
       id: 'clients',
       label: 'Clients & Subscriptions',
-      icon: <Building2 className="w-4 h-4" />,
+      icon: <Building2 className="size-4 shrink-0" />,
       badge: pendingAppsCount > 0 ? `${pendingAppsCount} Pending` : undefined
     },
-    { id: 'stores', label: 'Stores & Franchises', icon: <Building2 className="w-4 h-4" />, badge: stores.length },
+    { id: 'stores', label: 'Stores & Franchises', icon: <Building2 className="size-4 shrink-0" />, badge: stores.length },
     {
       id: 'users',
       label: isSuperAdmin ? 'Crew & RBAC Governance' : 'Client & User Access',
-      icon: <Users className="w-4 h-4" />,
+      icon: <Users className="size-4 shrink-0" />,
       badge: employees.length
     },
-    { id: 'wholesalers', label: 'Wholesale Hub', icon: <Truck className="w-4 h-4" />, badge: wholesalers.length },
+    { id: 'wholesalers', label: 'Wholesale Hub', icon: <Truck className="size-4 shrink-0" />, badge: wholesalers.length },
     ...(isSuperAdmin ? [
-      { id: 'database' as AdminTab, label: 'Database & Sync', icon: <Database className="w-4 h-4" /> },
-      { id: 'security' as AdminTab, label: 'Security & Hardware', icon: <Lock className="w-4 h-4" /> }
+      { id: 'database' as AdminTab, label: 'Database & Sync', icon: <Database className="size-4 shrink-0" /> },
+      { id: 'security' as AdminTab, label: 'Security & Hardware', icon: <Lock className="size-4 shrink-0" /> }
     ] : []),
-    { id: 'audit', label: 'Audit Trail', icon: <Activity className="w-4 h-4" />, badge: auditLogs.length }
+    { id: 'audit', label: 'Audit Trail', icon: <Activity className="size-4 shrink-0" />, badge: auditLogs.length }
+  ];
+
+  const onlineStoresCount = stores.filter(s => s.status !== 'paused').length;
+  const activeEmployeesCount = employees.filter(e => e.status === 'active' || (e as any).active !== false).length;
+
+  const summaryStats: {
+    label: string;
+    value: string;
+    hint: string;
+    tab: AdminTab;
+    icon: React.ComponentType<{ className?: string }>;
+    ariaLabel: string;
+  }[] = [
+    {
+      label: 'Active Stores',
+      value: `${stores.length}`,
+      hint: `${onlineStoresCount} operational online`,
+      tab: 'stores',
+      icon: Building2,
+      ariaLabel: `View Active Stores: ${stores.length} Stores`
+    },
+    {
+      label: 'Wholesalers',
+      value: `${wholesalers.length}`,
+      hint: 'Connected supplier hubs',
+      tab: 'wholesalers',
+      icon: Truck,
+      ariaLabel: `View Wholesalers: ${wholesalers.length} Suppliers`
+    },
+    {
+      label: 'Roster Staff',
+      value: `${employees.length}`,
+      hint: `${activeEmployeesCount} active accounts`,
+      tab: 'users',
+      icon: Users,
+      ariaLabel: `View Roster Staff: ${employees.length} Users`
+    },
+    {
+      label: 'Compliance',
+      value: '100%',
+      hint: `${auditLogs.length} audit events logged`,
+      tab: 'audit',
+      icon: ShieldCheck,
+      ariaLabel: 'View Compliance Audit Trail: 100% Audit'
+    }
   ];
 
   if (isDataLoading) {
@@ -127,99 +164,95 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   }
 
   return (
-    <div key="admin-panel-ready" className="space-y-6 max-w-7xl mx-auto pb-12 ellix-fade-in">
-      
-      {/* 1. TOP ENTERPRISE BANNER & QUICK STATS */}
-      <div className="p-5 sm:p-6 rounded-xl bg-gradient-to-r from-[#121826] via-[#121826] to-blue-950/30 border border-slate-800 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400">
-              <ShieldAlert className="w-6 h-6" />
+    <div key="admin-panel-ready" className="min-w-0 max-w-7xl mx-auto flex flex-col gap-6 pb-12 ellix-fade-in">
+      {/* 1. Header bar matching app-1 dashboard layout */}
+      <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+            <ShieldAlert className="size-5" aria-hidden />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
+                {isSuperAdmin ? 'Superadmin Control Center' : 'Ellic Admin Operations Console'}
+              </h1>
+              <Badge variant="secondary" className="text-[11px] font-medium">
+                {isSuperAdmin ? 'Tenant Superuser (L1)' : 'Operational Admin (L2)'}
+              </Badge>
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-black text-white tracking-tight">
-                  {isSuperAdmin ? 'Superadmin Control Center' : 'Ellic Admin Operations Console'}
-                </h1>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30">
-                  {isSuperAdmin ? 'Tenant Superuser (L1)' : 'Operational Admin (L2)'}
-                </span>
-                <span className="text-[10px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-700">
-                  {authUser?.email || 'Platform Active'}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-1">
-                {isSuperAdmin
-                  ? 'Centralized governance for multi-store franchise stores, B2B supplier hubs, staff RBAC, and JSON backups.'
-                  : 'Operational governance for onboarding reviews, client subscriptions, and franchise store monitoring.'}
-              </p>
-            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {isSuperAdmin
+                ? 'Centralized governance for multi-store franchise stores, B2B supplier hubs, staff RBAC, and JSON backups.'
+                : 'Operational governance for onboarding reviews, client subscriptions, and franchise store monitoring.'}
+            </p>
           </div>
         </div>
 
-        {/* Global Cluster Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums shrink-0">
-          <button
-            type="button"
-            onClick={() => handleSelectTab('stores')}
-            className="text-left p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800 hover:border-sky-500/40 cursor-pointer transition-colors focus:outline-none focus:ring-1 focus:ring-sky-500"
-            aria-label={`View Active Stores: ${stores.length} Stores`}
-          >
-            <span className="text-[10px] text-slate-400 block font-semibold">Active Stores</span>
-            <span className="text-lg font-black text-white">{stores.length} Stores</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectTab('wholesalers')}
-            className="text-left p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800 hover:border-sky-500/40 cursor-pointer transition-colors focus:outline-none focus:ring-1 focus:ring-sky-500"
-            aria-label={`View Wholesalers: ${wholesalers.length} Suppliers`}
-          >
-            <span className="text-[10px] text-slate-400 block font-semibold">Wholesalers</span>
-            <span className="text-lg font-black text-sky-400">{wholesalers.length} Suppliers</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectTab('users')}
-            className="text-left p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800 hover:border-sky-500/40 cursor-pointer transition-colors focus:outline-none focus:ring-1 focus:ring-sky-500"
-            aria-label={`View Roster Staff: ${employees.length} Users`}
-          >
-            <span className="text-[10px] text-slate-400 block font-semibold">Roster Staff</span>
-            <span className="text-lg font-black text-sky-400">{employees.length} Users</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectTab('audit')}
-            className="text-left p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800 hover:border-indigo-500/40 cursor-pointer transition-colors focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            aria-label="View Compliance Audit Trail: 100% Audit"
-          >
-            <span className="text-[10px] text-slate-400 block font-semibold">Compliance</span>
-            <span className="text-lg font-black text-indigo-400">100% Audit</span>
-          </button>
-        </div>
+        <Badge variant="outline" className="self-start sm:self-center shrink-0 font-mono text-[11px] text-muted-foreground">
+          {authUser?.email || 'Platform Active'}
+        </Badge>
+      </header>
+
+      {/* 2. Top 4-column stat row (app-1 Card layout) */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {summaryStats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <button
+              key={stat.label}
+              type="button"
+              onClick={() => handleSelectTab(stat.tab)}
+              aria-label={stat.ariaLabel}
+              className="group text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl cursor-pointer"
+            >
+              <Card className="h-full transition-colors hover:border-primary/40">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-5">
+                  <CardTitle className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                    {stat.label}
+                  </CardTitle>
+                  <Icon aria-hidden className="size-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                </CardHeader>
+                <CardContent className="p-5 pt-0">
+                  <p className="text-2xl font-semibold tabular-nums text-foreground">
+                    {stat.value}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {stat.hint}
+                  </p>
+                </CardContent>
+              </Card>
+            </button>
+          );
+        })}
       </div>
 
-      {/* 2. SUB-NAVIGATION TABS */}
-      <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg overflow-x-auto no-scrollbar">
-        {navTabs.map(tab => {
+      {/* 3. Sub-navigation tabs */}
+      <nav
+        aria-label="Admin console sections"
+        className="flex items-center gap-1 rounded-xl border border-border bg-card p-1.5 overflow-x-auto no-scrollbar"
+      >
+        {navTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => handleSelectTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/80'
               }`}
             >
               {tab.icon}
               <span>{tab.label}</span>
               {tab.badge !== undefined && (
                 <span
-                  className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-lg tabular-nums ${
+                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums ${
                     isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
+                      : 'bg-secondary text-muted-foreground'
                   }`}
                 >
                   {tab.badge}
@@ -228,12 +261,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      {/* 3. ACTIVE SUB-VIEW RENDER */}
-      <div>
+      {/* 4. Active sub-view content */}
+      <div className="min-w-0">
         {activeTab === 'overview' && (
-          <div className="space-y-6">
+          <div className="flex flex-col gap-6">
             <AdminOverviewSummary onNavigateTab={handleSelectTab} />
             <AdminOverview
               onNavigateTab={(tab) => handleSelectTab(tab as AdminTab)}
@@ -256,7 +289,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {activeTab === 'audit' && <AdminAuditTrail />}
       </div>
-
     </div>
   );
 };

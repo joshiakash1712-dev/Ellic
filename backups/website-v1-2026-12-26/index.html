@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en" class="dark scroll-smooth overflow-x-clip">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Brand standardized to elic; canonical deployment domain aligned at https://ellico.ai.studio -->
+    <meta name="application-name" content="elic" />
+    <title>elic — Business Management, Billing & Inventory</title>
+    <meta name="description" content="elic unifies POS billing, GST invoices, inventory stock sync, customer Khata credit ledgers, UPI payments, and sales insights for retailers in India." />
+    <meta name="author" content="elic" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <link rel="canonical" href="https://ellico.ai.studio/" />
+    
+    <!-- OpenGraph Social Sharing Metadata -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="elic" />
+    <meta property="og:title" content="elic — Business Management, Billing & Inventory" />
+    <meta property="og:description" content="elic unifies POS billing, GST invoices, inventory stock sync, customer Khata credit ledgers, UPI payments, and sales insights for retailers in India." />
+    <meta property="og:url" content="https://ellico.ai.studio/" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:image" content="https://ellico.ai.studio/og-image.png" />
+    <meta property="og:image:secure_url" content="https://ellico.ai.studio/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="elic — Retail billing, GST invoicing, inventory management, customer Khata CRM, UPI payments, and business insights platform." />
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="elic — Business Management, Billing & Inventory" />
+    <meta name="twitter:description" content="elic unifies POS billing, GST invoices, inventory stock sync, customer Khata credit ledgers, UPI payments, and sales insights for retailers in India." />
+    <meta name="twitter:image" content="https://ellico.ai.studio/og-image.png" />
+    <meta name="twitter:image:alt" content="elic — Retail billing, GST invoicing, inventory management, customer Khata CRM, UPI payments, and business insights platform." />
+
+    <!-- AI Agent, Sitemap & Machine-Readable Specification Links -->
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+    <link rel="help" href="/llms.txt" type="text/markdown" title="LLM Context & Product Overview" />
+    <link rel="alternate" href="/llms-full.txt" type="text/markdown" title="Full AI Product Reference" />
+    <link rel="alternate" type="application/json" href="/api/about" title="Structured Application Machine Data" />
+
+    <!-- Schema.org JSON-LD Structured Data for Search Engines & AI Crawlers -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://ellico.ai.studio/#organization",
+          "name": "elic",
+          "url": "https://ellico.ai.studio/",
+          "logo": "https://ellico.ai.studio/logo.svg",
+          "image": "https://ellico.ai.studio/og-image.png",
+          "email": "support@ellic.com",
+          "description": "elic is a web-based business management platform for retail stores, supermarkets, specialty shops, and wholesalers in India (excluding restaurants)."
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://ellico.ai.studio/#website",
+          "url": "https://ellico.ai.studio/",
+          "name": "elic",
+          "description": "Business management, without the complexity. Billing, GST invoicing, inventory, customer Khata, UPI payments, transactions, and insights in one platform.",
+          "publisher": {
+            "@id": "https://ellico.ai.studio/#organization"
+          },
+          "inLanguage": "en-IN"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://ellico.ai.studio/#software",
+          "name": "elic",
+          "url": "https://ellico.ai.studio/",
+          "applicationCategory": "BusinessApplication",
+          "applicationSubCategory": "Retail POS, Invoicing, Inventory & Store Management Software",
+          "operatingSystem": "Web Browser",
+          "description": "Business management platform for local retailers, supermarkets, and wholesalers in India (excluding restaurants) uniting POS billing, GST invoice generation, inventory control, customer Khata ledgers, UPI payment recording, and business analytics.",
+          "featureList": [
+            "Counter POS billing with barcode scanning and keyboard shortcuts",
+            "Itemized CGST and SGST invoice formatting across 0%, 5%, 12%, 18%, and 28% slabs",
+            "Real-time inventory tracking, batch/expiry fields, low-stock alerts, and CSV export",
+            "Customer CRM and Digital Khata credit ledger with partial repayments and WhatsApp reminder links",
+            "Multi-tender payment recording (Cash, Card, Khata credit, Split) and direct merchant UPI QR codes",
+            "Date-filtered sales analytics, GSTR-1 tax-slab summaries, and CSV/PDF exports",
+            "Role-based access control across Store Owners, Store Crew, and Wholesalers"
+          ],
+          "offers": [
+            {
+              "@type": "Offer",
+              "name": "14-Day Free Trial",
+              "price": 0,
+              "priceCurrency": "INR",
+              "url": "https://ellico.ai.studio/#pricing"
+            },
+            {
+              "@type": "Offer",
+              "name": "Retail Starter",
+              "price": 999,
+              "priceCurrency": "INR",
+              "url": "https://ellico.ai.studio/#pricing"
+            },
+            {
+              "@type": "Offer",
+              "name": "Supermarket & Growth Pro",
+              "price": 2499,
+              "priceCurrency": "INR",
+              "url": "https://ellico.ai.studio/#pricing"
+            },
+            {
+              "@type": "Offer",
+              "name": "Wholesaler & Multi-Store",
+              "price": 4999,
+              "priceCurrency": "INR",
+              "url": "https://ellico.ai.studio/#pricing"
+            }
+          ],
+          "publisher": {
+            "@id": "https://ellico.ai.studio/#organization"
+          }
+        }
+      ]
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <script>
+      (function () {
+        var apply = function (target) {
+          if (!target) return;
+          target.classList.add('dark');
+          target.classList.remove('light', 'theme-light');
+          target.style.backgroundColor = '#09090B';
+          target.style.color = '#FAFAFA';
+        };
+        try {
+          localStorage.removeItem('ellix_theme');
+        } catch (e) {}
+        var root = document.documentElement;
+        apply(root);
+        root.dataset.theme = 'dark';
+        root.style.colorScheme = 'dark';
+        window.__ELLIX_SYNC_THEME__ = function () {
+          apply(document.documentElement);
+          apply(document.body);
+        };
+      })();
+    </script>
+    <style id="ellix-critical-ssr-style">
+      :root,
+      html.dark {
+        color-scheme: dark;
+        --ssr-bg: #09090B;
+        --ssr-surface: #111113;
+        --ssr-surface-alt: #18181B;
+        --ssr-surface-elevated: #18181B;
+        --ssr-border: #27272A;
+        --ssr-text: #FAFAFA;
+        --ssr-text-secondary: #A1A1AA;
+        --ssr-accent: #FAFAFA;
+        --ssr-brand: #FAFAFA;
+        --ssr-glow: transparent;
+        --background: #09090B;
+        --foreground: #FAFAFA;
+        --ellix-bg-level-0: #09090B;
+        --ellix-surface-level-1: #111113;
+        --ellix-surface-level-2: #18181B;
+        --ellix-border-subtle: #27272A;
+        --ellix-border-default: #27272A;
+        --ellix-text-primary: #FAFAFA;
+        --ellix-text-secondary: #A1A1AA;
+        --ellix-text-muted: #71717A;
+      }
+
+      html,
+      body,
+      #root {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        background-color: var(--ssr-bg);
+        color: var(--ssr-text);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      html.dark,
+      html.dark body {
+        background-color: #09090B;
+        color: #FAFAFA;
+      }
+
+      .ellix-ssr-shell,
+      .ellix-auth-loading {
+        min-height: 100vh;
+        background-color: var(--ssr-bg);
+        background-image: none;
+        color: var(--ssr-text);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      }
+
+      .ellix-auth-loading-compact {
+        width: 100%;
+        min-height: 320px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        text-align: center;
+        padding: 1.5rem;
+        background-color: var(--ssr-bg);
+        color: var(--ssr-text);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      }
+
+      .ellix-ssr-shell *,
+      .ellix-ssr-shell *::before,
+      .ellix-ssr-shell *::after {
+        box-sizing: border-box;
+      }
+
+      .ellix-ssr-header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        background-color: rgba(9, 9, 11, 0.9);
+        border-bottom: 1px solid var(--ssr-border);
+        backdrop-filter: blur(12px);
+      }
+
+      .ellix-ssr-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        color: var(--ssr-text);
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+      }
+
+      .ellix-ssr-brand-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.5rem;
+        background: var(--ssr-brand);
+        color: var(--ssr-bg);
+        font-size: 0.95rem;
+        font-weight: 800;
+      }
+
+      .ellix-ssr-nav ul {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1.25rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .ellix-ssr-nav a {
+        color: var(--ssr-text-secondary);
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: color 0.15s ease;
+      }
+
+      .ellix-ssr-nav a:hover {
+        color: var(--ssr-accent);
+      }
+
+      .ellix-ssr-main {
+        max-width: 78rem;
+        margin: 0 auto;
+        padding: 3.5rem 1.5rem 4rem;
+      }
+
+      .ellix-ssr-hero {
+        position: relative;
+        text-align: center;
+        max-width: 52rem;
+        margin: 0 auto;
+        padding: 1.5rem 0 2.5rem;
+      }
+
+      .ellix-ssr-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 1rem;
+        color: var(--ssr-accent);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .ellix-ssr-hero h1 {
+        margin: 0;
+        color: var(--ssr-text);
+        font-size: clamp(2rem, 4vw + 0.75rem, 3.6rem);
+        font-weight: 800;
+        line-height: 1.14;
+        letter-spacing: -0.025em;
+      }
+
+      .ellix-ssr-lead {
+        margin: 1.25rem auto 0;
+        max-width: 42rem;
+        color: var(--ssr-text-secondary);
+        font-size: 1.0625rem;
+        line-height: 1.65;
+      }
+
+      .ellix-ssr-loading-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin-top: 1.75rem;
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        background-color: var(--ssr-surface);
+        border: 1px solid var(--ssr-border);
+        color: var(--ssr-accent);
+        font-size: 0.8125rem;
+        font-weight: 600;
+      }
+
+      .ellix-ssr-loading-dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 9999px;
+        background-color: var(--ssr-accent);
+        animation: ellixSsrPulse 1.2s ease-in-out infinite;
+      }
+
+      @keyframes ellixSsrPulse {
+        0%, 100% { opacity: 0.35; transform: scale(0.9); }
+        50% { opacity: 1; transform: scale(1.15); }
+      }
+
+      .ellix-ssr-section {
+        margin-top: 3.5rem;
+      }
+
+      .ellix-ssr-section h2 {
+        margin: 0 0 1.25rem;
+        color: var(--ssr-text);
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .ellix-ssr-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .ellix-ssr-card {
+        background-color: var(--ssr-surface);
+        border: 1px solid var(--ssr-border);
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+      }
+
+      .ellix-ssr-card h3 {
+        margin: 0 0 0.625rem;
+        color: var(--ssr-text);
+        font-size: 1.0625rem;
+        font-weight: 700;
+      }
+
+      .ellix-ssr-card h3 a {
+        color: var(--ssr-text);
+        text-decoration: none;
+      }
+
+      .ellix-ssr-card h3 a:hover {
+        color: var(--ssr-accent);
+      }
+
+      .ellix-ssr-card p,
+      .ellix-ssr-section p,
+      .ellix-ssr-section li,
+      .ellix-ssr-section dd {
+        margin: 0.5rem 0 0;
+        color: var(--ssr-text-secondary);
+        font-size: 0.9375rem;
+        line-height: 1.6;
+      }
+
+      .ellix-ssr-card ul,
+      .ellix-ssr-section ul {
+        margin: 0.75rem 0 0;
+        padding-left: 1.25rem;
+      }
+
+      .ellix-ssr-section dl {
+        margin: 0;
+      }
+
+      .ellix-ssr-section dt {
+        margin-top: 1.25rem;
+        color: var(--ssr-text);
+        font-weight: 700;
+      }
+
+      .ellix-ssr-section a {
+        color: var(--ssr-accent);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .ellix-ssr-section a:hover {
+        text-decoration: underline;
+      }
+
+      .ellix-ssr-price {
+        color: var(--ssr-accent) !important;
+        font-weight: 700;
+      }
+
+      .ellix-ssr-footer {
+        max-width: 78rem;
+        margin: 2rem auto 0;
+        padding: 2rem 1.5rem 3rem;
+        border-top: 1px solid var(--ssr-border);
+        color: var(--ssr-text-secondary);
+        font-size: 0.875rem;
+      }
+
+      .ellix-ssr-footer ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.625rem 1.25rem;
+        list-style: none;
+        margin: 0 0 1rem;
+        padding: 0;
+      }
+
+      .ellix-ssr-footer a {
+        color: var(--ssr-text-secondary);
+        text-decoration: none;
+      }
+
+      .ellix-ssr-footer a:hover {
+        color: var(--ssr-accent);
+      }
+
+      .ellix-ssr-private {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 2rem;
+      }
+
+      .ellix-ssr-private h1 {
+        margin: 1rem 0 0;
+        color: var(--ssr-text);
+        font-size: 1.75rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .ellix-ssr-private a {
+        color: var(--ssr-accent);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .ellix-ssr-private a:hover {
+        text-decoration: underline;
+      }
+
+      .ellix-ssr-skeleton {
+        display: block;
+        position: relative;
+        overflow: hidden;
+        border-radius: 0.75rem;
+        background-color: var(--ssr-surface-elevated);
+        border: 1px solid var(--ssr-border);
+      }
+
+      .ellix-ssr-skeleton::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(90deg, transparent 0%, rgba(161, 161, 170, 0.14) 50%, transparent 100%);
+        animation: ellixSsrShimmer 1.6s ease-in-out infinite;
+      }
+
+      @keyframes ellixSsrShimmer {
+        100% { transform: translateX(100%); }
+      }
+
+      .ellix-ssr-skeleton-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--ssr-border);
+      }
+
+      .ellix-ssr-skeleton-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ellix-ssr-skeleton::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="antialiased overflow-x-clip w-full max-w-full font-['Plus_Jakarta_Sans',sans-serif]">
+    <script>if (window.__ELLIX_SYNC_THEME__) window.__ELLIX_SYNC_THEME__();</script>
+    <div id="root" class="w-full max-w-full overflow-x-clip min-h-screen"><main class="ellix-ssr-shell" aria-busy="true" aria-label="Loading elic"><header class="ellix-ssr-skeleton-nav"><span class="ellix-ssr-skeleton-row"><span class="ellix-ssr-brand-mark" aria-hidden="true">e</span><span class="ellix-ssr-skeleton" style="width:7.5rem;height:1.25rem;"></span></span><span class="ellix-ssr-skeleton-row"><span class="ellix-ssr-skeleton" style="width:5rem;height:2rem;"></span><span class="ellix-ssr-skeleton" style="width:6.5rem;height:2rem;"></span></span></header><section class="ellix-ssr-hero" aria-hidden="true"><span class="ellix-ssr-skeleton" style="width:11rem;height:1.25rem;margin-bottom:1rem;"></span><span class="ellix-ssr-skeleton" style="width:min(34rem,90%);height:2.5rem;margin-bottom:0.85rem;"></span><span class="ellix-ssr-skeleton" style="width:min(28rem,75%);height:1.125rem;margin-bottom:1.5rem;"></span><span class="ellix-ssr-skeleton-row"><span class="ellix-ssr-skeleton" style="width:9.5rem;height:2.5rem;"></span><span class="ellix-ssr-skeleton" style="width:8.5rem;height:2.5rem;"></span></span></section><section class="ellix-ssr-section ellix-ssr-grid" aria-hidden="true"><article class="ellix-ssr-card"><span class="ellix-ssr-skeleton" style="width:2.5rem;height:2.5rem;margin-bottom:1rem;"></span><span class="ellix-ssr-skeleton" style="width:65%;height:1.125rem;margin-bottom:0.65rem;"></span><span class="ellix-ssr-skeleton" style="width:90%;height:0.875rem;"></span></article><article class="ellix-ssr-card"><span class="ellix-ssr-skeleton" style="width:2.5rem;height:2.5rem;margin-bottom:1rem;"></span><span class="ellix-ssr-skeleton" style="width:60%;height:1.125rem;margin-bottom:0.65rem;"></span><span class="ellix-ssr-skeleton" style="width:85%;height:0.875rem;"></span></article><article class="ellix-ssr-card"><span class="ellix-ssr-skeleton" style="width:2.5rem;height:2.5rem;margin-bottom:1rem;"></span><span class="ellix-ssr-skeleton" style="width:70%;height:1.125rem;margin-bottom:0.65rem;"></span><span class="ellix-ssr-skeleton" style="width:88%;height:0.875rem;"></span></article></section></main></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

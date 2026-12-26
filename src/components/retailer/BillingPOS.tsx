@@ -792,28 +792,28 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
   return (
     <div key="pos-ready" className="space-y-4 ellix-fade-in">
       {/* Active Store Visibility Header + Cashier / Owner Mode Switch */}
-      <div className="bg-[#121826] border border-emerald-500/25 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="bg-card border border-border rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-          <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span className="text-slate-400 font-medium">Active Store:</span>
-          <span className="font-extrabold text-white truncate">
+          <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+          <Building2 className="w-3.5 h-3.5 text-foreground shrink-0" />
+          <span className="text-muted-foreground font-medium">Active Store:</span>
+          <span className="font-extrabold text-foreground truncate">
             {activeStore?.name || 'Retail Store'}{activeStore?.city ? ` · ${activeStore.city}` : ''}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-400">
+        <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
           <span>
-            Cashier: <strong className="text-slate-200">{userProfile?.displayName || storeUser?.name || (isCrew ? 'Store Crew' : 'Store Owner')}</strong>
+            Cashier: <strong className="text-foreground">{userProfile?.displayName || storeUser?.name || (isCrew ? 'Store Crew' : 'Store Owner')}</strong>
           </span>
           {!isCrew && (
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0A0E1A] border border-slate-700/80">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-background border border-border">
               <button
                 type="button"
                 onClick={() => setPosViewMode('cashier')}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                  posViewMode === 'cashier' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
+ posViewMode === 'cashier' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+ }`}
               >
                 Cashier Mode
               </button>
@@ -821,8 +821,8 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                 type="button"
                 onClick={() => setPosViewMode('owner')}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                  posViewMode === 'owner' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
+ posViewMode === 'owner' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+ }`}
               >
                 Owner Shift View
               </button>
@@ -849,55 +849,55 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
         const expectedDrawer = round2(openingFloat + cashSum);
 
         return (
-          <div className="p-4 rounded-xl bg-[#121826] border border-sky-500/30 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs tabular-nums">
-            <div className="p-3 rounded-lg bg-[#0A0E1A] border border-slate-800 space-y-1">
-              <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
-                <Wallet className="w-3.5 h-3.5 text-sky-400" />
+          <div className="p-4 rounded-xl bg-card border border-border grid grid-cols-1 md:grid-cols-4 gap-3 text-xs tabular-nums">
+            <div className="p-3 rounded-lg bg-background border border-border space-y-1">
+              <div className="flex items-center gap-1.5 text-muted-foreground font-semibold">
+                <Wallet className="w-3.5 h-3.5 text-foreground" />
                 <span>Shift Drawer Tally</span>
               </div>
-              <div className="text-base font-black text-emerald-400 font-mono">₹{expectedDrawer.toLocaleString('en-IN')}</div>
-              <div className="text-[11px] text-slate-400">Float ₹2,500 + Cash ₹{round2(cashSum).toLocaleString('en-IN')}</div>
+              <div className="text-base font-black text-foreground font-mono">₹{expectedDrawer.toLocaleString('en-IN')}</div>
+              <div className="text-[11px] text-muted-foreground">Float ₹2,500 + Cash ₹{round2(cashSum).toLocaleString('en-IN')}</div>
             </div>
 
-            <div className="p-3 rounded-lg bg-[#0A0E1A] border border-slate-800 space-y-1">
-              <div className="text-slate-400 font-semibold">Cash vs. UPI Settlement</div>
-              <div className="text-sm font-bold text-white font-mono">
+            <div className="p-3 rounded-lg bg-background border border-border space-y-1">
+              <div className="text-muted-foreground font-semibold">Cash vs. UPI Settlement</div>
+              <div className="text-sm font-bold text-foreground font-mono">
                 UPI ₹{round2(upiSum).toLocaleString('en-IN')} · Cash ₹{round2(cashSum).toLocaleString('en-IN')}
               </div>
-              <div className="text-[11px] text-slate-400">{invoices.length} settled invoices in register</div>
+              <div className="text-[11px] text-muted-foreground">{invoices.length} settled invoices in register</div>
             </div>
 
-            <div className="p-3 rounded-lg bg-[#0A0E1A] border border-slate-800 space-y-1">
-              <div className="text-slate-400 font-semibold">Khata Dues &amp; Stock Alerts</div>
+            <div className="p-3 rounded-lg bg-background border border-border space-y-1">
+              <div className="text-muted-foreground font-semibold">Khata Dues &amp; Stock Alerts</div>
               <div className="text-sm font-bold text-amber-400 font-mono">
                 ₹{round2(totalKhataDue).toLocaleString('en-IN')} due · {lowStockCount} low-stock
               </div>
-              <div className="text-[11px] text-slate-400">{customers.filter(c => (c.creditBalance || 0) > 0).length} active Khata accounts</div>
+              <div className="text-[11px] text-muted-foreground">{customers.filter(c => (c.creditBalance || 0) > 0).length} active Khata accounts</div>
             </div>
 
-            <div className="p-3 rounded-lg bg-[#0A0E1A] border border-slate-800 space-y-1">
-              <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="p-3 rounded-lg bg-background border border-border space-y-1">
+              <div className="flex items-center gap-1.5 text-muted-foreground font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5 text-foreground" />
                 <span>Counter Audit Log</span>
               </div>
-              <div className="text-[11px] text-slate-300 font-mono truncate">
+              <div className="text-[11px] text-muted-foreground font-mono truncate">
                 {auditEntries[0] || 'No cart deletes/voids in current session'}
               </div>
-              <div className="text-[10px] text-slate-500">All overrides &amp; cart clears tracked live</div>
+              <div className="text-[10px] text-muted-foreground">All overrides &amp; cart clears tracked live</div>
             </div>
           </div>
         );
       })()}
 
       {/* Mobile POS Navigation Segment (lg:hidden) */}
-      <div className="flex lg:hidden bg-[#121826] p-1.5 rounded-xl border border-slate-800 gap-1 shadow-lg">
+      <div className="flex lg:hidden bg-card p-1.5 rounded-xl border border-border gap-1 shadow-sm">
         <button
           onClick={() => setMobileTab('catalog')}
           className={`flex-1 min-h-[44px] rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${
-            mobileTab === 'catalog'
-              ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-slate-200'
-          }`}
+ mobileTab === 'catalog'
+ ? 'bg-primary text-primary-foreground shadow-md'
+ : 'text-muted-foreground hover:text-foreground'
+ }`}
         >
           <ShoppingBag className="w-4 h-4" />
           <span>Catalog ({filteredProducts.length})</span>
@@ -906,15 +906,15 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
         <button
           onClick={() => setMobileTab('cart')}
           className={`flex-1 min-h-[44px] rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all relative ${
-            mobileTab === 'cart'
-              ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-slate-200'
-          }`}
+ mobileTab === 'cart'
+ ? 'bg-primary text-primary-foreground shadow-md'
+ : 'text-muted-foreground hover:text-foreground'
+ }`}
         >
           <ShoppingCart className="w-4 h-4" />
           <span>Cart ({cart.reduce((a, c) => a + c.quantity, 0)})</span>
           {cart.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-lg bg-emerald-400 text-slate-950 text-[10px] font-black tabular-nums">
+            <span className="px-1.5 py-0.5 rounded-lg bg-primary text-primary-foreground text-[10px] font-black tabular-nums">
               ₹{grandTotal}
             </span>
           )}
@@ -922,37 +922,37 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
       </div>
 
       {/* Retail POS Quick Keyboard Shortcut Bar */}
-      <div className="bg-[#121826] border border-slate-800 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 overflow-x-auto text-xs shadow-md">
+      <div className="bg-card border border-border rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 overflow-x-auto text-xs shadow-md">
         <div className="flex items-center gap-2 shrink-0">
-          <span className="flex items-center gap-1.5 text-slate-400 font-semibold text-[11px]">
-            <Zap className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="flex items-center gap-1.5 text-muted-foreground font-semibold text-[11px]">
+            <Zap className="w-3.5 h-3.5 text-foreground" />
             <span className="hidden sm:inline">Speed Keys:</span>
           </span>
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
               onClick={handleStartNewSale}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors"
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border text-[11px] transition-colors"
               title="Start a fresh sale transaction and reset cart (F2)"
             >
-              <kbd className="px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">F2</kbd>
+              <kbd className="px-1 py-0.2 rounded bg-primary/20 text-primary-foreground font-mono text-[10px] font-bold">F2</kbd>
               <span>New Sale</span>
             </button>
 
             <button
               type="button"
               onClick={handleCompleteSaleShortcut}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors"
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border text-[11px] transition-colors"
               title="Complete sale transaction and generate bill (F8)"
             >
-              <kbd className="px-1 py-0.2 rounded bg-teal-500/20 text-teal-300 font-mono text-[10px] font-bold">F8</kbd>
+              <kbd className="px-1 py-0.2 rounded bg-secondary text-foreground font-mono text-[10px] font-bold">F8</kbd>
               <span>Checkout</span>
             </button>
 
             <button
               type="button"
               onClick={handleFocusSearch}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors"
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border text-[11px] transition-colors"
               title="Focus product search bar (F3)"
             >
               <kbd className="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">F3</kbd>
@@ -962,17 +962,17 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
             <button
               type="button"
               onClick={() => setIsScannerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors"
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border text-[11px] transition-colors"
               title="Open Barcode Scanner (F7)"
             >
-              <kbd className="px-1 py-0.2 rounded bg-purple-500/20 text-purple-300 font-mono text-[10px] font-bold">F7</kbd>
+              <kbd className="px-1 py-0.2 rounded bg-secondary text-foreground font-mono text-[10px] font-bold">F7</kbd>
               <span>Scanner</span>
             </button>
 
             <button
               type="button"
               onClick={handleParkCurrentBill}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors"
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border text-[11px] transition-colors"
               title="Hold / Park Current Bill (F5)"
             >
               <kbd className="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">F5</kbd>
@@ -982,10 +982,10 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
             <button
               type="button"
               onClick={() => handleRecallParkedBill()}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors"
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border text-[11px] transition-colors"
               title="Recall Parked Bill (F6)"
             >
-              <kbd className="px-1 py-0.2 rounded bg-sky-500/20 text-sky-300 font-mono text-[10px] font-bold">F6</kbd>
+              <kbd className="px-1 py-0.2 rounded bg-primary/20 text-primary-foreground font-mono text-[10px] font-bold">F6</kbd>
               <span>Recall ({parkedBills.length})</span>
             </button>
           </div>
@@ -994,12 +994,12 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
         <button
           type="button"
           onClick={() => setIsShortcutsModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold transition-colors shrink-0 ml-auto"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary-foreground border border-border text-[11px] font-semibold transition-colors shrink-0 ml-auto"
           title="Open full keyboard shortcuts guide (F1)"
         >
-          <Keyboard className="w-3.5 h-3.5 text-emerald-400" />
+          <Keyboard className="w-3.5 h-3.5 text-foreground" />
           <span>All Shortcuts</span>
-          <kbd className="px-1 py-0.2 rounded bg-slate-900 border border-emerald-500/40 text-emerald-300 font-mono text-[9px]">F1</kbd>
+          <kbd className="px-1 py-0.2 rounded bg-card border border-border text-foreground font-mono text-[9px]">F1</kbd>
         </button>
       </div>
 
@@ -1016,7 +1016,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                 key={pb.id}
                 type="button"
                 onClick={() => handleRecallParkedBill(pb.id)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0A0E1A] hover:bg-slate-800 border border-amber-500/40 text-white text-[11px] font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background hover:bg-secondary border border-amber-500/40 text-foreground text-[11px] font-semibold cursor-pointer transition-colors"
               >
                 <PlayCircle className="w-3 h-3 text-amber-400" />
                 <span>{pb.id} · {pb.customerName} (₹{pb.total})</span>
@@ -1030,20 +1030,20 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
         {/* Left Column: Product Selection Catalog */}
         <div
           className={`lg:col-span-7 space-y-4 ${
-            mobileTab === 'catalog' ? 'block' : 'hidden lg:block'
-          }`}
+ mobileTab === 'catalog' ? 'block' : 'hidden lg:block'
+ }`}
         >
           {/* Search & Barcode Scan Bar */}
-          <div className="p-4 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
+          <div className="p-4 rounded-xl bg-card border border-border shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-bold uppercase tracking-wider text-emerald-400">
+              <span className="font-bold uppercase tracking-wider text-foreground">
                 1. Pick or Scan Products
               </span>
-              <span className="text-slate-400">Tap any item card below to add it to the bill</span>
+              <span className="text-muted-foreground">Tap any item card below to add it to the bill</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="input-pos-product-search"
                   ref={searchInputRef}
@@ -1055,10 +1055,10 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   onChange={e => setSearchQuery(e.target.value)}
                   onKeyDown={handleSearchInputKeyDown}
                   placeholder="Search products by Name, Barcode, or Brand... (F3)"
-                  className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg pl-9 pr-14 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 min-h-[44px] transition-colors"
+                  className="w-full bg-background border border-border rounded-lg pl-9 pr-14 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-border min-h-[44px] transition-colors"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1 pointer-events-none">
-                  <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-400">
+                  <kbd className="px-1.5 py-0.5 rounded bg-card border border-border text-[10px] font-mono text-muted-foreground">
                     F3
                   </kbd>
                 </span>
@@ -1067,11 +1067,11 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
               <button
                 onClick={() => setIsScannerOpen(true)}
                 title="Scan Barcode (F7)"
-                className="px-4 py-2.5 min-h-[44px] rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95 shrink-0"
+                className="px-4 py-2.5 min-h-[44px] rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-md flex items-center gap-2 transition-all active:scale-95 shrink-0"
               >
                 <Scan className="w-4 h-4" />
                 <span className="hidden sm:inline">Scan Barcode</span>
-                <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/20 border border-white/20 text-[10px] font-mono text-emerald-200">
+                <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/20 border border-white/20 text-[10px] font-mono text-foreground">
                   F7
                 </kbd>
               </button>
@@ -1084,10 +1084,10 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-                    selectedCategory === cat
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }`}
+ selectedCategory === cat
+ ? 'bg-primary text-primary-foreground shadow-sm'
+ : 'bg-secondary text-muted-foreground hover:bg-accent'
+ }`}
                 >
                   {cat}
                 </button>
@@ -1097,21 +1097,21 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
           {/* Product Grid */}
           {filteredProducts.length === 0 ? (
-            <div className="p-8 rounded-xl bg-[#121826] border border-slate-800 text-center space-y-3">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+            <div className="p-8 rounded-xl bg-card border border-border text-center space-y-3">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 border border-border text-primary-foreground flex items-center justify-center mx-auto">
                 <ShoppingBag className="w-6 h-6" />
               </div>
               {products.length === 0 ? (
                 <>
-                  <h4 className="text-sm font-bold text-white">Your store catalog has no products yet</h4>
-                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                  <h4 className="text-sm font-bold text-foreground">Your store catalog has no products yet</h4>
+                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                     Add your first item in Inventory &amp; Stock so you can tap or scan its barcode to create bills here.
                   </p>
                   {onNavigateToInventory && (
                     <button
                       type="button"
                       onClick={onNavigateToInventory}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-colors"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Products in Inventory</span>
@@ -1120,8 +1120,8 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                 </>
               ) : (
                 <>
-                  <h4 className="text-sm font-bold text-white">No matching items found</h4>
-                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                  <h4 className="text-sm font-bold text-foreground">No matching items found</h4>
+                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                     No products matched &ldquo;{searchQuery || selectedCategory}&rdquo;. Clear your search or switch back to All Categories.
                   </p>
                   <button
@@ -1130,7 +1130,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                       setSearchQuery('');
                       setSelectedCategory('All');
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition-colors"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary hover:bg-accent border border-border text-foreground text-xs font-bold transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Clear Search &amp; Filters</span>
@@ -1148,20 +1148,20 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                 <div
                   key={prod.id}
                   onClick={() => addToCart(prod)}
-                  className={`p-3 rounded-xl bg-[#121826] border transition-all cursor-pointer flex flex-col justify-between relative group active:scale-[0.98] min-w-0 overflow-hidden ${
-                    inCartItem
-                      ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-[#161D2C]'
-                      : 'border-slate-800 hover:border-slate-700 hover:bg-[#161D2C]'
-                  }`}
+                  className={`p-3 rounded-xl bg-card border transition-all cursor-pointer flex flex-col justify-between relative group active:scale-[0.98] min-w-0 overflow-hidden ${
+ inCartItem
+ ? 'border-border ring-2 ring-ring bg-card'
+ : 'border-border hover:border-foreground/30 hover:bg-accent'
+ }`}
                 >
                   {inCartItem && (
-                    <span className="absolute top-2 right-2 z-10 w-6 h-6 rounded-lg bg-emerald-500 text-xs font-black text-white flex items-center justify-center shadow-md tabular-nums">
+                    <span className="absolute top-2 right-2 z-10 w-6 h-6 rounded-lg bg-primary text-xs font-black text-primary-foreground flex items-center justify-center shadow-md tabular-nums">
                       {inCartItem.quantity}
                     </span>
                   )}
 
                   <div className="space-y-2 min-w-0">
-                    <div className="h-24 w-full rounded-lg overflow-hidden bg-slate-800 relative">
+                    <div className="h-24 w-full rounded-lg overflow-hidden bg-secondary relative">
                       <img
                         src={
                           prod.image ||
@@ -1171,27 +1171,27 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                         referrerPolicy="no-referrer"
                         onError={(e) => {
                           e.currentTarget.onerror = null;
-                          e.currentTarget.src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96"><rect width="160" height="96" fill="#1e293b"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="11" font-weight="bold">NO IMAGE</text></svg>');
+                          e.currentTarget.src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96"><rect width="160" height="96" fill="#18181b"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#71717a" font-family="sans-serif" font-size="11" font-weight="bold">NO IMAGE</text></svg>');
                         }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <span className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#0A0E1A]/85 text-slate-300 backdrop-blur-sm border border-slate-700">
+                      <span className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-black/70 text-zinc-100 backdrop-blur-sm border border-white/15">
                         {prod.category}
                       </span>
                     </div>
 
                     <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-white line-clamp-2 sm:line-clamp-1 break-words group-hover:text-emerald-300 transition-colors">
+                      <h4 className="text-xs font-bold text-foreground line-clamp-2 sm:line-clamp-1 break-words group-hover:text-foreground transition-colors">
                         {prod.name}
                       </h4>
-                      <span className="text-[10px] text-slate-400 font-medium block truncate">{prod.brand}</span>
+                      <span className="text-[10px] text-muted-foreground font-medium block truncate">{prod.brand}</span>
                     </div>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-1.5 tabular-nums min-w-0">
+                  <div className="mt-3 pt-2 border-t border-border flex flex-wrap items-center justify-between gap-1.5 tabular-nums min-w-0">
                     <div className="min-w-0 shrink-0">
-                      <div className="text-sm font-black text-emerald-400">₹{prod.sellingPrice}</div>
-                      <div className="text-[9px] text-slate-500 line-through">MRP ₹{prod.mrp}</div>
+                      <div className="text-sm font-black text-foreground">₹{prod.sellingPrice}</div>
+                      <div className="text-[9px] text-muted-foreground line-through">MRP ₹{prod.mrp}</div>
                     </div>
                     <StockStatusBadge stock={prod.stock} unit={prod.unit} showQuantity={true} size="sm" />
                   </div>
@@ -1204,36 +1204,36 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
         {/* Right Column: POS Billing Cart & Checkout Terminal */}
         <div
-          className={`lg:col-span-5 p-4 sm:p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-2xl space-y-4 ${
-            mobileTab === 'cart' ? 'block' : 'hidden lg:block'
-          }`}
+          className={`lg:col-span-5 p-4 sm:p-5 rounded-xl bg-card border border-border shadow-2xl space-y-4 ${
+ mobileTab === 'cart' ? 'block' : 'hidden lg:block'
+ }`}
         >
           {/* Terminal Header */}
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-border pb-3 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <Receipt className="w-5 h-5 text-emerald-400" />
-              <h3 className="text-sm font-bold text-white">POS Checkout Terminal</h3>
+              <Receipt className="w-5 h-5 text-foreground" />
+              <h3 className="text-sm font-bold text-foreground">POS Checkout Terminal</h3>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={handleStartNewSale}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700 flex items-center gap-1.5"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border-border flex items-center gap-1.5"
                 title="Start a fresh new sale (F2)"
               >
-                <RotateCcw className="w-3 h-3 text-emerald-400" />
+                <RotateCcw className="w-3 h-3 text-foreground" />
                 <span>New Sale</span>
-                <kbd className="px-1 py-0.2 rounded bg-slate-900 border border-slate-600 text-[10px] font-mono text-emerald-300">
+                <kbd className="px-1 py-0.2 rounded bg-card border border-border text-[10px] font-mono text-foreground">
                   F2
                 </kbd>
               </button>
               <button
                 onClick={() => setIsGSTInvoice(!isGSTInvoice)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-                  isGSTInvoice
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : 'bg-slate-800 text-slate-400 border-slate-700'
-                }`}
+ isGSTInvoice
+ ? 'bg-primary/20 text-primary-foreground border-border'
+ : 'bg-secondary text-muted-foreground border-border'
+ }`}
               >
                 {isGSTInvoice ? 'GST Invoice' : 'Non-GST Bill'}
               </button>
@@ -1247,13 +1247,13 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   >
                     <PauseCircle className="w-3 h-3" />
                     <span>Hold</span>
-                    <kbd className="px-1 py-0.2 rounded bg-slate-900 border border-amber-500/40 text-[10px] font-mono text-amber-300">
+                    <kbd className="px-1 py-0.2 rounded bg-card border border-amber-500/40 text-[10px] font-mono text-amber-300">
                       F5
                     </kbd>
                   </button>
                   <button
                     onClick={clearCart}
-                    className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
+                    className="p-2 rounded-lg text-muted-foreground hover:text-rose-400 hover:bg-secondary transition-colors"
                     title="Clear Cart"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -1264,15 +1264,15 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
           </div>
 
           {/* Customer Selector / Quick Add */}
-          <div className="p-3 rounded-xl bg-[#161D2C] border border-slate-800 space-y-2">
+          <div className="p-3 rounded-xl bg-card border border-border space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="font-semibold text-muted-foreground flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-foreground" />
                 <span>2. Customer (Optional)</span>
               </span>
               <div className="flex items-center gap-2">
                 {selectedCustomer && (
-                  <span className="text-[10px] text-emerald-400 font-bold tabular-nums">
+                  <span className="text-[10px] text-foreground font-bold tabular-nums">
                     {selectedCustomer.loyaltyPoints} Pts
                   </span>
                 )}
@@ -1280,7 +1280,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   type="button"
                   id="btn-pos-toggle-add-customer"
                   onClick={() => setShowAddCustomer(!showAddCustomer)}
-                  className="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 hover:underline"
+                  className="text-[11px] text-foreground hover:text-foreground font-semibold flex items-center gap-1 hover:underline"
                 >
                   <UserPlus className="w-3 h-3" />
                   <span>{showAddCustomer ? 'Select Existing' : '+ Quick Add'}</span>
@@ -1289,13 +1289,13 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
             </div>
 
             {showAddCustomer ? (
-              <div className="p-2.5 rounded-xl bg-[#0A0E1A] border border-emerald-500/30 space-y-2">
-                <div className="text-[11px] font-semibold text-emerald-400 flex items-center justify-between">
+              <div className="p-2.5 rounded-xl bg-background border border-border space-y-2">
+                <div className="text-[11px] font-semibold text-foreground flex items-center justify-between">
                   <span>New Customer Registration</span>
                   <button
                     type="button"
                     onClick={() => setShowAddCustomer(false)}
-                    className="text-slate-400 hover:text-white text-[10px]"
+                    className="text-muted-foreground hover:text-foreground text-[10px]"
                   >
                     Cancel
                   </button>
@@ -1314,11 +1314,11 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                         setNewCustName(e.target.value);
                         if (newCustNameError) setNewCustNameError(null);
                       }}
-                      className={`w-full bg-slate-800 border rounded-lg px-2.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors ${
-                        newCustNameError
-                          ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                          : 'border-slate-700 focus:border-emerald-500'
-                      }`}
+                      className={`w-full bg-secondary border rounded-lg px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none transition-colors ${
+ newCustNameError
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                     />
                     {newCustNameError && (
                       <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -1345,11 +1345,11 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                           handleCreateNewCustomer();
                         }
                       }}
-                      className={`w-full bg-slate-800 border rounded-lg px-2.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors ${
-                        newCustPhoneError
-                          ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                          : 'border-slate-700 focus:border-emerald-500'
-                      }`}
+                      className={`w-full bg-secondary border rounded-lg px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none transition-colors ${
+ newCustPhoneError
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                     />
                     {newCustPhoneError && (
                       <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -1363,7 +1363,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   type="button"
                   id="btn-pos-save-customer"
                   onClick={handleCreateNewCustomer}
-                  className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors"
+                  className="w-full py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground font-bold text-xs transition-colors"
                 >
                   Save & Link Customer
                 </button>
@@ -1376,7 +1376,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   const found = customers.find(c => c.id === e.target.value);
                   setSelectedCustomer(found || null);
                 }}
-                className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 min-h-[44px]"
+                className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:border-border min-h-[44px]"
               >
                 <option value="">Walk-in Retail Customer</option>
                 {customers.map(c => (
@@ -1391,27 +1391,27 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
           {/* Cart Itemized List */}
           <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
             {cart.length === 0 ? (
-              <div className="text-center py-10 text-slate-500 space-y-2 bg-[#0A0E1A]/60 rounded-xl border border-slate-800/80">
-                <ShoppingCart className="w-9 h-9 text-slate-600 mx-auto" />
-                <p className="text-xs font-bold text-slate-300">Cart is empty</p>
-                <p className="text-[11px] text-slate-400">Scan barcode or select products to start billing.</p>
+              <div className="text-center py-10 text-muted-foreground space-y-2 bg-background rounded-xl border border-border">
+                <ShoppingCart className="w-9 h-9 text-muted-foreground mx-auto" />
+                <p className="text-xs font-bold text-muted-foreground">Cart is empty</p>
+                <p className="text-[11px] text-muted-foreground">Scan barcode or select products to start billing.</p>
               </div>
             ) : (
               cart.map(item => (
                 <div
                   key={item.product.id}
-                  className="p-3 rounded-xl bg-[#161D2C] border border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 tabular-nums min-w-0 overflow-hidden"
+                  className="p-3 rounded-xl bg-card border border-border flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 tabular-nums min-w-0 overflow-hidden"
                 >
                   <div className="flex-1 min-w-[140px] max-w-full">
-                    <div className="text-xs font-bold text-white break-words line-clamp-2 sm:truncate">{item.product.name}</div>
-                    <div className="text-[10px] text-slate-400 break-words">
+                    <div className="text-xs font-bold text-foreground break-words line-clamp-2 sm:truncate">{item.product.name}</div>
+                    <div className="text-[10px] text-muted-foreground break-words">
                       ₹{item.product.sellingPrice} x {item.quantity} | Tax: {item.product.taxRate}%
                     </div>
                     {!isCrew ? (
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                        <span className="text-[10px] text-slate-400">Disc:</span>
+                        <span className="text-[10px] text-muted-foreground">Disc:</span>
                         <div className="relative">
-                          <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">₹</span>
+                          <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">₹</span>
                           <input
                             type="number"
                             min="0"
@@ -1419,12 +1419,12 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                             value={item.discount > 0 ? item.discount : ''}
                             placeholder="0"
                             onChange={e => updateItemDiscount(item.product.id, Math.max(0, parseFloat(e.target.value) || 0))}
-                            className="w-16 bg-[#0A0E1A] border border-slate-700 rounded-lg pl-4 pr-1 py-0.5 text-[10px] text-white focus:outline-none focus:border-emerald-500 font-mono"
+                            className="w-16 bg-background border border-border rounded-lg pl-4 pr-1 py-0.5 text-[10px] text-foreground focus:outline-none focus:border-border font-mono"
                           />
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1 mt-1 text-[10px] text-slate-500">
+                      <div className="flex items-center gap-1 mt-1 text-[10px] text-muted-foreground">
                         <Lock className="w-2.5 h-2.5 text-amber-400/80 shrink-0" />
                         <span className="italic">Discounts are available to the Store Owner only.</span>
                       </div>
@@ -1432,24 +1432,24 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 ml-auto">
-                    <div className="flex items-center bg-[#0A0E1A] rounded-lg border border-slate-700 overflow-hidden">
+                    <div className="flex items-center bg-background rounded-lg border border-border overflow-hidden">
                       <button
                         onClick={() => updateQuantity(item.product.id, -1)}
-                        className="w-9 h-9 flex items-center justify-center hover:text-rose-400 text-slate-300 active:bg-slate-800"
+                        className="w-9 h-9 flex items-center justify-center hover:text-rose-400 text-muted-foreground active:bg-secondary"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="px-2 text-xs font-extrabold text-white">{item.quantity}</span>
+                      <span className="px-2 text-xs font-extrabold text-foreground">{item.quantity}</span>
                       <button
                         onClick={() => updateQuantity(item.product.id, 1)}
-                        className="w-9 h-9 flex items-center justify-center hover:text-emerald-400 text-slate-300 active:bg-slate-800"
+                        className="w-9 h-9 flex items-center justify-center hover:text-foreground text-muted-foreground active:bg-secondary"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
                     <div className="text-right min-w-[56px]">
-                      <div className="text-xs font-black text-white">
+                      <div className="text-xs font-black text-foreground">
                         ₹{item.product.sellingPrice * item.quantity - item.discount}
                       </div>
                     </div>
@@ -1461,16 +1461,16 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
         {/* Calculation & Discount Section */}
         {cart.length > 0 && (
-          <div className="pt-3 border-t border-slate-800 space-y-2 text-xs text-slate-300 tabular-nums">
+          <div className="pt-3 border-t border-border space-y-2 text-xs text-muted-foreground tabular-nums">
             <div className="flex justify-between">
-              <span className="text-slate-400">Subtotal:</span>
-              <span className="font-semibold text-white">₹{subtotal}</span>
+              <span className="text-muted-foreground">Subtotal:</span>
+              <span className="font-semibold text-foreground">₹{subtotal}</span>
             </div>
 
             {/* Discount Section: Owner controls or Crew Lock Banner */}
             {isCrew ? (
-              <div className="p-2.5 rounded-xl bg-[#0A0E1A] border border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                <span className="flex items-center gap-2 font-medium text-slate-300">
+              <div className="p-2.5 rounded-xl bg-background border border-border flex items-center justify-between text-xs text-muted-foreground">
+                <span className="flex items-center gap-2 font-medium text-muted-foreground">
                   <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span>Discounts are available to the Store Owner only.</span>
                 </span>
@@ -1479,10 +1479,10 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                 </span>
               </div>
             ) : (
-              <div className="p-2.5 rounded-xl bg-[#161D2C] border border-slate-800 space-y-2">
+              <div className="p-2.5 rounded-xl bg-card border border-border space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <Percent className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Percent className="w-3.5 h-3.5 text-foreground" />
                     <span>Bill Discount</span>
                   </span>
                   {(billDiscountPercent > 0 || (flatDiscountInput && parseFloat(flatDiscountInput) > 0)) && (
@@ -1502,19 +1502,19 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                       type="button"
                       onClick={() => handleApplyPercentDiscount(pct)}
                       className={`py-1 px-2 rounded-lg text-xs font-bold border transition-colors ${
-                        billDiscountPercent === pct
-                          ? 'bg-emerald-600 text-white border-emerald-500'
-                          : 'bg-[#0A0E1A] text-slate-300 border-slate-700 hover:border-slate-600 hover:text-white'
-                      }`}
+ billDiscountPercent === pct
+ ? 'bg-primary text-primary-foreground border-border'
+ : 'bg-background text-muted-foreground border-border hover:border-foreground/30 hover:text-foreground'
+ }`}
                     >
                       {pct}%
                     </button>
                   ))}
                 </div>
                 <div className="flex items-center gap-2 pt-1">
-                  <span className="text-[10px] text-slate-400">Or Flat Amount:</span>
+                  <span className="text-[10px] text-muted-foreground">Or Flat Amount:</span>
                   <div className="relative flex-1">
-                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">₹</span>
+                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">₹</span>
                     <input
                       type="number"
                       min="0"
@@ -1522,7 +1522,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                       value={flatDiscountInput}
                       onChange={handleFlatDiscountChange}
                       placeholder="0"
-                      className="w-full bg-[#0A0E1A] border border-slate-700 rounded-lg pl-5 pr-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                      className="w-full bg-background border border-border rounded-lg pl-5 pr-2 py-1 text-xs text-foreground focus:outline-none focus:border-border font-mono"
                     />
                   </div>
                 </div>
@@ -1530,21 +1530,21 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
             )}
 
             {!isCrew && itemDiscountsTotal > 0 && (
-              <div className="flex justify-between text-emerald-400">
+              <div className="flex justify-between text-foreground">
                 <span>Item Discounts Total:</span>
                 <span className="font-semibold">-₹{itemDiscountsTotal}</span>
               </div>
             )}
 
             {!isCrew && billDiscountAmount > 0 && (
-              <div className="flex justify-between text-emerald-400">
+              <div className="flex justify-between text-foreground">
                 <span>Bill Discount ({billDiscountPercent > 0 ? `${billDiscountPercent}%` : 'Flat'}):</span>
                 <span className="font-semibold">-₹{billDiscountAmount}</span>
               </div>
             )}
 
             {selectedCustomer && selectedCustomer.loyaltyPoints > 0 && (
-              <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+              <div className="p-2 rounded-lg bg-primary/10 border border-border">
                 {isCrew ? (
                   <div className="flex items-center justify-between text-xs text-amber-300">
                     <span className="flex items-center gap-1.5 font-medium">
@@ -1557,42 +1557,42 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   </div>
                 ) : (
                   <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-emerald-300">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-foreground">
                       <input
                         type="checkbox"
                         checked={redeemPoints}
                         onChange={e => setRedeemPoints(e.target.checked)}
-                        className="accent-emerald-500 rounded"
+                        className="accent-primary rounded"
                       />
                       <span>Redeem {selectedCustomer.loyaltyPoints} Loyalty Points</span>
                     </label>
-                    <span className="font-extrabold text-emerald-400">-₹{loyaltyDiscount}</span>
+                    <span className="font-extrabold text-foreground">-₹{loyaltyDiscount}</span>
                   </div>
                 )}
               </div>
             )}
 
             {isGSTInvoice && (
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-muted-foreground">
                 <span>GST (CGST + SGST · {gstSlabsLabel}):</span>
-                <span className="font-semibold text-slate-200">₹{totalTaxAmount}</span>
+                <span className="font-semibold text-foreground">₹{totalTaxAmount}</span>
               </div>
             )}
 
-            <div className="flex justify-between text-lg font-black text-white pt-2 border-t border-slate-800">
+            <div className="flex justify-between text-lg font-black text-foreground pt-2 border-t border-border">
               <span>Grand Total:</span>
-              <span className="text-emerald-400">₹{grandTotal}</span>
+              <span className="text-foreground">₹{grandTotal}</span>
             </div>
 
             {/* Template Selector */}
-            <div className="pt-2 border-t border-slate-800">
+            <div className="pt-2 border-t border-border">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                  <Palette className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                  <Palette className="w-3.5 h-3.5 text-foreground" />
                   <span>Invoice Design Template</span>
                 </span>
                 {selectedCustomer && (
-                  <span className="text-[10px] text-emerald-400 font-semibold">
+                  <span className="text-[10px] text-foreground font-semibold">
                     Auto-Matched ({selectedCustomer.segment})
                   </span>
                 )}
@@ -1600,7 +1600,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
               <select
                 value={selectedTemplateId}
                 onChange={e => setSelectedTemplateId(e.target.value)}
-                className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-white font-medium focus:outline-none focus:border-blue-500"
+                className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground font-medium focus:outline-none focus:border-border"
               >
                 {invoiceTemplates.map(tpl => (
                   <option key={tpl.id} value={tpl.id}>
@@ -1616,10 +1616,10 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
         {cart.length > 0 && (
           <div className="space-y-2 tabular-nums">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold text-slate-400 uppercase tracking-wider">
+              <span className="font-semibold text-muted-foreground uppercase tracking-wider">
                 3. Choose Payment Method
               </span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-muted-foreground">
                 Use Khata / Credit for pay-later Udhar
               </span>
             </div>
@@ -1636,13 +1636,13 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   key={m.id}
                   onClick={() => setPaymentMethod(m.id as PaymentMethod)}
                   className={`p-2 rounded-lg text-xs font-bold border flex flex-col items-center justify-center gap-1 transition-all relative ${
-                    paymentMethod === m.id
-                      ? 'bg-emerald-600 text-white border-emerald-400 shadow-md shadow-emerald-600/20'
-                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                  }`}
+ paymentMethod === m.id
+ ? 'bg-primary text-primary-foreground border-border shadow-md'
+ : 'bg-secondary text-muted-foreground border-border hover:bg-accent'
+ }`}
                 >
                   {m.shortcut && (
-                    <span className="absolute top-1 right-1 text-[8px] font-mono px-1 rounded bg-[#0A0E1A]/80 text-slate-400 border border-slate-700">
+                    <span className="absolute top-1 right-1 text-[8px] font-mono px-1 rounded bg-black/70 text-muted-foreground border border-border">
                       {m.shortcut}
                     </span>
                   )}
@@ -1654,8 +1654,8 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
             {/* Bank Transfer Details Form */}
             {paymentMethod === 'bank_transfer' && (
-              <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-2 text-xs">
-                <label className="text-[11px] font-semibold text-slate-300 block">
+              <div className="p-3 rounded-xl bg-background border border-border space-y-2 text-xs">
+                <label className="text-[11px] font-semibold text-muted-foreground block">
                   Bank Reference / UTR Number
                 </label>
                 <input
@@ -1663,9 +1663,9 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   value={bankRefNumber}
                   onChange={e => setBankRefNumber(e.target.value)}
                   placeholder="e.g. UTR/IMPS/2026042109841"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-white font-mono text-xs focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-secondary border border-border rounded-lg p-2.5 text-foreground font-mono text-xs focus:outline-none focus:border-border"
                 />
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-muted-foreground">
                   Record the bank payment receipt or UTR number for reconciliation.
                 </p>
               </div>
@@ -1673,9 +1673,9 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
             {/* Credit / Khata Details Form */}
             {paymentMethod === 'credit' && (
-              <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-2 text-xs">
+              <div className="p-3 rounded-xl bg-background border border-border space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-300">Customer Credit / Khata</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground">Customer Credit / Khata</span>
                   {selectedCustomer && (
                     <span className="text-amber-400 font-mono font-bold">
                       Current Due: ₹{selectedCustomer.creditBalance || 0}
@@ -1688,7 +1688,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                     <span>Customer profile required. Please select or register a customer above for Credit / Khata billing.</span>
                   </div>
                 ) : (
-                  <div className="text-[11px] text-slate-300 tabular-nums">
+                  <div className="text-[11px] text-muted-foreground tabular-nums">
                     Grand total (₹{grandTotal}) will be added to <strong>{selectedCustomer.name}</strong>'s credit ledger.
                     New balance: <strong className="text-amber-400 font-mono">₹{round2((Number(selectedCustomer.creditBalance) || 0) + grandTotal)}</strong>
                   </div>
@@ -1698,24 +1698,24 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
             {/* Split Payment Form */}
             {paymentMethod === 'split' && (
-              <div id="pos-split-payment-container" className="p-3.5 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-3 text-xs">
+              <div id="pos-split-payment-container" className="p-3.5 rounded-xl bg-background border border-border space-y-3 text-xs">
                 {/* Header Summary Row */}
-                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                <div className="flex items-center justify-between pb-2 border-b border-border">
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Bill Total</span>
-                    <div className="text-base font-black text-white">₹{grandTotal}</div>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Bill Total</span>
+                    <div className="text-base font-black text-foreground">₹{grandTotal}</div>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Remaining</span>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Remaining</span>
                     <div
                       id="split-remaining-indicator"
                       className={`text-base font-black font-mono ${
-                        splitOverpayment > 0
-                          ? 'text-rose-400'
-                          : splitRemaining === 0
-                          ? 'text-emerald-400'
-                          : 'text-amber-400'
-                      }`}
+ splitOverpayment > 0
+ ? 'text-rose-400'
+ : splitRemaining === 0
+ ? 'text-foreground'
+ : 'text-amber-400'
+ }`}
                     >
                       ₹{splitRemaining}
                     </div>
@@ -1744,19 +1744,19 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                 {/* All Four Tenders with "Pay Remaining" Smart Quick Action */}
                 <div className="space-y-2.5 pt-1">
                   {/* Cash */}
-                  <div className="bg-[#121826] p-2 rounded-lg border border-slate-800 flex items-center justify-between gap-2">
+                  <div className="bg-card p-2 rounded-lg border border-border flex items-center justify-between gap-2">
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
-                        <label htmlFor="input-split-cash" className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                          <Banknote className="w-3.5 h-3.5 text-emerald-400" />
+                        <label htmlFor="input-split-cash" className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                          <Banknote className="w-3.5 h-3.5 text-foreground" />
                           <span>Cash</span>
-                          <span className="text-[10px] text-slate-500 font-normal">₹</span>
+                          <span className="text-[10px] text-muted-foreground font-normal">₹</span>
                         </label>
                         {splitRemaining > 0 && (
                           <button
                             type="button"
                             onClick={() => setSplitCash((prev) => prev + splitRemaining)}
-                            className="text-[10px] font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/25 transition-colors"
+                            className="text-[10px] font-bold text-primary-foreground hover:text-primary-foreground bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded border border-border transition-colors"
                           >
                             Pay Remaining ₹{splitRemaining}
                           </button>
@@ -1773,25 +1773,25 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                         placeholder="0"
                         value={splitCash || ''}
                         onChange={e => setSplitCash(Math.max(0, Number(e.target.value)))}
-                        className="w-full bg-[#0A0E1A] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs font-semibold focus:outline-none focus:border-emerald-500 min-h-[38px]"
+                        className="w-full bg-background border border-border rounded-lg px-2.5 py-1.5 text-foreground text-xs font-semibold focus:outline-none focus:border-border min-h-[38px]"
                       />
                     </div>
                   </div>
 
                   {/* Card */}
-                  <div className="bg-[#121826] p-2 rounded-lg border border-slate-800 flex items-center justify-between gap-2">
+                  <div className="bg-card p-2 rounded-lg border border-border flex items-center justify-between gap-2">
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
-                        <label htmlFor="input-split-card" className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                          <CreditCard className="w-3.5 h-3.5 text-blue-400" />
+                        <label htmlFor="input-split-card" className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                          <CreditCard className="w-3.5 h-3.5 text-foreground" />
                           <span>Card</span>
-                          <span className="text-[10px] text-slate-500 font-normal">₹</span>
+                          <span className="text-[10px] text-muted-foreground font-normal">₹</span>
                         </label>
                         {splitRemaining > 0 && (
                           <button
                             type="button"
                             onClick={() => setSplitCard((prev) => prev + splitRemaining)}
-                            className="text-[10px] font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/25 transition-colors"
+                            className="text-[10px] font-bold text-primary-foreground hover:text-primary-foreground bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded border border-border transition-colors"
                           >
                             Pay Remaining ₹{splitRemaining}
                           </button>
@@ -1807,25 +1807,25 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                         placeholder="0"
                         value={splitCard || ''}
                         onChange={e => setSplitCard(Math.max(0, Number(e.target.value)))}
-                        className="w-full bg-[#0A0E1A] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs font-semibold focus:outline-none focus:border-emerald-500 min-h-[38px]"
+                        className="w-full bg-background border border-border rounded-lg px-2.5 py-1.5 text-foreground text-xs font-semibold focus:outline-none focus:border-border min-h-[38px]"
                       />
                     </div>
                   </div>
 
                   {/* UPI */}
-                  <div className="bg-[#121826] p-2 rounded-lg border border-slate-800 flex items-center justify-between gap-2">
+                  <div className="bg-card p-2 rounded-lg border border-border flex items-center justify-between gap-2">
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
-                        <label htmlFor="input-split-upi" className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                          <QrCode className="w-3.5 h-3.5 text-teal-400" />
+                        <label htmlFor="input-split-upi" className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                          <QrCode className="w-3.5 h-3.5 text-foreground" />
                           <span>UPI / QR</span>
-                          <span className="text-[10px] text-slate-500 font-normal">₹</span>
+                          <span className="text-[10px] text-muted-foreground font-normal">₹</span>
                         </label>
                         {splitRemaining > 0 && (
                           <button
                             type="button"
                             onClick={() => setSplitUpi((prev) => prev + splitRemaining)}
-                            className="text-[10px] font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/25 transition-colors"
+                            className="text-[10px] font-bold text-primary-foreground hover:text-primary-foreground bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded border border-border transition-colors"
                           >
                             Pay Remaining ₹{splitRemaining}
                           </button>
@@ -1841,25 +1841,25 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                         placeholder="0"
                         value={splitUpi || ''}
                         onChange={e => setSplitUpi(Math.max(0, Number(e.target.value)))}
-                        className="w-full bg-[#0A0E1A] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs font-semibold focus:outline-none focus:border-emerald-500 min-h-[38px]"
+                        className="w-full bg-background border border-border rounded-lg px-2.5 py-1.5 text-foreground text-xs font-semibold focus:outline-none focus:border-border min-h-[38px]"
                       />
                     </div>
                   </div>
 
                   {/* Bank Transfer */}
-                  <div className="bg-[#121826] p-2 rounded-lg border border-slate-800 flex items-center justify-between gap-2">
+                  <div className="bg-card p-2 rounded-lg border border-border flex items-center justify-between gap-2">
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
-                        <label htmlFor="input-split-bank" className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+                        <label htmlFor="input-split-bank" className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                           <Landmark className="w-3.5 h-3.5 text-amber-400" />
                           <span>Bank Transfer</span>
-                          <span className="text-[10px] text-slate-500 font-normal">₹</span>
+                          <span className="text-[10px] text-muted-foreground font-normal">₹</span>
                         </label>
                         {splitRemaining > 0 && (
                           <button
                             type="button"
                             onClick={() => setSplitBank((prev) => prev + splitRemaining)}
-                            className="text-[10px] font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/25 transition-colors"
+                            className="text-[10px] font-bold text-primary-foreground hover:text-primary-foreground bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded border border-border transition-colors"
                           >
                             Pay Remaining ₹{splitRemaining}
                           </button>
@@ -1875,16 +1875,16 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                         placeholder="0"
                         value={splitBank || ''}
                         onChange={e => setSplitBank(Math.max(0, Number(e.target.value)))}
-                        className="w-full bg-[#0A0E1A] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs font-semibold focus:outline-none focus:border-emerald-500 min-h-[38px]"
+                        className="w-full bg-background border border-border rounded-lg px-2.5 py-1.5 text-foreground text-xs font-semibold focus:outline-none focus:border-border min-h-[38px]"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Tender Total Sum */}
-                <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80">
+                <div className="pt-2 flex items-center justify-between text-[11px] text-muted-foreground border-t border-border">
                   <span>Total Tendered:</span>
-                  <span className="font-mono font-bold text-white">₹{totalSplitTendered} / ₹{grandTotal}</span>
+                  <span className="font-mono font-bold text-foreground">₹{totalSplitTendered} / ₹{grandTotal}</span>
                 </div>
               </div>
             )}
@@ -1893,21 +1893,21 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
         {/* WhatsApp Share Control Toggle */}
         {cart.length > 0 && (
-          <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 flex items-center justify-between gap-2 text-xs">
-            <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 font-bold select-none">
+          <div className="p-3 rounded-xl bg-background border border-border flex items-center justify-between gap-2 text-xs">
+            <label className="flex items-center gap-2.5 cursor-pointer text-muted-foreground font-bold select-none">
               <input
                 type="checkbox"
                 checked={autoWhatsAppShare}
                 onChange={e => setAutoWhatsAppShare(e.target.checked)}
-                className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
+                className="w-4 h-4 accent-primary rounded cursor-pointer"
               />
               <span className="flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                <MessageSquare className="w-3.5 h-3.5 text-foreground" />
                 <span>Show WhatsApp Share Prompt After Billing</span>
               </span>
             </label>
 
-            <span className="text-[10px] text-slate-400 font-mono font-semibold tabular-nums">
+            <span className="text-[10px] text-muted-foreground font-mono font-semibold tabular-nums">
               {selectedCustomer ? selectedCustomer.phone : 'Walk-in Bill'}
             </span>
           </div>
@@ -1926,11 +1926,11 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
                   : `Incomplete split payment (₹${splitRemaining} remaining)`
                 : "Complete Sale & Generate Invoice (F8)"
             }
-            className={`w-full py-3 rounded-lg text-sm font-black shadow-xl flex items-center justify-center gap-2 transition-all tabular-nums ${
-              isCheckingOut || (paymentMethod === 'split' && !isSplitValid)
-                ? 'bg-slate-800/90 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60'
-                : 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/25 active:scale-[0.99]'
-            }`}
+            className={`w-full py-3 rounded-lg text-sm font-black shadow-sm flex items-center justify-center gap-2 transition-all tabular-nums ${
+ isCheckingOut || (paymentMethod === 'split' && !isSplitValid)
+ ? 'bg-secondary text-muted-foreground border border-border cursor-not-allowed opacity-60'
+ : 'bg-primary hover:bg-primary/90 text-primary-foreground active:scale-[0.99]'
+ }`}
           >
             <CheckCircle className="w-4 h-4" />
             <span>
@@ -1953,19 +1953,19 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
       {/* Floating Sticky Mobile Quick Checkout Bar */}
       {cart.length > 0 && mobileTab === 'catalog' && (
-        <div className="fixed bottom-[4.5rem] md:bottom-4 left-3 right-3 z-30 lg:hidden bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 rounded-xl p-3 shadow-2xl border border-emerald-400/40 flex items-center justify-between text-white animate-in slide-in-from-bottom duration-200 tabular-nums">
+        <div className="fixed bottom-[4.5rem] md:bottom-4 left-3 right-3 z-30 lg:hidden bg-primary rounded-xl p-3 shadow-2xl border border-border flex items-center justify-between text-primary-foreground animate-in slide-in-from-bottom duration-200 tabular-nums">
           <div>
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-100">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-primary-foreground/80">
               Cart ({cart.reduce((a, c) => a + c.quantity, 0)} Items)
             </div>
             <div className="text-base font-black">₹{grandTotal}</div>
           </div>
           <button
             onClick={() => setMobileTab('cart')}
-            className="px-4 py-2.5 rounded-lg bg-[#0A0E1A] text-white text-xs font-black flex items-center gap-1.5 shadow-lg active:scale-95 transition-transform"
+            className="px-4 py-2.5 rounded-lg bg-background text-foreground text-xs font-black flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform"
           >
             <span>View Cart & Pay</span>
-            <ArrowRight className="w-4 h-4 text-emerald-400" />
+            <ArrowRight className="w-4 h-4 text-foreground" />
           </button>
         </div>
       )}
@@ -1982,6 +1982,7 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
         invoice={generatedInvoice}
         isOpen={isInvoiceModalOpen}
         onClose={() => setIsInvoiceModalOpen(false)}
+        playPrintAnimation={true}
       />
 
       {/* POS Keyboard Shortcuts Modal */}
@@ -1992,10 +1993,10 @@ export const BillingPOS: React.FC<BillingPOSProps> = ({ isLoading, onNavigateToI
 
       {/* Transient Keyboard Shortcut Feedback Toast */}
       {shortcutNotice && (
-        <div className="fixed top-20 right-6 z-50 bg-slate-900/95 backdrop-blur-md text-white font-bold text-xs px-3.5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 border border-emerald-500/60 animate-in slide-in-from-top-2 duration-150 pointer-events-none">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-          <Zap className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span className="text-slate-200">{shortcutNotice}</span>
+        <div className="fixed top-20 right-6 z-50 bg-card backdrop-blur-md text-foreground font-bold text-xs px-3.5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 border border-border animate-in slide-in-from-top-2 duration-150 pointer-events-none">
+          <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+          <Zap className="w-3.5 h-3.5 text-foreground shrink-0" />
+          <span className="text-foreground">{shortcutNotice}</span>
         </div>
       )}
 

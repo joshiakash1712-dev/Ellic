@@ -108,32 +108,11 @@ function resolveMode(mode: NeuformMode | number | string | undefined, fallback: 
 }
 
 function readAutomaticMode(): NeuformMode {
-  if (typeof document === "undefined" || typeof window === "undefined") return "dark";
-  const root = document.documentElement;
-  const declared = root.dataset.scheme ?? root.dataset.theme;
-  if (declared === "light" || declared === "dark") return declared;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "dark";
 }
 
-function useAutomaticMode(enabled: boolean) {
-  const [mode, setMode] = useState<NeuformMode>(readAutomaticMode);
-
-  useEffect(() => {
-    if (!enabled || typeof document === "undefined" || typeof window === "undefined") return undefined;
-    const root = document.documentElement;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const update = () => setMode(readAutomaticMode());
-    const observer = new MutationObserver(update);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-scheme", "data-theme"] });
-    media.addEventListener("change", update);
-    update();
-    return () => {
-      observer.disconnect();
-      media.removeEventListener("change", update);
-    };
-  }, [enabled]);
-
-  return mode;
+function useAutomaticMode(_enabled: boolean) {
+  return "dark" as NeuformMode;
 }
 
 function resolveBackground(background: EffectDefinition["background"], mode: NeuformMode) {

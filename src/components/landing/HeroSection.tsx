@@ -2,18 +2,7 @@ import React from 'react';
 import {
   ArrowRight,
   Play,
-  ScanBarcode,
-  Boxes,
-  Wallet,
   Receipt,
-  ShieldCheck,
-  MonitorSmartphone,
-  Printer,
-  MailCheck,
-  Scale,
-  QrCode,
-  MessageSquareText,
-  FileSpreadsheet,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 
@@ -26,62 +15,6 @@ const HERO_PREVIEW_ITEMS = [
   { name: 'Basmati Rice 5kg', meta: '8901234567890 · 1 unit · GST 5%', amount: '₹480.00' },
   { name: 'Mustard Oil 1L', meta: '8909876543210 · 1 unit · GST 5%', amount: '₹160.00' },
   { name: 'Organic Turmeric 500g', meta: '8904567890123 · 2 units · GST 5%', amount: '₹240.00' },
-];
-
-const COUNTER_COMPATIBILITY = [
-  {
-    icon: Printer,
-    label: 'Thermal Printers (2"/3")',
-    note: '58mm, 80mm & A4',
-  },
-  {
-    icon: ScanBarcode,
-    label: 'Barcode Scanners',
-    note: 'USB & Bluetooth',
-  },
-  {
-    icon: Scale,
-    label: 'Weighing Scales',
-    note: 'Loose kg/gm weights',
-  },
-  {
-    icon: QrCode,
-    label: 'UPI QR Reconciliation',
-    note: 'Exact-amount VPA QR',
-  },
-  {
-    icon: MessageSquareText,
-    label: 'WhatsApp PDF Bills & Khata Reminders',
-    note: '1-tap shopper links',
-  },
-  {
-    icon: FileSpreadsheet,
-    label: '1-Click Tally/Excel Import',
-    note: 'Bulk SKU & HSN sheet',
-  },
-];
-
-const TRUST_SIGNALS = [
-  {
-    icon: MonitorSmartphone,
-    label: 'Browser-ready on laptop & tablet',
-    detail: 'No proprietary hardware lock-in',
-  },
-  {
-    icon: Printer,
-    label: 'GST slabs (0% to 28%) & GSTR-1 CSV',
-    detail: '58/80mm thermal & A4 invoices',
-  },
-  {
-    icon: ShieldCheck,
-    label: 'Direct store UPI VPA & DPDPA aligned',
-    detail: 'Offline browser cache resilience',
-  },
-  {
-    icon: MailCheck,
-    label: 'Direct support at support@ellic.com',
-    detail: '14-day trial with no card upfront',
-  },
 ];
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
@@ -106,22 +39,22 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   return (
     <section
       id="hero"
-      className="relative py-10 sm:py-14 lg:py-16 overflow-hidden bg-white dark:bg-[#070B14] border-b border-slate-200 dark:border-slate-800/80 transition-colors"
+      className="relative min-h-[calc(100svh-4rem)] sm:min-h-[calc(100svh-5rem)] flex items-center py-12 sm:py-16 lg:py-20 overflow-hidden bg-white dark:bg-[#070B14] border-b border-slate-200 dark:border-slate-800/80 transition-colors"
     >
       {/* Subtle Architectural Structural Grid */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_40%,#000_40%,transparent_100%)] opacity-45 dark:opacity-25 pointer-events-none"
+        className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_45%,#000_40%,transparent_100%)] opacity-45 dark:opacity-25 pointer-events-none"
       />
 
       {/* Ambient electric blue glow focused behind POS product preview */}
       <div
         aria-hidden="true"
-        className="hidden lg:block absolute right-0 top-1/2 -translate-y-1/2 w-[540px] h-[420px] rounded-full bg-blue-500/10 dark:bg-sky-500/12 blur-3xl pointer-events-none"
+        className="hidden lg:block absolute right-0 top-1/2 -translate-y-1/2 w-[620px] h-[500px] rounded-full bg-blue-500/10 dark:bg-sky-500/14 blur-3xl pointer-events-none"
       />
 
       <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Column: Crisp Editorial Headline, Clarifying Subhead & Dual CTAs */}
           <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left">
             <motion.h1
@@ -129,7 +62,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: smoothEase }}
               style={{ textWrap: 'balance' }}
-              className="text-[clamp(2.15rem,3.6vw+0.8rem,3.75rem)] leading-[1.06] font-extrabold text-slate-950 dark:text-white tracking-[-0.035em] max-w-xl"
+              className="text-[clamp(2.35rem,4.1vw+0.8rem,4.25rem)] leading-[1.05] font-extrabold text-slate-950 dark:text-white tracking-[-0.035em] max-w-xl"
             >
               <span className="block">Run your store operations.</span>
               <span className="block text-blue-600 dark:text-sky-400 mt-1.5">
@@ -142,7 +75,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: smoothEase, delay: 0.05 }}
               style={{ textWrap: 'balance' }}
-              className="mt-4 sm:mt-5 text-sm sm:text-base lg:text-[17px] text-slate-700 dark:text-slate-300 leading-relaxed max-w-xl font-medium"
+              className="mt-5 sm:mt-6 text-base sm:text-lg lg:text-[18px] text-slate-700 dark:text-slate-300 leading-relaxed max-w-xl font-medium"
             >
               GST billing, live stock sync, and Khata credit ledger directly in your browser for Indian retail stores and wholesalers.
             </motion.p>
@@ -152,7 +85,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: smoothEase, delay: 0.1 }}
-              className="mt-6 sm:mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 w-full sm:w-auto"
+              className="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3.5 w-full sm:w-auto"
             >
               <button
                 id="btn-hero-getstarted"
@@ -174,43 +107,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <span>Launch Live Demo</span>
               </button>
             </motion.div>
-
-            {/* Quick Capability Anchors */}
-            <ul className="mt-7 pt-6 border-t border-slate-200 dark:border-slate-800/90 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 w-full max-w-xl text-left">
-              <li className="flex items-start gap-2.5">
-                <ScanBarcode aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-bold text-slate-950 dark:text-white">
-                    Barcode &amp; 58/80mm Print
-                  </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                    Thermal &amp; A4 GST bills
-                  </div>
-                </div>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Boxes aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-bold text-slate-950 dark:text-white">
-                    Live Stock Deduction
-                  </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                    Batch &amp; expiry alerts
-                  </div>
-                </div>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Wallet aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-bold text-slate-950 dark:text-white">
-                    UPI QR &amp; Khata Book
-                  </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                    Split cash &amp; credit ledger
-                  </div>
-                </div>
-              </li>
-            </ul>
           </div>
 
           {/* Right Column: Glowing POS Billing UI Preview Shown Above the Fold */}
@@ -238,8 +134,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </div>
 
               {/* Active POS Line Items & Settlement Summary */}
-              <div className="p-4 sm:p-5 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-stretch">
+              <div className="p-5 sm:p-6 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
                   {/* Scanned Items Table */}
                   <div className="sm:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#070B14] p-3.5 flex flex-col justify-between">
                     <div>
@@ -313,72 +209,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </div>
             </div>
           </motion.div>
-        </div>
-
-        {/* Works With Your Counter Compatibility Strip */}
-        <div
-          data-testid="works-with-counter-strip"
-          className="mt-8 sm:mt-10 pt-5 border-t border-slate-200 dark:border-slate-800/80 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold tracking-wide text-slate-900 dark:text-slate-100">
-              Works With Your Counter
-            </span>
-            <span className="text-xs text-slate-600 dark:text-slate-400">
-              Standard shop hardware and Indian accounting workflows supported out of the box
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-            {COUNTER_COMPATIBILITY.map((item) => {
-              const ItemIcon = item.icon;
-              return (
-                <div
-                  key={item.label}
-                  className="flex items-start gap-2.5 rounded-xl px-3 py-2.5 bg-slate-50/95 dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800"
-                >
-                  <ItemIcon
-                    aria-hidden="true"
-                    strokeWidth={1.75}
-                    className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-950 dark:text-white leading-snug">
-                      {item.label}
-                    </div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
-                      {item.note}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Compact, Honest Credibility & Readiness Strip */}
-        <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-slate-800/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {TRUST_SIGNALS.map((signal) => {
-            const SignalIcon = signal.icon;
-            return (
-              <div
-                key={signal.label}
-                className="flex items-start gap-3 rounded-xl px-3.5 py-2.5 bg-slate-50/90 dark:bg-[#0E1726]/80 border border-slate-200/80 dark:border-slate-800/80"
-              >
-                <div className="w-8 h-8 rounded-lg bg-blue-600/10 dark:bg-sky-500/15 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0 mt-0.5">
-                  <SignalIcon aria-hidden="true" strokeWidth={1.75} className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-950 dark:text-white leading-snug">
-                    {signal.label}
-                  </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
-                    {signal.detail}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
         </div>
       </div>
     </section>

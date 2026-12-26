@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { POSInvoice, InvoiceTemplate, InternationalTradeSettings } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { InvoiceRenderer } from '../retailer/InvoiceRenderer';
+import { ReceiptPrinter } from '@/components/ui/receipt-printer';
 import {
   Printer,
   Download,
@@ -13,7 +14,8 @@ import {
   Copy,
   Globe,
   Check,
-  Ban
+  Ban,
+  Receipt
 } from 'lucide-react';
 import {
   SUPPORTED_CURRENCIES,
@@ -28,16 +30,26 @@ interface InvoiceModalProps {
   invoice: POSInvoice | null;
   isOpen: boolean;
   onClose: () => void;
+  playPrintAnimation?: boolean;
 }
 
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   invoice,
   isOpen,
-  onClose
+  onClose,
+  playPrintAnimation = false
 }) => {
   const { invoiceTemplates, activeStore } = useStore();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [shareNotice, setShareNotice] = useState('');
+  const [viewMode, setViewMode] = useState<'receipt' | 'full'>(playPrintAnimation ? 'receipt' : 'full');
+
+  // Reset view mode when modal opens for a new invoice
+  useEffect(() => {
+    if (isOpen && invoice) {
+      setViewMode(playPrintAnimation ? 'receipt' : 'full');
+    }
+  }, [isOpen, invoice?.id, playPrintAnimation]);
   
   // Real-Time Currency Switcher state
   const [displayCurrency, setDisplayCurrency] = useState<string>('INR');
@@ -237,6 +249,34 @@ ${dualCurrencyText ? `*Dual-FX Equiv:* ${dualCurrencyText}\n` : ''}Thank you for
               </select>
             </div>
 
+            {/* Receipt Animation / Full Invoice Toggle */}
+            <div className="flex items-center p-0.5 rounded-lg bg-background border border-border text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setViewMode('receipt')}
+                className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  viewMode === 'receipt'
+                    ? 'bg-primary text-primary-foreground font-bold'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Receipt className="w-3 h-3" />
+                <span>Receipt</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('full')}
+                className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  viewMode === 'full'
+                    ? 'bg-primary text-primary-foreground font-bold'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <FileText className="w-3 h-3" />
+                <span>Full Invoice</span>
+              </button>
+            </div>
+
             <button
               onClick={onClose}
               className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
@@ -246,15 +286,61 @@ ${dualCurrencyText ? `*Dual-FX Equiv:* ${dualCurrencyText}\n` : ''}Thank you for
           </div>
         </div>
 
-        {/* Invoice Document Body rendered with unified InvoiceRenderer */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-950 flex justify-center">
-          <div className="w-full flex justify-center">
-            <InvoiceRenderer 
-              invoice={invoice} 
-              template={matchedTemplate}
-              store={activeStore}
-            />
-          </div>
+        {/* Invoice Document Body rendered with ReceiptPrinter animation or unified InvoiceRenderer */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-background flex justify-center">
+          {viewMode === 'receipt' ? (
+            <div key={`${invoiceNumber}-${displayCurrency}`} className="w-full flex flex-col items-center justify-start py-2 pb-16 min-h-[460px]">
+              <ReceiptPrinter
+                store={storeDisplayName}
+                address={invoice.storeAddress || activeStore?.address || activeStore?.city || ''}
+                date={invoice.date}
+                orderLabel={invoice.isGSTInvoice === false ? 'Bill' : 'Invoice'}
+                orderNumber={invoiceNumber}
+                table={cashierName}
+                customerName={invoice.customerName}
+                paymentMethod={invoice.paymentMethod}
+                taxLabel={invoice.isGSTInvoice === false ? 'Tax' : 'GST'}
+                items={(invoice.items || []).map((it) => ({
+                  name: it.productName || 'Item',
+                  quantity: it.quantity || 1,
+                  price: (it.unitPrice || 0) * rateToDisplay,
+                }))}
+                subtotalOverride={convertedSubtotal}
+                discountAmount={(invoice.discountTotal || invoice.discountAmount || 0) * rateToDisplay}
+                taxAmountOverride={
+                  convertedCGST + convertedSGST + (invoice.igst || 0) * rateToDisplay
+                }
+                taxRate={
+                  convertedSubtotal > 0
+                    ? (convertedCGST + convertedSGST + (invoice.igst || 0) * rateToDisplay) /
+                      convertedSubtotal
+                    : 0
+                }
+                totalOverride={convertedGrandTotal}
+                currency={displayCurrency}
+                locale={displayCurrency === 'INR' ? 'en-IN' : 'en-US'}
+                showTipSelector={false}
+                autoPrint={true}
+                resetLabel="Reprint receipt"
+                message={
+                  isVoided
+                    ? 'VOIDED INVOICE - NOT VALID FOR PAYMENT'
+                    : matchedTemplate?.branding?.footerNote || `Thank you for shopping with ${storeDisplayName}`
+                }
+              />
+              <p className="text-[11px] text-muted-foreground text-center mt-2">
+                Drag the receipt down to tear it off, or switch to Full Invoice for A4/thermal templates.
+              </p>
+            </div>
+          ) : (
+            <div className="w-full flex justify-center">
+              <InvoiceRenderer
+                invoice={invoice}
+                template={matchedTemplate}
+                store={activeStore}
+              />
+            </div>
+          )}
         </div>
 
         {/* Action Controls & Dispatch Bar */}

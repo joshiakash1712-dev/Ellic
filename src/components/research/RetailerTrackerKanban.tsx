@@ -83,37 +83,37 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
       
       {/* Pipeline Summary Metrics Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <div className="text-xs font-bold text-slate-400">Total In Pipeline</div>
-          <div className="text-2xl font-black text-white mt-1">{retailers.length}</div>
-          <div className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+        <div className="p-4 rounded-2xl bg-card border border-border shadow-md">
+          <div className="text-xs font-bold text-muted-foreground">Total In Pipeline</div>
+          <div className="text-2xl font-black text-foreground mt-1">{retailers.length}</div>
+          <div className="text-[11px] text-foreground mt-1 flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-primary inline-block" />
             Active retail merchants
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <div className="text-xs font-bold text-slate-400">On Track / Healthy</div>
-          <div className="text-2xl font-black text-emerald-400 mt-1">
+        <div className="p-4 rounded-2xl bg-card border border-border shadow-md">
+          <div className="text-xs font-bold text-muted-foreground">On Track / Healthy</div>
+          <div className="text-2xl font-black text-foreground mt-1">
             {retailers.filter(r => r.status === 'on_track' || r.status === 'completed').length}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Smooth progression</div>
+          <div className="text-[11px] text-muted-foreground mt-1">Smooth progression</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <div className="text-xs font-bold text-slate-400">At Risk or Blocked</div>
+        <div className="p-4 rounded-2xl bg-card border border-border shadow-md">
+          <div className="text-xs font-bold text-muted-foreground">At Risk or Blocked</div>
           <div className="text-2xl font-black text-amber-400 mt-1">
             {retailers.filter(r => r.status === 'at_risk' || r.status === 'blocked').length}
           </div>
           <div className="text-[11px] text-red-400 mt-1">Require research mitigation</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <div className="text-xs font-bold text-slate-400">Adoption & Advocacy</div>
-          <div className="text-2xl font-black text-teal-300 mt-1">
+        <div className="p-4 rounded-2xl bg-card border border-border shadow-md">
+          <div className="text-xs font-bold text-muted-foreground">Adoption & Advocacy</div>
+          <div className="text-2xl font-black text-foreground mt-1">
             {retailers.filter(r => r.currentStage === 'adoption' || r.currentStage === 'advocacy').length}
           </div>
-          <div className="text-[11px] text-teal-400 mt-1">Live billing champions</div>
+          <div className="text-[11px] text-foreground mt-1">Live billing champions</div>
         </div>
       </div>
 
@@ -128,32 +128,32 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
               <div
                 key={stage.id}
                 id={`kanban-column-${stage.id}`}
-                className="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 flex flex-col justify-between shadow-xl min-h-[560px]"
+                className="bg-card border border-border rounded-2xl p-3 flex flex-col justify-between shadow-sm min-h-[560px]"
               >
                 {/* Stage Header */}
                 <div>
-                  <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 mb-3 space-y-1.5">
+                  <div className="p-2.5 rounded-xl bg-background border border-border mb-3 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
                         Step 0{stage.stepNumber}
                       </span>
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/20 text-primary-foreground border border-border">
                         {totalStageRetailers}
                       </span>
                     </div>
 
-                    <h3 className="text-sm font-bold text-white truncate">{stage.label}</h3>
+                    <h3 className="text-sm font-bold text-foreground truncate">{stage.label}</h3>
 
-                    <div className="text-[10px] text-slate-400 flex items-center justify-between">
+                    <div className="text-[10px] text-muted-foreground flex items-center justify-between">
                       <span>{stage.timeframe}</span>
-                      <span className="text-slate-400">Avg {stage.avgDaysInStage}d</span>
+                      <span className="text-muted-foreground">Avg {stage.avgDaysInStage}d</span>
                     </div>
                   </div>
 
                   {/* Retailer Cards List */}
                   <div className="space-y-3">
                     {stageRetailers.length === 0 ? (
-                      <div className="p-4 rounded-xl border border-dashed border-slate-800 text-center text-xs text-slate-500">
+                      <div className="p-4 rounded-xl border border-dashed border-border text-center text-xs text-muted-foreground">
                         No retailers in this stage
                       </div>
                     ) : (
@@ -166,7 +166,7 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
                           <div
                             key={retailer.id}
                             id={`kanban-card-${retailer.id}`}
-                            className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 shadow-md hover:shadow-xl transition-all space-y-3"
+                            className="p-3.5 rounded-xl bg-background border border-border hover:border-foreground/30 shadow-md hover:shadow-sm transition-all space-y-3"
                           >
                             {/* Card Top: Store Name & Status */}
                             <div className="flex items-start justify-between gap-1">
@@ -174,39 +174,39 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
                                 onClick={() => onSelectRetailer(retailer)}
                                 className="cursor-pointer group flex-1"
                               >
-                                <h4 className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors leading-tight">
+                                <h4 className="text-xs font-bold text-foreground group-hover:text-foreground transition-colors leading-tight">
                                   {retailer.storeName}
                                 </h4>
-                                <div className="text-[11px] text-slate-400 mt-0.5">
+                                <div className="text-[11px] text-muted-foreground mt-0.5">
                                   {retailer.ownerName} • {retailer.city}
                                 </div>
                               </div>
 
                               <span
                                 className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase border shrink-0 ${
-                                  retailer.status === 'blocked'
-                                    ? 'bg-red-500/20 text-red-300 border-red-500/30'
-                                    : retailer.status === 'at_risk'
-                                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                                    : retailer.status === 'completed'
-                                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                                    : 'bg-blue-500/20 text-blue-300 border-blue-500/30'
-                                }`}
+ retailer.status === 'blocked'
+ ? 'bg-red-500/20 text-red-300 border-red-500/30'
+ : retailer.status === 'at_risk'
+ ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+ : retailer.status === 'completed'
+ ? 'bg-primary/20 text-primary-foreground border-border'
+ : 'bg-primary/20 text-primary-foreground border-border'
+ }`}
                               >
                                 {retailer.status.replace('_', ' ')}
                               </span>
                             </div>
 
                             {/* Segment & Time in Stage */}
-                            <div className="flex items-center justify-between text-[10px] text-slate-400 bg-slate-900/60 p-2 rounded-lg border border-slate-800/60">
-                              <span className="capitalize font-medium text-slate-300">
+                            <div className="flex items-center justify-between text-[10px] text-muted-foreground bg-card p-2 rounded-lg border border-border">
+                              <span className="capitalize font-medium text-muted-foreground">
                                 {retailer.segment.replace('_', ' ')} (~{retailer.skuCountApprox} SKUs)
                               </span>
 
                               <span
                                 className={`font-mono font-semibold flex items-center gap-1 ${
-                                  isDelayed ? 'text-amber-400' : 'text-slate-400'
-                                }`}
+ isDelayed ? 'text-amber-400' : 'text-muted-foreground'
+ }`}
                               >
                                 <Clock className="w-3 h-3" />
                                 <span>{retailer.daysInCurrentStage}d in stage</span>
@@ -226,26 +226,26 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
                             {/* Progress bar */}
                             <div className="space-y-1">
                               <div className="flex items-center justify-between text-[10px]">
-                                <span className="text-slate-400">Milestone Progress</span>
-                                <span className="font-bold text-emerald-400">{retailer.stageProgress}%</span>
+                                <span className="text-muted-foreground">Milestone Progress</span>
+                                <span className="font-bold text-foreground">{retailer.stageProgress}%</span>
                               </div>
-                              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                              <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
                                 <div
                                   className={`h-full rounded-full transition-all ${
-                                    retailer.status === 'blocked'
-                                      ? 'bg-red-500'
-                                      : retailer.status === 'at_risk'
-                                      ? 'bg-amber-500'
-                                      : 'bg-emerald-500'
-                                  }`}
+ retailer.status === 'blocked'
+ ? 'bg-red-500'
+ : retailer.status === 'at_risk'
+ ? 'bg-amber-500'
+ : 'bg-primary'
+ }`}
                                   style={{ width: `${retailer.stageProgress}%` }}
                                 />
                               </div>
                             </div>
 
                             {/* Assigned Manager & Action Buttons */}
-                            <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-1">
-                              <div className="text-[10px] text-slate-400 truncate max-w-[110px]" title={retailer.onboardingManager}>
+                            <div className="pt-2 border-t border-border flex items-center justify-between gap-1">
+                              <div className="text-[10px] text-muted-foreground truncate max-w-[110px]" title={retailer.onboardingManager}>
                                 {retailer.onboardingManager}
                               </div>
 
@@ -254,7 +254,7 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
                                   <button
                                     id={`btn-prev-stage-${retailer.id}`}
                                     onClick={() => onMoveRetailerStage(retailer.id, prevStage)}
-                                    className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-all"
+                                    className="p-1.5 rounded-lg bg-card hover:bg-secondary text-muted-foreground hover:text-foreground border border-border transition-all"
                                     title="Move to Previous Stage"
                                   >
                                     <ArrowLeft className="w-3 h-3" />
@@ -265,7 +265,7 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
                                   <button
                                     id={`btn-next-stage-${retailer.id}`}
                                     onClick={() => onMoveRetailerStage(retailer.id, nextStage)}
-                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold flex items-center gap-1 shadow-md shadow-emerald-600/20 active:scale-95 transition-all"
+                                    className="px-2.5 py-1.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-[10px] font-bold flex items-center gap-1 shadow-md active:scale-95 transition-all"
                                     title="Advance to Next Stage"
                                   >
                                     <span>Advance</span>
@@ -276,7 +276,7 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
                                 <button
                                   id={`btn-view-retailer-${retailer.id}`}
                                   onClick={() => onSelectRetailer(retailer)}
-                                  className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold border border-slate-700/60"
+                                  className="px-2 py-1.5 rounded-lg bg-secondary hover:bg-accent text-foreground text-[10px] font-semibold border border-border"
                                 >
                                   Details
                                 </button>
@@ -290,10 +290,10 @@ export const RetailerTrackerKanban: React.FC<RetailerTrackerKanbanProps> = ({
                 </div>
 
                 {/* Quick Add at bottom of column */}
-                <div className="pt-3 mt-3 border-t border-slate-800/60">
+                <div className="pt-3 mt-3 border-t border-border">
                   <button
                     onClick={onOpenAddModal}
-                    className="w-full py-2 px-3 rounded-xl bg-slate-950/60 hover:bg-slate-800/60 border border-dashed border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+                    className="w-full py-2 px-3 rounded-xl bg-background hover:bg-secondary border border-dashed border-border hover:border-foreground/30 text-muted-foreground hover:text-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Merchant</span>

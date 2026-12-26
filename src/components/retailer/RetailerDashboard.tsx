@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useRef } from 'react';
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
+import React, { useState, useMemo } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -10,35 +10,40 @@ import {
   ShoppingCart,
   Plus,
   FileText,
-  Clock,
   ArrowUpRight,
   ArrowDownRight,
-  Sparkles,
-  Zap,
   CheckCircle2,
-  Activity,
   Boxes,
   BarChart3,
   Flame,
-  MapPin,
   ChevronRight,
   Wifi,
   Calendar,
-  Check,
-  ShieldCheck,
-  Building2,
   Users,
-  RotateCcw,
-  ArrowLeft,
-  ArrowRight,
-  Tag,
   CreditCard,
   Receipt,
   Truck,
-  Eye,
-  X
+  Eye
 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle
+} from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig
+} from '@/components/ui/chart';
+import { Progress } from '@/components/ui/progress';
 import { DashboardSkeleton } from '../common/skeletons/DashboardSkeleton';
 import { StockStatusBadge } from '../common/StockStatusBadge';
 import { ScrollChartReveal } from '../common/ScrollChartReveal';
@@ -60,81 +65,15 @@ export interface RetailerDashboardProps {
   onModuleChange?: (module: string) => void;
 }
 
-// Crisp SVG Sparkline Component — Scroll-Triggered Left-to-Right Line Draw (Section 17)
-const Sparkline: React.FC<{ points: number[]; color?: string }> = ({
-  points,
-  color = '#2563EB'
-}) => {
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const isInView = useInView(svgRef, { once: true, amount: 0.3 });
-  const prefersReducedMotion = useReducedMotion();
-
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const range = max - min || 1;
-  const width = 68;
-  const height = 24;
-
-  const coords = points.map((val, idx) => {
-    const x = (idx / (points.length - 1)) * width;
-    const y = height - ((val - min) / range) * (height - 6) - 3;
-    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
-  });
-
-  const pathData = coords
-    .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`)
-    .join(' ');
-
-  const lastPt = coords[coords.length - 1] || { x: width, y: height / 2 };
-
-  return (
-    <svg
-      ref={svgRef}
-      className="w-16 h-6 overflow-visible shrink-0"
-      viewBox={`0 0 ${width} ${height}`}
-    >
-      <motion.path
-        d={pathData}
-        fill="none"
-        stroke={color}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        initial={prefersReducedMotion ? false : { pathLength: 0, opacity: 0.25 }}
-        animate={
-          prefersReducedMotion
-            ? { pathLength: 1, opacity: 1 }
-            : isInView
-            ? { pathLength: 1, opacity: 1 }
-            : { pathLength: 0, opacity: 0.25 }
-        }
-        transition={{
-          duration: 0.78,
-          ease: [0.16, 1, 0.3, 1]
-        }}
-      />
-      <motion.circle
-        cx={lastPt.x}
-        cy={lastPt.y}
-        r="2.4"
-        fill={color}
-        initial={prefersReducedMotion ? false : { scale: 0, opacity: 0 }}
-        animate={
-          prefersReducedMotion
-            ? { scale: 1, opacity: 1 }
-            : isInView
-            ? { scale: 1, opacity: 1 }
-            : { scale: 0, opacity: 0 }
-        }
-        transition={{
-          delay: 0.62,
-          duration: 0.28,
-          ease: [0.16, 1, 0.3, 1]
-        }}
-      />
-    </svg>
-  );
-};
+const HOURLY_SALES_CHART_CONFIG = {
+  sales: {
+    label: 'Billed Revenue',
+    theme: {
+      light: '#18181b',
+      dark: '#fafafa'
+    }
+  }
+} satisfies ChartConfig;
 
 export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
   onNavigateToInventory,
@@ -143,10 +82,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
   onNavigateToWholesale,
   onNavigateToReports,
   onNavigateToCRM,
-  onNavigateToJourneyMap,
-  isLoading,
-  activeModule: propActiveModule,
-  onModuleChange
+  isLoading
 }) => {
   const {
     isDemoMode,
@@ -218,7 +154,7 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
   const khataAccountsCount = metrics.khataAccountsCount;
   const activeCrewCount = metrics.activeCrewCount;
 
-  // Inventory Health Metrics (Unified with Sidebar attention count)
+  // Inventory Health Metrics
   const lowStockProducts = useMemo(
     () => products.filter(p => p.stock <= p.minThreshold && p.stock > 0),
     [products]
@@ -257,14 +193,12 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
     showToast(`Bulk restock POs sent for ${attentionStockProducts.length} low-stock items!`);
   };
 
-  // Real Hourly Sales Trend Data (never fabricates fake bars when empty)
   const hourlySalesData = useMemo(
     () => metrics.hourlySalesBuckets.map(b => ({ time: b.slot, sales: b.revenue })),
     [metrics.hourlySalesBuckets]
   );
   const hasHourlySalesData = metrics.hasHourlySalesData;
 
-  // Real Top Selling Items from valid invoices (never fabricates fake "12 units sold")
   const topSellingItems = useMemo(
     () =>
       metrics.topSellingItems.slice(0, 4).map(it => {
@@ -279,17 +213,12 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
     [metrics.topSellingItems, products]
   );
 
-  // Dynamic Inventory Donut Ring
-  const totalSkus = products.length || 1;
-  const circumference = 2 * Math.PI * 38; // ~238.76
-  const healthyDash = products.length > 0 ? (healthyProducts.length / totalSkus) * circumference : 0;
-  const lowStockDash = products.length > 0 ? (lowStockProducts.length / totalSkus) * circumference : 0;
-  const outStockDash = products.length > 0 ? (outOfStockProducts.length / totalSkus) * circumference : 0;
+  const healthyPct = products.length > 0 ? Math.round((healthyProducts.length / products.length) * 100) : 0;
+  const lowPct = products.length > 0 ? Math.round((lowStockProducts.length / products.length) * 100) : 0;
+  const outPct = products.length > 0 ? Math.round((outOfStockProducts.length / products.length) * 100) : 0;
 
-  // Dynamic User Greeting
   const userGreetingName = authUser?.displayName?.split(' ')[0] || activeStore?.ownerName?.split(' ')[0] || 'Store Owner';
 
-  // Format dynamic date
   const todayDateString = new Date().toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
@@ -297,15 +226,15 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
     year: 'numeric'
   });
 
-
-
   if (isActuallyLoading) {
     return <DashboardSkeleton />;
   }
 
   return (
-    <div key="dashboard-ready" className="space-y-4 sm:space-y-5 lg:space-y-6 w-full min-w-0 text-slate-100 pb-8 ellix-fade-in">
-      
+    <div
+      key="dashboard-ready"
+      className="min-w-0 w-full flex flex-col gap-6 pb-8 text-foreground ellix-fade-in"
+    >
       {/* Real-time Notification Toast */}
       <AnimatePresence>
         {toastMessage && (
@@ -313,484 +242,401 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
             initial={{ opacity: 0, y: -16, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -16, scale: 0.96 }}
-            className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl bg-blue-600 text-white text-sm font-bold shadow-2xl shadow-blue-600/40 flex items-center gap-2.5 border border-sky-400/40"
+            className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-xl border border-border bg-primary px-5 py-3 text-sm font-medium text-primary-foreground shadow-xl"
           >
-            <CheckCircle2 className="w-5 h-5 text-sky-200" />
+            <CheckCircle2 className="size-4 shrink-0" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ========================================================================= */}
-      {/* SECTION 1: DASHBOARD HERO / STORE STATUS & QUICK ACTIONS                  */}
-      {/* ========================================================================= */}
-      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] shadow-xs flex flex-col justify-between gap-4 sm:gap-5 relative overflow-hidden border border-slate-800 w-full min-w-0">
-
-        <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4 sm:gap-5 z-10 w-full min-w-0">
-          {/* Introductory Content */}
-          <div className="space-y-1.5 w-full min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 w-full min-w-0 text-xs text-slate-400">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Calendar className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                <span>{todayDateString}</span>
-              </span>
-              {attentionStockProducts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={onNavigateToInventory}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-xs font-semibold text-amber-300 tabular-nums shrink-0 whitespace-nowrap hover:bg-amber-500/20 transition-colors"
-                >
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span>{attentionStockProducts.length} Stock Alert{attentionStockProducts.length > 1 ? 's' : ''}</span>
-                </button>
-              )}
-            </div>
-
-            {/* Welcome Heading */}
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight w-full min-w-0 break-words">
-              Welcome back, {userGreetingName}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
-              Daily sales, counter billing, credit khata, and stock status for your store.
-            </p>
-          </div>
-
-          {/* Quick Action Navigation Buttons */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full 2xl:w-auto 2xl:shrink-0 pt-1 2xl:pt-0">
-            <button
-              id="btn-hero-new-bill"
-              onClick={onNavigateToPOS || onNavigateToInventory}
-              className="flex-1 sm:flex-initial min-w-[140px] min-h-[42px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>New POS Bill</span>
-            </button>
-
-            <button
-              id="btn-hero-add-stock"
-              onClick={onNavigateToInventory}
-              className="flex-1 sm:flex-initial min-w-[110px] min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              <Boxes className="w-4 h-4 text-slate-300 shrink-0" />
-              <span>Add Stock</span>
-            </button>
-
-            <button
-              id="btn-hero-wholesale-order"
-              onClick={onNavigateToWholesale || onNavigateToRestock}
-              className="flex-1 sm:flex-initial min-w-[145px] min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              <ShoppingCart className="w-4 h-4 text-slate-300 shrink-0" />
-              <span>Wholesale Orders</span>
-            </button>
-
-            <button
-              id="btn-hero-view-reports"
-              onClick={onNavigateToReports || onNavigateToInventory}
-              className="flex-1 sm:flex-initial min-w-[130px] min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              <BarChart3 className="w-4 h-4 text-slate-300 shrink-0" />
-              <span>Reports & GST</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* SECTION 2: PRIMARY FINANCIAL & OPERATIONAL KPIs                           */}
-      {/* ========================================================================= */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm sm:text-base font-bold text-slate-200 tracking-tight flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-sky-400" />
-            <span>Today's Business Performance</span>
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3 sm:gap-4 w-full min-w-0 tabular-nums">
-
-          {/* KPI 1: Today's Sales */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#0E1726] shadow-xs transition-colors flex flex-col justify-between min-w-0 border border-slate-800 hover:border-slate-700">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs sm:text-[13px] font-semibold text-slate-300">Today's Gross Sales</span>
-              <div className="w-8 h-8 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-sm shrink-0">
-                ₹
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                ₹{todaySales.toLocaleString('en-IN')}
-              </div>
-              <div className={`flex items-center gap-1.5 text-xs font-semibold mt-1.5 ${
-                salesDeltaPct === null
-                  ? 'text-slate-400'
-                  : salesDeltaPct >= 0
-                  ? 'text-emerald-400'
-                  : 'text-rose-400'
-              }`}>
-                {salesDeltaPct === null ? (
-                  <span>{todaySales > 0 ? 'First billing day logged' : 'No sales recorded today yet'}</span>
-                ) : (
-                  <>
-                    {salesDeltaPct >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
-                    <span>{salesDeltaPct >= 0 ? `+${salesDeltaPct}%` : `${salesDeltaPct}%`} vs yesterday</span>
-                  </>
-                )}
-              </div>
-              <div className="text-xs text-slate-400 mt-1">
-                {totalItemsSold} items sold across {billCount} bill{billCount === 1 ? '' : 's'} today
-              </div>
-            </div>
-          </div>
-
-          {/* KPI 2: Total Orders / Completed Bills */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#0E1726] shadow-xs transition-colors flex flex-col justify-between min-w-0 border border-slate-800 hover:border-slate-700">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs sm:text-[13px] font-semibold text-slate-300">Total Orders / Bills</span>
-              <div className="w-8 h-8 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700/80 flex items-center justify-center shrink-0">
-                <Receipt className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                {billCount}
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-400 mt-1.5">
-                <span>Avg. Basket: ₹{avgBillValue.toLocaleString('en-IN')}</span>
-              </div>
-              <div className="text-xs text-slate-400 mt-1">
-                Completed counter POS transactions today
-              </div>
-            </div>
-          </div>
-
-          {/* KPI 3: Pending Payments (Customer Khata) */}
-          <div
-            onClick={onNavigateToCRM || onNavigateToReports || onNavigateToInventory}
-            className="p-4 sm:p-5 rounded-2xl bg-[#0E1726] shadow-xs transition-colors flex flex-col justify-between min-w-0 border border-slate-800 hover:border-slate-600 cursor-pointer"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs sm:text-[13px] font-semibold text-slate-300">Pending Payments (Khata)</span>
-              <div className="w-8 h-8 rounded-lg bg-slate-800/80 text-amber-400 border border-slate-700/80 flex items-center justify-center shrink-0">
-                <CreditCard className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${khataReceivables > 0 ? 'text-amber-300' : 'text-white'}`}>
-                ₹{khataReceivables.toLocaleString('en-IN')}
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 mt-1.5">
-                <span>{khataAccountsCount} active credit account{khataAccountsCount === 1 ? '' : 's'}</span>
-              </div>
-              <div className="text-xs text-slate-400 mt-1">
-                Receivables awaiting collection
-              </div>
-            </div>
-          </div>
-
-          {/* KPI 4: Inventory Valuation */}
-          <div
-            onClick={onNavigateToInventory}
-            className="p-4 sm:p-5 rounded-2xl bg-[#0E1726] shadow-xs transition-colors flex flex-col justify-between min-w-0 border border-slate-800 hover:border-slate-600 cursor-pointer"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs sm:text-[13px] font-semibold text-slate-300">Inventory Valuation</span>
-              <div className="w-8 h-8 rounded-lg bg-slate-800/80 text-sky-400 border border-slate-700/80 flex items-center justify-center shrink-0">
-                <Boxes className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                ₹{Math.round(totalInventoryValue).toLocaleString('en-IN')}
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-400 mt-1.5">
-                <span>{products.length} catalog SKUs · Cost ₹{Math.round(totalInventoryCostValue).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="text-xs text-slate-400 mt-1">
-                {products.length === 0
-                  ? 'No products added to catalog yet'
-                  : `${healthyProducts.length} healthy · ${attentionStockProducts.length} need restock`}
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* SECTION 3: SALES ANALYTICS & INTRADAY PERFORMANCE                         */}
-      {/* ========================================================================= */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 w-full min-w-0 items-stretch">
-        
-        {/* Left (8 Cols): Spacious Hourly Sales Trend Bar Chart */}
-        <div className="xl:col-span-8 p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 min-w-0 flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-800">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 sm:p-2 rounded-xl bg-blue-600/20 text-sky-400 border border-blue-500/30">
-                  <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                    Intraday Hourly Sales Analytics
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Real-time hourly revenue distribution across counter hours
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="text-xs font-semibold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
-                Today
-              </span>
-            </div>
-          </div>
-
-          {/* Generous Chart Height for High Readability — Authentic Empty State when 0 sales */}
-          {!hasHourlySalesData ? (
-            <div className="h-56 sm:h-64 lg:h-72 w-full rounded-xl bg-[#070B14] border border-slate-800/80 flex flex-col items-center justify-center p-6 text-center space-y-3">
-              <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sky-400">
-                <BarChart3 className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-sm font-bold text-white">No hourly sales recorded yet</div>
-                <p className="text-xs text-slate-400 mt-1 max-w-xs">
-                  Complete your first POS bill to populate hourly revenue bars.
-                </p>
-              </div>
-              {onNavigateToPOS && (
-                <button
-                  type="button"
-                  onClick={onNavigateToPOS}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Open POS Billing
-                </button>
-              )}
-            </div>
-          ) : (
-            <ScrollChartReveal className="h-56 sm:h-64 lg:h-72 w-full min-w-0 pt-2" triggerKey={validInvoices.length}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={hourlySalesData} margin={{ top: 15, right: 15, left: -10, bottom: 5 }}>
-                  <XAxis
-                    dataKey="time"
-                    stroke="#64748b"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={{ stroke: '#1e293b' }}
-                  />
-                  <YAxis
-                    stroke="#64748b"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={{ stroke: '#1e293b' }}
-                    tickFormatter={(v) => `₹${v >= 1000 ? Math.round(v / 1000) + 'k' : v}`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#152238',
-                      borderColor: '#1e293b',
-                      borderRadius: '0.75rem',
-                      fontSize: '12px',
-                      color: '#fff',
-                      boxShadow: '0 10px 25px rgba(0,0,0,0.5)'
-                    }}
-                    formatter={(val: number) => [`₹${val.toLocaleString('en-IN')}`, 'Billed Revenue']}
-                  />
-                  <Bar dataKey="sales" fill="#2563EB" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-                </BarChart>
-              </ResponsiveContainer>
-            </ScrollChartReveal>
-          )}
-
-          {/* Non-duplicative Payment Mode Breakdown Strip under Chart */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 pt-2.5 border-t border-slate-800 tabular-nums">
-            <div className="p-2 sm:p-2.5 rounded-xl bg-[#070B14] border border-slate-800 text-center">
-              <div className="text-[11px] text-slate-400 font-medium">Cash Tender</div>
-              <div className="text-sm sm:text-base font-extrabold text-white mt-0.5">₹{Math.round(paymentMix.cash).toLocaleString('en-IN')}</div>
-            </div>
-            <div className="p-2 sm:p-2.5 rounded-xl bg-[#070B14] border border-slate-800 text-center">
-              <div className="text-[11px] text-slate-400 font-medium">UPI Payments</div>
-              <div className="text-sm sm:text-base font-extrabold text-sky-400 mt-0.5">₹{Math.round(paymentMix.upi).toLocaleString('en-IN')}</div>
-            </div>
-            <div className="p-2 sm:p-2.5 rounded-xl bg-[#070B14] border border-slate-800 text-center">
-              <div className="text-[11px] text-slate-400 font-medium">Card Payments</div>
-              <div className="text-sm sm:text-base font-extrabold text-white mt-0.5">₹{Math.round(paymentMix.card).toLocaleString('en-IN')}</div>
-            </div>
-            <div className="p-2 sm:p-2.5 rounded-xl bg-[#070B14] border border-slate-800 text-center">
-              <div className="text-[11px] text-slate-400 font-medium">Credit (Khata)</div>
-              <div className="text-sm sm:text-base font-extrabold text-amber-400 mt-0.5">₹{Math.round(paymentMix.credit).toLocaleString('en-IN')}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right (4 Cols): Business Drivers & Margin Summary */}
-        <div className="xl:col-span-4 p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-4 min-w-0 flex flex-col justify-between tabular-nums">
-          <div>
-            <div className="flex items-center gap-2 pb-2.5 border-b border-slate-800">
-              <div className="p-1.5 sm:p-2 rounded-xl bg-slate-800 text-sky-400 border border-slate-700">
-                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">Financial Drivers</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Margin &amp; operational load</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-2.5 mt-3">
-              <div className="p-2.5 sm:p-3 rounded-xl bg-[#070B14] border border-slate-800 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs font-semibold text-slate-300">Today's Gross Profit</div>
-                  <div className="text-base sm:text-lg font-black text-emerald-400 mt-0.5">₹{estimatedProfit.toLocaleString('en-IN')}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    {billCount > 0 ? `${todayMarginPct.toFixed(1)}% COGS-verified margin` : 'No completed bills today'}
-                  </div>
-                </div>
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 shrink-0">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-              </div>
-
-              <div className="p-2.5 sm:p-3 rounded-xl bg-[#070B14] border border-slate-800 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs font-semibold text-slate-300">Store Crew on Duty</div>
-                  <div className="text-base sm:text-lg font-black text-white mt-0.5">
-                    {activeCrewCount} Staff Member{activeCrewCount === 1 ? '' : 's'}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    {activeCrewCount > 0 ? 'Active store staff assigned' : 'No store staff added yet'}
-                  </div>
-                </div>
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-sky-400 shrink-0">
-                  <Users className="w-4 h-4" />
-                </div>
-              </div>
-
-              <div className="p-2.5 sm:p-3 rounded-xl bg-[#070B14] border border-slate-800 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs font-semibold text-slate-300">Wholesale Orders</div>
-                  <div className="text-base sm:text-lg font-black text-white mt-0.5">₹{Math.round(pipelineValue).toLocaleString('en-IN')}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    {pendingOrdersCount} active restock quote{pendingOrdersCount === 1 ? '' : 's'}
-                  </div>
-                </div>
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-amber-400 shrink-0">
-                  <Truck className="w-4 h-4" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={onNavigateToReports || onNavigateToInventory}
-            className="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-bold transition-all flex items-center justify-center gap-2 mt-3 cursor-pointer"
-          >
-            <BarChart3 className="w-4 h-4 text-sky-400" />
-            <span>Open Financial Reports</span>
-            <ChevronRight className="w-4 h-4 ml-auto" />
-          </button>
-        </div>
-
-      </div>
-
-      {/* ========================================================================= */}
-      {/* SECTION 4: LOW-STOCK ALERTS & INVENTORY ACTION CENTER                     */}
-      {/* ========================================================================= */}
-      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-4 min-w-0">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className={`p-2 sm:p-2.5 rounded-xl border ${
-              attentionStockProducts.length > 0
-                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                : 'bg-slate-800 text-slate-300 border-slate-700'
-            }`}>
-              {attentionStockProducts.length > 0 ? (
-                <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5" />
-              ) : (
-                <Package className="w-4 h-4 sm:w-5 sm:h-5" />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                  Inventory Alerts &amp; Replenishment
-                </h2>
-                {products.length > 0 && (
-                  <span className={`px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums ${
-                    attentionStockProducts.length > 0
-                      ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                      : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                  }`}>
-                    {attentionStockProducts.length > 0
-                      ? `${attentionStockProducts.length} item${attentionStockProducts.length === 1 ? '' : 's'} below safety min`
-                      : 'All items above safety min'}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {products.length === 0
-                  ? 'Add catalog items to monitor stock levels and trigger wholesale restock orders.'
-                  : 'Products needing distributor restock to avoid counter stockouts.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+      {/* 1. Header bar matching app-1 dashboard layout (pure monochrome) */}
+      <header className="flex flex-col gap-4 border-b border-border pb-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Calendar className="size-3.5 shrink-0" aria-hidden />
+              <span>{todayDateString}</span>
+            </span>
             {attentionStockProducts.length > 0 && (
-              <button
-                id="btn-restock-all"
-                onClick={handleRestockAll}
-                className="min-h-[40px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
-              >
-                <ShoppingCart className="w-3.5 h-3.5" />
-                <span>Restock All ({attentionStockProducts.length})</span>
-              </button>
-            )}
-            <button
-              onClick={onNavigateToInventory}
-              className="min-h-[40px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              {products.length === 0 ? 'Add Products' : 'All Inventory'}
-            </button>
-          </div>
-        </div>
-
-        {/* Low Stock / Empty Catalog Container */}
-        <div className="space-y-2.5">
-          {products.length === 0 ? (
-            <div className="py-8 text-center bg-[#070B14] rounded-2xl border border-slate-800/80 space-y-2.5 px-4">
-              <Package className="w-8 h-8 text-slate-500 mx-auto" />
-              <div className="text-sm sm:text-base font-bold text-white">No products in catalog yet</div>
-              <div className="text-xs text-slate-400 max-w-md mx-auto">
-                Add products with unit price, GST slab, and safety stock minimum to track inventory health.
-              </div>
               <button
                 type="button"
                 onClick={onNavigateToInventory}
-                className="min-h-[38px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary/80 tabular-nums cursor-pointer"
               >
-                Add First Product
+                <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                <span>{attentionStockProducts.length} Stock Alert{attentionStockProducts.length > 1 ? 's' : ''}</span>
               </button>
+            )}
+          </div>
+          <h1 className="truncate text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+            Welcome back, {userGreetingName}
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Daily sales, counter billing, credit khata, and stock status for your store.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            id="btn-hero-new-bill"
+            size="sm"
+            onClick={onNavigateToPOS || onNavigateToInventory}
+            className="h-9"
+          >
+            <Plus className="size-4" />
+            <span>New POS Bill</span>
+          </Button>
+          <Button
+            id="btn-hero-add-stock"
+            variant="outline"
+            size="sm"
+            onClick={onNavigateToInventory}
+            className="h-9"
+          >
+            <Boxes className="size-4" />
+            <span>Add Stock</span>
+          </Button>
+          <Button
+            id="btn-hero-wholesale-order"
+            variant="outline"
+            size="sm"
+            onClick={onNavigateToWholesale || onNavigateToRestock}
+            className="h-9"
+          >
+            <ShoppingCart className="size-4" />
+            <span>Wholesale Orders</span>
+          </Button>
+          <Button
+            id="btn-hero-view-reports"
+            variant="outline"
+            size="sm"
+            onClick={onNavigateToReports || onNavigateToInventory}
+            className="h-9"
+          >
+            <BarChart3 className="size-4" />
+            <span>Reports &amp; GST</span>
+          </Button>
+        </div>
+      </header>
+
+      {/* 2. Top 4-column KPI stat row (exact app-1 Card pattern) */}
+      <section aria-label="Today's Business Performance" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 tabular-nums">
+        <Card className="transition-colors hover:border-foreground/30">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-5 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Today&apos;s Gross Sales
+            </CardTitle>
+            <DollarSign aria-hidden className="size-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent className="p-5 pt-0 space-y-1">
+            <p className="text-2xl font-semibold text-foreground">
+              ₹{todaySales.toLocaleString('en-IN')}
+            </p>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              {salesDeltaPct === null ? (
+                <span>{todaySales > 0 ? 'First billing day logged' : 'No sales recorded today yet'}</span>
+              ) : (
+                <>
+                  {salesDeltaPct >= 0 ? (
+                    <ArrowUpRight className="size-3.5 text-foreground" aria-hidden />
+                  ) : (
+                    <ArrowDownRight className="size-3.5 text-muted-foreground" aria-hidden />
+                  )}
+                  <span className={salesDeltaPct >= 0 ? 'font-medium text-foreground' : 'text-muted-foreground'}>
+                    {salesDeltaPct >= 0 ? `+${salesDeltaPct}%` : `${salesDeltaPct}%`} vs yesterday
+                  </span>
+                </>
+              )}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {totalItemsSold} items sold across {billCount} bill{billCount === 1 ? '' : 's'}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="transition-colors hover:border-foreground/30">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-5 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Total Orders / Bills
+            </CardTitle>
+            <Receipt aria-hidden className="size-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent className="p-5 pt-0 space-y-1">
+            <p className="text-2xl font-semibold text-foreground">{billCount}</p>
+            <p className="text-xs font-medium text-foreground">
+              Avg. Basket: ₹{avgBillValue.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Completed counter POS transactions today
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card
+          onClick={onNavigateToCRM || onNavigateToReports || onNavigateToInventory}
+          className="cursor-pointer transition-colors hover:border-foreground/30"
+        >
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-5 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Pending Payments (Khata)
+            </CardTitle>
+            <CreditCard aria-hidden className="size-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent className="p-5 pt-0 space-y-1">
+            <p className="text-2xl font-semibold text-foreground">
+              ₹{khataReceivables.toLocaleString('en-IN')}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {khataAccountsCount} active credit account{khataAccountsCount === 1 ? '' : 's'}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Receivables awaiting collection
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card
+          onClick={onNavigateToInventory}
+          className="cursor-pointer transition-colors hover:border-foreground/30"
+        >
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-5 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Inventory Valuation
+            </CardTitle>
+            <Boxes aria-hidden className="size-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent className="p-5 pt-0 space-y-1">
+            <p className="text-2xl font-semibold text-foreground">
+              ₹{Math.round(totalInventoryValue).toLocaleString('en-IN')}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {products.length} catalog SKUs · Cost ₹{Math.round(totalInventoryCostValue).toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {products.length === 0
+                ? 'No products added to catalog yet'
+                : `${healthyProducts.length} healthy · ${attentionStockProducts.length} need restock`}
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* 3. Centerpiece Hourly Sales Chart Card + Financial Drivers */}
+      <div className="grid gap-6 xl:grid-cols-12 min-w-0 items-stretch">
+        <Card className="xl:col-span-8 flex flex-col justify-between min-w-0">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 gap-3">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="size-4 text-foreground" aria-hidden />
+                <span>Intraday Hourly Sales Analytics</span>
+              </CardTitle>
+              <CardDescription>
+                Real-time hourly revenue distribution across counter hours
+              </CardDescription>
             </div>
-          ) : attentionStockProducts.length === 0 ? (
-            <div className="py-8 text-center bg-[#070B14] rounded-2xl border border-slate-800/80 px-4">
-              <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-              <div className="text-sm sm:text-base font-bold text-white">All catalog items are stocked</div>
-              <div className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
-                All {products.length} SKU{products.length === 1 ? '' : 's'} are currently above minimum replenishment thresholds.
+            <Badge variant="outline" className="shrink-0">Today</Badge>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {!hasHourlySalesData ? (
+              <div className="flex h-60 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-secondary/30 p-6 text-center">
+                <div className="flex size-10 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground">
+                  <BarChart3 className="size-5" aria-hidden />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-foreground">No hourly sales recorded yet</p>
+                  <p className="max-w-xs text-xs text-muted-foreground">
+                    Complete your first POS bill to populate hourly revenue bars.
+                  </p>
+                </div>
+                {onNavigateToPOS && (
+                  <Button size="sm" onClick={onNavigateToPOS}>
+                    Open POS Billing
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <ScrollChartReveal className="h-64 w-full min-w-0" triggerKey={validInvoices.length}>
+                <ChartContainer config={HOURLY_SALES_CHART_CONFIG} className="h-64 w-full aspect-auto">
+                  <BarChart data={hourlySalesData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <XAxis dataKey="time" tickLine={false} axisLine={false} tickMargin={8} />
+                    <YAxis
+                      tickLine={false}
+                      axisLine={false}
+                      width={46}
+                      tickFormatter={(v) => `₹${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                    />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Bar
+                      dataKey="sales"
+                      fill="var(--color-sales)"
+                      radius={[4, 4, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                  </BarChart>
+                </ChartContainer>
+              </ScrollChartReveal>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-t border-border pt-4 tabular-nums">
+              {[
+                { label: 'Cash Tender', value: paymentMix.cash },
+                { label: 'UPI Payments', value: paymentMix.upi },
+                { label: 'Card Payments', value: paymentMix.card },
+                { label: 'Credit (Khata)', value: paymentMix.credit }
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-lg border border-border bg-secondary/40 px-3 py-2 text-center"
+                >
+                  <div className="text-[11px] font-medium text-muted-foreground">{item.label}</div>
+                  <div className="mt-0.5 text-sm font-semibold text-foreground">
+                    ₹{Math.round(item.value).toLocaleString('en-IN')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="xl:col-span-4 flex flex-col justify-between min-w-0 tabular-nums">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="size-4 text-foreground" aria-hidden />
+              <span>Financial Drivers</span>
+            </CardTitle>
+            <CardDescription>Margin &amp; operational load</CardDescription>
+          </CardHeader>
+
+          <CardContent className="flex flex-1 flex-col justify-between gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/35 p-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-muted-foreground">Today&apos;s Gross Profit</div>
+                  <div className="mt-0.5 text-lg font-semibold text-foreground">
+                    ₹{estimatedProfit.toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {billCount > 0 ? `${todayMarginPct.toFixed(1)}% COGS-verified margin` : 'No completed bills today'}
+                  </div>
+                </div>
+                <TrendingUp className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/35 p-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-muted-foreground">Store Crew on Duty</div>
+                  <div className="mt-0.5 text-lg font-semibold text-foreground">
+                    {activeCrewCount} Staff Member{activeCrewCount === 1 ? '' : 's'}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {activeCrewCount > 0 ? 'Active store staff assigned' : 'No store staff added yet'}
+                  </div>
+                </div>
+                <Users className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/35 p-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-muted-foreground">Wholesale Orders</div>
+                  <div className="mt-0.5 text-lg font-semibold text-foreground">
+                    ₹{Math.round(pipelineValue).toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {pendingOrdersCount} active restock quote{pendingOrdersCount === 1 ? '' : 's'}
+                  </div>
+                </div>
+                <Truck className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               </div>
             </div>
+
+            <Button
+              variant="outline"
+              onClick={onNavigateToReports || onNavigateToInventory}
+              className="w-full justify-between"
+            >
+              <span className="inline-flex items-center gap-2">
+                <BarChart3 className="size-4" />
+                <span>Open Financial Reports</span>
+              </span>
+              <ChevronRight className="size-4" />
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 4. Low-Stock Alerts & Replenishment */}
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="flex items-center gap-2">
+                {attentionStockProducts.length > 0 ? (
+                  <AlertTriangle className="size-4 text-foreground" aria-hidden />
+                ) : (
+                  <Package className="size-4 text-foreground" aria-hidden />
+                )}
+                <span>Inventory Alerts &amp; Replenishment</span>
+              </CardTitle>
+              {products.length > 0 && (
+                <Badge variant={attentionStockProducts.length > 0 ? 'default' : 'secondary'}>
+                  {attentionStockProducts.length > 0
+                    ? `${attentionStockProducts.length} item${attentionStockProducts.length === 1 ? '' : 's'} below safety min`
+                    : 'All items above safety min'}
+                </Badge>
+              )}
+            </div>
+            <CardDescription>
+              {products.length === 0
+                ? 'Add catalog items to monitor stock levels and trigger wholesale restock orders.'
+                : 'Products needing distributor restock to avoid counter stockouts.'}
+            </CardDescription>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {attentionStockProducts.length > 0 && (
+              <Button id="btn-restock-all" size="sm" onClick={handleRestockAll}>
+                <ShoppingCart className="size-3.5" />
+                <span>Restock All ({attentionStockProducts.length})</span>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={onNavigateToInventory}>
+              {products.length === 0 ? 'Add Products' : 'All Inventory'}
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent>
+          {products.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border bg-secondary/30 py-8 px-4 text-center">
+              <Package className="size-8 text-muted-foreground" aria-hidden />
+              <div className="text-sm font-semibold text-foreground">No products in catalog yet</div>
+              <p className="max-w-md text-xs text-muted-foreground">
+                Add products with unit price, GST slab, and safety stock minimum to track inventory health.
+              </p>
+              <Button size="sm" onClick={onNavigateToInventory} className="mt-1">
+                Add First Product
+              </Button>
+            </div>
+          ) : attentionStockProducts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-secondary/30 py-8 px-4 text-center">
+              <CheckCircle2 className="size-8 text-foreground" aria-hidden />
+              <div className="text-sm font-semibold text-foreground">All catalog items are stocked</div>
+              <p className="max-w-md text-xs text-muted-foreground">
+                All {products.length} SKU{products.length === 1 ? '' : 's'} are currently above minimum replenishment thresholds.
+              </p>
+            </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-3">
               {attentionStockProducts.map(p => {
                 const deficit = Math.max(1, p.minThreshold - p.stock);
-
                 return (
                   <div
                     key={p.id}
-                    className="p-3 sm:p-3.5 rounded-xl bg-[#070B14] border border-slate-800 hover:border-slate-700 transition-all flex flex-wrap items-center justify-between gap-3 group min-w-0 overflow-hidden"
+                    className="p-3.5 rounded-lg border border-border bg-secondary/30 hover:bg-secondary/50 transition-colors flex flex-wrap items-center justify-between gap-3 group min-w-0 overflow-hidden"
                   >
                     <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                       {p.image && !brokenImageIds[p.id] ? (
@@ -799,25 +645,24 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
                           alt={p.name}
                           referrerPolicy="no-referrer"
                           onError={() => setBrokenImageIds(prev => ({ ...prev, [p.id]: true }))}
-                          className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-slate-700/60 shrink-0 bg-slate-800"
+                          className="size-11 rounded-lg object-cover border border-border shrink-0 bg-muted"
                         />
                       ) : (
-                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-slate-400 shrink-0">
-                          <Package className="w-5 h-5" />
+                        <div className="size-11 rounded-lg bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0">
+                          <Package className="size-5" aria-hidden />
                         </div>
                       )}
 
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs sm:text-sm font-bold text-slate-100 break-words line-clamp-2 sm:truncate group-hover:text-white">
+                        <div className="text-xs sm:text-sm font-medium text-foreground break-words line-clamp-2 sm:truncate">
                           {p.name}
                         </div>
-                        <div className="text-[11px] text-slate-400 mt-0.5 break-words">
+                        <div className="text-[11px] text-muted-foreground mt-0.5 break-words">
                           {p.category} · {p.brand}
                         </div>
-
                         <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                           <StockStatusBadge stock={p.stock} unit={p.unit} showQuantity={true} size="sm" />
-                          <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                          <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
                             Min: {p.minThreshold} {p.unit}
                           </span>
                         </div>
@@ -826,432 +671,345 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
 
                     <div className="text-right shrink-0 max-w-full ml-auto tabular-nums space-y-1">
                       <div>
-                        <div className="text-xs sm:text-sm font-black text-amber-400">
+                        <div className="text-xs font-semibold text-foreground">
                           -{deficit} {p.unit}
                         </div>
-                        <div className="text-[10px] text-slate-400">deficit</div>
+                        <div className="text-[10px] text-muted-foreground">deficit</div>
                       </div>
-
-                      <button
+                      <Button
                         id={`btn-restock-${p.id}`}
+                        size="sm"
+                        className="h-8 px-3 text-xs"
                         onClick={() => handleRestockSingle(p.id, p.name, deficit)}
-                        className="min-h-[40px] sm:min-h-[34px] px-3.5 py-2 sm:py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors active:scale-95 cursor-pointer"
                       >
                         Restock
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* ========================================================================= */}
-      {/* SECTION 5: RECENT TRANSACTIONS & ACTIVITY STREAM                          */}
-      {/* ========================================================================= */}
-      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 min-w-0">
-        <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 sm:p-2.5 rounded-xl bg-blue-600/20 text-sky-400 border border-blue-500/30">
-              <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                Recent Store Invoices &amp; Transactions
-              </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Completed counter sales and customer billing activity
-              </p>
-            </div>
+      {/* 5. Recent Store Invoices & Transactions */}
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-3">
+          <div className="space-y-1">
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="size-4 text-foreground" aria-hidden />
+              <span>Recent Store Invoices &amp; Transactions</span>
+            </CardTitle>
+            <CardDescription>
+              Completed counter sales and customer billing activity
+            </CardDescription>
           </div>
-
           <button
+            type="button"
             onClick={onNavigateToReports || onNavigateToInventory}
-            className="text-xs sm:text-sm font-bold text-sky-400 hover:text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline shrink-0 cursor-pointer"
           >
             <span>View All Invoices</span>
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="size-3.5" aria-hidden />
           </button>
-        </div>
+        </CardHeader>
 
-        {/* Mobile Recent Invoices Cards */}
-        <div className="grid grid-cols-1 gap-2.5 md:hidden tabular-nums">
-          {validInvoices.slice(0, 5).map(inv => {
-            const timePart = inv.date?.includes(' ') ? inv.date.split(' ')[1] : inv.date || '';
-            const itemsCount = inv.items?.reduce((s, it) => s + (it.quantity || 1), 0) || 1;
-            return (
-              <div
-                key={inv.id}
-                onClick={() => setSelectedInvoiceForModal(inv)}
-                className="p-3 rounded-xl bg-[#070B14] border border-slate-800 hover:border-slate-700 cursor-pointer space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-slate-200 text-xs">{inv.invoiceNumber}</span>
-                  <span className="text-sm font-black text-white">₹{getInvoiceGrandTotal(inv).toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span className="font-semibold text-slate-200 truncate">{inv.customerName || 'Walk-in Customer'}</span>
-                  <span>{itemsCount} {itemsCount === 1 ? 'item' : 'items'} · {timePart}</span>
-                </div>
-                <div className="flex items-center justify-between pt-1 border-t border-slate-800/80">
-                  <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-semibold text-slate-300 uppercase">
-                    {inv.paymentMethod || 'Cash'}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-400">
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>View / Print Bill</span>
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-          {validInvoices.length === 0 && (
-            <div className="py-8 text-center text-slate-400 bg-[#070B14] rounded-xl border border-slate-800 p-4 space-y-2">
-              <FileText className="w-7 h-7 text-slate-600 mx-auto" />
-              <div className="font-bold text-slate-200 text-sm">No transactions logged yet today</div>
-              <div className="text-slate-400 text-xs">
-                New sales created at the counter POS will immediately appear here.
-              </div>
-              {onNavigateToPOS && (
-                <button
-                  type="button"
-                  onClick={onNavigateToPOS}
-                  className="mt-1 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs cursor-pointer"
+        <CardContent>
+          {/* Mobile Recent Invoices Cards */}
+          <div className="grid grid-cols-1 gap-2.5 md:hidden tabular-nums">
+            {validInvoices.slice(0, 5).map(inv => {
+              const timePart = inv.date?.includes(' ') ? inv.date.split(' ')[1] : inv.date || '';
+              const itemsCount = inv.items?.reduce((s, it) => s + (it.quantity || 1), 0) || 1;
+              return (
+                <div
+                  key={inv.id}
+                  onClick={() => setSelectedInvoiceForModal(inv)}
+                  className="cursor-pointer space-y-2 rounded-lg border border-border bg-secondary/30 p-3 hover:bg-secondary/50 transition-colors"
                 >
-                  Launch POS Terminal
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm text-slate-200 tabular-nums">
-            <thead>
-              <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[11px]">
-                <th className="py-2.5 px-3">Invoice #</th>
-                <th className="py-2.5 px-3">Time</th>
-                <th className="py-2.5 px-3">Customer</th>
-                <th className="py-2.5 px-3">Payment Method</th>
-                <th className="py-2.5 px-3">Items</th>
-                <th className="py-2.5 px-3 text-right">Amount</th>
-                <th className="py-2.5 px-3 text-right">Bill Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {validInvoices.slice(0, 5).map(inv => {
-                const timePart = inv.date?.includes(' ') ? inv.date.split(' ')[1] : '14:30';
-                const itemsCount = inv.items?.reduce((s, it) => s + (it.quantity || 1), 0) || 1;
-                return (
-                  <tr
-                    key={inv.id}
-                    onClick={() => setSelectedInvoiceForModal(inv)}
-                    className="hover:bg-slate-800/40 transition-colors cursor-pointer"
-                  >
-                    <td className="py-2.5 sm:py-3 px-3 font-mono font-bold text-slate-200 text-xs sm:text-sm">
-                      {inv.invoiceNumber}
-                    </td>
-                    <td className="py-2.5 sm:py-3 px-3 text-slate-400 text-xs">{timePart}</td>
-                    <td className="py-2.5 sm:py-3 px-3 font-semibold text-white">
-                      {inv.customerName || 'Walk-in Customer'}
-                    </td>
-                    <td className="py-2.5 sm:py-3 px-3">
-                      <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300 uppercase">
-                        {inv.paymentMethod || 'Cash'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 sm:py-3 px-3 text-slate-400 text-xs">
-                      {itemsCount} {itemsCount === 1 ? 'item' : 'items'}
-                    </td>
-                    <td className="py-2.5 sm:py-3 px-3 text-right font-black text-white text-sm sm:text-base">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-foreground">{inv.invoiceNumber}</span>
+                    <span className="text-sm font-semibold text-foreground">
                       ₹{getInvoiceGrandTotal(inv).toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-2.5 sm:py-3 px-3 text-right">
-                      <button
-                        type="button"
-                        onClick={e => {
-                          e.stopPropagation();
-                          setSelectedInvoiceForModal(inv);
-                        }}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5 shrink-0" />
-                        <span>View Bill</span>
-                      </button>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span className="truncate font-medium text-foreground">{inv.customerName || 'Walk-in Customer'}</span>
+                    <span>{itemsCount} {itemsCount === 1 ? 'item' : 'items'} · {timePart}</span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border pt-2">
+                    <Badge variant="outline" className="text-[10px] uppercase">
+                      {inv.paymentMethod || 'Cash'}
+                    </Badge>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground">
+                      <Eye className="size-3.5" aria-hidden />
+                      <span>View / Print Bill</span>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            {validInvoices.length === 0 && (
+              <div className="space-y-2 rounded-lg border border-dashed border-border bg-secondary/30 p-6 text-center">
+                <FileText className="mx-auto size-7 text-muted-foreground" aria-hidden />
+                <div className="text-sm font-medium text-foreground">No transactions logged yet today</div>
+                <p className="text-xs text-muted-foreground">
+                  New sales created at the counter POS will immediately appear here.
+                </p>
+                {onNavigateToPOS && (
+                  <Button size="sm" onClick={onNavigateToPOS} className="mt-1">
+                    Launch POS Terminal
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Invoices Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-border text-[11px] font-medium uppercase text-muted-foreground">
+                  <th className="py-2.5 px-3">Invoice #</th>
+                  <th className="py-2.5 px-3">Time</th>
+                  <th className="py-2.5 px-3">Customer</th>
+                  <th className="py-2.5 px-3">Payment Method</th>
+                  <th className="py-2.5 px-3">Items</th>
+                  <th className="py-2.5 px-3 text-right">Amount</th>
+                  <th className="py-2.5 px-3 text-right">Bill Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {validInvoices.slice(0, 5).map(inv => {
+                  const timePart = inv.date?.includes(' ') ? inv.date.split(' ')[1] : '14:30';
+                  const itemsCount = inv.items?.reduce((s, it) => s + (it.quantity || 1), 0) || 1;
+                  return (
+                    <tr
+                      key={inv.id}
+                      onClick={() => setSelectedInvoiceForModal(inv)}
+                      className="cursor-pointer transition-colors hover:bg-secondary/40"
+                    >
+                      <td className="py-3 px-3 font-mono font-medium text-foreground">{inv.invoiceNumber}</td>
+                      <td className="py-3 px-3 text-xs text-muted-foreground">{timePart}</td>
+                      <td className="py-3 px-3 font-medium text-foreground">
+                        {inv.customerName || 'Walk-in Customer'}
+                      </td>
+                      <td className="py-3 px-3">
+                        <Badge variant="outline" className="text-[10px] uppercase">
+                          {inv.paymentMethod || 'Cash'}
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-3 text-xs text-muted-foreground">
+                        {itemsCount} {itemsCount === 1 ? 'item' : 'items'}
+                      </td>
+                      <td className="py-3 px-3 text-right font-semibold text-foreground">
+                        ₹{getInvoiceGrandTotal(inv).toLocaleString('en-IN')}
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2.5 text-xs"
+                          onClick={e => {
+                            e.stopPropagation();
+                            setSelectedInvoiceForModal(inv);
+                          }}
+                        >
+                          <Eye className="size-3.5" />
+                          <span>View Bill</span>
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {validInvoices.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <FileText className="size-7 text-muted-foreground" aria-hidden />
+                        <div className="text-sm font-medium text-foreground">No transactions logged yet today</div>
+                        <p className="max-w-sm text-xs text-muted-foreground">
+                          New sales created at the counter POS will immediately appear in this live ledger.
+                        </p>
+                        {onNavigateToPOS && (
+                          <Button size="sm" onClick={onNavigateToPOS} className="mt-1">
+                            Launch POS Terminal
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
-                );
-              })}
-              {validInvoices.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center space-y-2">
-                      <FileText className="w-7 h-7 text-slate-600 mb-1" />
-                      <div className="font-bold text-slate-200 text-sm sm:text-base">No transactions logged yet today</div>
-                      <div className="text-slate-400 text-xs max-w-sm">
-                        New sales created at the counter POS will immediately appear in this live ledger.
-                      </div>
-                      {onNavigateToPOS && (
-                        <button
-                          type="button"
-                          onClick={onNavigateToPOS}
-                          className="mt-2.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all cursor-pointer"
-                        >
-                          Launch POS Terminal
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
 
-      {/* ========================================================================= */}
-      {/* SECTION 6: BUSINESS PERFORMANCE ANALYTICS & INVENTORY HEALTH              */}
-      {/* ========================================================================= */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4 sm:gap-5 w-full min-w-0 items-stretch">
-        
-        {/* Card 1: Top Selling Items (Today) */}
-        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 flex flex-col justify-between tabular-nums">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 sm:p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                  <Flame className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">Top Selling Items</h3>
-                  <p className="text-xs text-slate-400">Highest revenue contributors today</p>
-                </div>
-              </div>
-              <button
-                onClick={onNavigateToInventory}
-                className="text-xs font-bold text-sky-400 hover:text-sky-300 hover:underline flex items-center gap-0.5 cursor-pointer"
-              >
-                <span>Catalog</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+      {/* 6. Lower grid matching app-1 (Top Selling Items, Inventory Health Progress, Store Ops Status) */}
+      <div className="grid gap-6 lg:grid-cols-3 min-w-0 items-stretch">
+        {/* Card 1: Top Selling Items */}
+        <Card className="flex flex-col justify-between tabular-nums">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 gap-2 pb-3">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <Flame className="size-4 text-foreground" aria-hidden />
+                <span>Top Selling Items</span>
+              </CardTitle>
+              <CardDescription className="text-xs">Highest revenue contributors today</CardDescription>
             </div>
-
-            <div className="space-y-2">
-              {topSellingItems.length === 0 ? (
-                <div className="py-8 px-4 rounded-xl bg-[#070B14] border border-slate-800 text-center space-y-2.5">
-                  <Flame className="w-7 h-7 text-slate-600 mx-auto" />
-                  <div className="text-xs sm:text-sm font-bold text-slate-200">No product sales recorded yet</div>
-                  <p className="text-xs text-slate-400 max-w-xs mx-auto">
-                    Top-performing SKUs ranked by billed revenue will appear here after your first sale.
-                  </p>
-                  {onNavigateToPOS && (
-                    <button
-                      type="button"
-                      onClick={onNavigateToPOS}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      Launch POS Terminal
-                    </button>
-                  )}
-                </div>
-              ) : (
-                topSellingItems.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-[#070B14] border border-slate-800 hover:border-slate-700 transition-colors">
-                    <div className="min-w-0 pr-2">
-                      <div className="text-xs sm:text-sm font-bold text-slate-200 truncate">
-                        {item.name}
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
-                        <span>{item.quantity} units sold</span>
-                        <span>•</span>
-                        <span className="text-slate-500">{item.category}</span>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-xs sm:text-sm font-black text-sky-400">₹{item.revenue.toLocaleString('en-IN')}</div>
-                      <div className="text-[10px] text-slate-500">Gross Sales</div>
+            <button
+              type="button"
+              onClick={onNavigateToInventory}
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-foreground hover:underline cursor-pointer shrink-0"
+            >
+              <span>Catalog</span>
+              <ChevronRight className="size-3.5" aria-hidden />
+            </button>
+          </CardHeader>
+          <CardContent className="flex flex-1 flex-col gap-2.5">
+            {topSellingItems.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-secondary/30 p-6 text-center">
+                <Flame className="size-6 text-muted-foreground" aria-hidden />
+                <div className="text-xs font-medium text-foreground">No product sales recorded yet</div>
+                <p className="text-[11px] text-muted-foreground">
+                  Top-performing SKUs ranked by billed revenue will appear here after your first sale.
+                </p>
+                {onNavigateToPOS && (
+                  <Button size="sm" onClick={onNavigateToPOS} className="mt-1">
+                    Launch POS Terminal
+                  </Button>
+                )}
+              </div>
+            ) : (
+              topSellingItems.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/35 px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-medium text-foreground">{item.name}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {item.quantity} units sold · {item.category}
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs font-semibold text-foreground">
+                      ₹{item.revenue.toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground">Gross Sales</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
 
-        {/* Card 2: Inventory Health Donut */}
-        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 flex flex-col justify-between tabular-nums">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 sm:p-2 rounded-xl bg-blue-600/20 text-sky-400 border border-blue-500/30">
-                  <Boxes className="w-4 h-4 sm:w-5 sm:h-5" />
+        {/* Card 2: Inventory Health Progress (exact app-1 Progress style) */}
+        <Card className="flex flex-col justify-between tabular-nums">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 gap-2 pb-3">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <Boxes className="size-4 text-foreground" aria-hidden />
+                <span>Inventory Health Ratio</span>
+              </CardTitle>
+              <CardDescription className="text-xs">Stock distribution across safety levels</CardDescription>
+            </div>
+            <button
+              type="button"
+              onClick={onNavigateToInventory}
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-foreground hover:underline cursor-pointer shrink-0"
+            >
+              <span>Inventory</span>
+              <ChevronRight className="size-3.5" aria-hidden />
+            </button>
+          </CardHeader>
+          <CardContent className="flex flex-1 flex-col justify-between gap-4">
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">Healthy Stock</span>
+                  <span className="text-muted-foreground">{healthyProducts.length} SKUs ({healthyPct}%)</span>
                 </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">Inventory Health Ratio</h3>
-                  <p className="text-xs text-slate-400">Stock distribution across safety levels</p>
-                </div>
+                <Progress value={healthyPct} aria-label="Healthy stock percentage" />
               </div>
-              <button
-                onClick={onNavigateToInventory}
-                className="text-xs font-bold text-sky-400 hover:text-sky-300 hover:underline flex items-center gap-0.5 cursor-pointer"
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">Low Stock</span>
+                  <span className="text-muted-foreground">{lowStockProducts.length} SKUs ({lowPct}%)</span>
+                </div>
+                <Progress value={lowPct} aria-label="Low stock percentage" />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">Out of Stock</span>
+                  <span className="text-muted-foreground">{outOfStockProducts.length} SKUs ({outPct}%)</span>
+                </div>
+                <Progress value={outPct} aria-label="Out of stock percentage" />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
+              <span className="text-muted-foreground">Total Catalog SKUs</span>
+              <Badge variant="secondary">{products.length} SKUs</Badge>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card 3: Store Operations Status */}
+        <Card className="flex flex-col justify-between">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 gap-2 pb-3">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <Wifi className="size-4 text-foreground" aria-hidden />
+                <span>Store Operations Status</span>
+              </CardTitle>
+              <CardDescription className="text-xs">Live connection &amp; store configuration</CardDescription>
+            </div>
+            <Badge variant={isOnline ? 'default' : 'outline'}>
+              {isOnline ? 'Online' : 'Offline'}
+            </Badge>
+          </CardHeader>
+          <CardContent className="space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/35 px-3 py-2">
+              <span className="text-muted-foreground shrink-0">Business Category</span>
+              <span
+                className="truncate text-right font-medium text-foreground"
+                title={resolveBusinessCategorySummary(activeStore).breadcrumb || resolveBusinessCategorySummary(activeStore).displayName}
               >
-                <span>Inventory</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Crisp Animated SVG Donut Ring */}
-            <div className="flex items-center justify-center py-2">
-              <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center">
-                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#1e293b" strokeWidth="10" />
-                  <motion.circle
-                    cx="50"
-                    cy="50"
-                    r="38"
-                    fill="none"
-                    stroke="#2563EB"
-                    strokeWidth="10"
-                    initial={{ strokeDasharray: `0 ${circumference}` }}
-                    whileInView={{ strokeDasharray: `${healthyDash} ${circumference}` }}
-                    viewport={{ once: true, amount: 0.3 }}
-                    transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                    strokeDashoffset="0"
-                    strokeLinecap="round"
-                  />
-                  {lowStockProducts.length > 0 && (
-                    <motion.circle
-                      cx="50"
-                      cy="50"
-                      r="38"
-                      fill="none"
-                      stroke="#f59e0b"
-                      strokeWidth="10"
-                      initial={{ strokeDasharray: `0 ${circumference}` }}
-                      whileInView={{ strokeDasharray: `${lowStockDash} ${circumference}` }}
-                      viewport={{ once: true, amount: 0.3 }}
-                      transition={{ duration: 0.75, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                      strokeDashoffset={-healthyDash}
-                      strokeLinecap="round"
-                    />
-                  )}
-                  {outOfStockProducts.length > 0 && (
-                    <motion.circle
-                      cx="50"
-                      cy="50"
-                      r="38"
-                      fill="none"
-                      stroke="#f43f5e"
-                      strokeWidth="10"
-                      initial={{ strokeDasharray: `0 ${circumference}` }}
-                      whileInView={{ strokeDasharray: `${outStockDash} ${circumference}` }}
-                      viewport={{ once: true, amount: 0.3 }}
-                      transition={{ duration: 0.75, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                      strokeDashoffset={-(healthyDash + lowStockDash)}
-                      strokeLinecap="round"
-                    />
-                  )}
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-xl sm:text-2xl font-black text-white">{products.length}</span>
-                  <span className="text-[11px] text-slate-400 font-semibold">Total SKUs</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Stock Health Legend Breakdown */}
-            <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
-              <div className="flex flex-col items-center gap-1 p-2 rounded-xl bg-[#070B14] border border-slate-800 text-center">
-                <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-                <span className="text-sm font-extrabold text-white">{healthyProducts.length}</span>
-                <span className="text-slate-400 text-[11px]">Healthy</span>
-              </div>
-              <div className="flex flex-col items-center gap-1 p-2 rounded-xl bg-[#070B14] border border-slate-800 text-center">
-                <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                <span className="text-sm font-extrabold text-amber-400">{lowStockProducts.length}</span>
-                <span className="text-slate-400 text-[11px]">Low Stock</span>
-              </div>
-              <div className="flex flex-col items-center gap-1 p-2 rounded-xl bg-[#070B14] border border-slate-800 text-center">
-                <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-                <span className="text-sm font-extrabold text-rose-400">{outOfStockProducts.length}</span>
-                <span className="text-slate-400 text-[11px]">Out of Stock</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Store Readiness & Real Configuration Checks */}
-        <div className="p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#0E1726] border border-slate-800 shadow-xs space-y-3.5 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 sm:p-2 rounded-xl bg-slate-800 text-sky-400 border border-slate-700">
-                  <Wifi className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">Store Operations Status</h3>
-                  <p className="text-xs text-slate-400">Live connection &amp; store configuration</p>
-                </div>
-              </div>
-              <span className={`text-xs font-bold px-2.5 py-0.5 rounded-lg border ${
-                isOnline
-                  ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-                  : 'text-amber-300 bg-amber-500/10 border-amber-500/20'
-              }`}>
-                {isOnline ? 'Online' : 'Offline'}
+                {resolveBusinessCategorySummary(activeStore).displayName || activeStore?.businessType || 'General Retail'}
               </span>
             </div>
-
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm p-2.5 rounded-xl bg-[#070B14] border border-slate-800">
-                <span className="text-slate-300 font-medium shrink-0">Business Category</span>
-                <span
-                  className="text-white font-semibold text-xs text-right truncate"
-                  title={resolveBusinessCategorySummary(activeStore).breadcrumb || resolveBusinessCategorySummary(activeStore).displayName}
-                >
-                  {resolveBusinessCategorySummary(activeStore).displayName || activeStore?.businessType || 'General Retail'}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs sm:text-sm p-2.5 rounded-xl bg-[#070B14] border border-slate-800">
-                <span className="text-slate-300 font-medium">Catalog Status</span>
-                <span className="text-white font-semibold text-xs tabular-nums">
-                  {products.length > 0 ? `${products.length} SKUs configured` : 'No SKUs added'}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs sm:text-sm p-2.5 rounded-xl bg-[#070B14] border border-slate-800">
-                <span className="text-slate-300 font-medium">Wholesale Restock</span>
-                <span className="text-sky-400 font-semibold text-xs tabular-nums">
-                  {activeRestocks.length} Active PO{activeRestocks.length === 1 ? '' : 's'}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs sm:text-sm p-2.5 rounded-xl bg-[#070B14] border border-slate-800">
-                <span className="text-slate-300 font-medium">Store GSTIN</span>
-                <span className={`font-semibold text-xs font-mono ${
-                  activeStore?.gstin && activeStore.gstin !== 'UNREGISTERED'
-                    ? 'text-emerald-400'
-                    : 'text-slate-400'
-                }`}>
-                  {activeStore?.gstin && activeStore.gstin !== 'UNREGISTERED'
-                    ? activeStore.gstin
-                    : 'Not configured'}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs sm:text-sm p-2.5 rounded-xl bg-[#070B14] border border-slate-800">
-                <span className="text-slate-300 font-medium">Invoices Logged</span>
-                <span className="text-white font-semibold text-xs tabular-nums">
-                  {validInvoices.length} total ({billCount} today)
-                </span>
-              </div>
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/35 px-3 py-2">
+              <span className="text-muted-foreground">Catalog Status</span>
+              <span className="font-medium text-foreground tabular-nums">
+                {products.length > 0 ? `${products.length} SKUs configured` : 'No SKUs added'}
+              </span>
             </div>
-          </div>
-        </div>
-
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/35 px-3 py-2">
+              <span className="text-muted-foreground">Wholesale Restock</span>
+              <span className="font-medium text-foreground tabular-nums">
+                {activeRestocks.length} Active PO{activeRestocks.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/35 px-3 py-2">
+              <span className="text-muted-foreground">Store GSTIN</span>
+              <span className="font-mono font-medium text-foreground">
+                {activeStore?.gstin && activeStore.gstin !== 'UNREGISTERED'
+                  ? activeStore.gstin
+                  : 'Not configured'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/35 px-3 py-2">
+              <span className="text-muted-foreground">Invoices Logged</span>
+              <span className="font-medium text-foreground tabular-nums">
+                {validInvoices.length} total ({billCount} today)
+              </span>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <InvoiceModal
@@ -1259,7 +1017,6 @@ export const RetailerDashboard: React.FC<RetailerDashboardProps> = ({
         isOpen={Boolean(selectedInvoiceForModal)}
         onClose={() => setSelectedInvoiceForModal(null)}
       />
-
     </div>
   );
 };

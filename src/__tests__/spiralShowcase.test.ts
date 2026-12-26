@@ -299,14 +299,7 @@ describe('Public Website Sections — Hero, Pricing, FAQ, Branding & Accessibili
     expect(html).not.toContain('Inspect Counter Modules');
     expect(html).toContain('data-testid="hero-pos-preview"');
     expect(html).toContain('elic POS Billing Register');
-    expect(html).toContain('data-testid="works-with-counter-strip"');
-    expect(html).toContain('Thermal Printers (2&quot;/3&quot;)');
-    expect(html).toContain('Barcode Scanners');
-    expect(html).toContain('Weighing Scales');
-    expect(html).toContain('UPI QR Reconciliation');
-    expect(html).toContain('WhatsApp PDF Bills &amp; Khata Reminders');
-    expect(html).toContain('1-Click Tally/Excel Import');
-    expect(html).toContain('support@ellic.com');
+    expect(html).not.toContain('data-testid="works-with-counter-strip"');
   });
 
   it('FinalCTA renders billing switch, equal-height pricing tiers, Zero-Risk Switch block, min-w-[760px] table, and closed-by-default disclosures', () => {
@@ -396,40 +389,32 @@ describe('Public Website Sections — Hero, Pricing, FAQ, Branding & Accessibili
   });
 });
 
-describe('Theme Separation — Light Theme has no Dark blocks & Dark Theme has no White pills', () => {
-  it('ConnectedWorkflow renders crisp Light Theme surfaces without dark #070B14/#0E1726 canvas when theme is light', () => {
+describe('Dark-Only Theme Lock Verification', () => {
+  it('ConnectedWorkflow always renders dark theme surfaces and never switches to light theme', () => {
     const html = renderToStaticMarkup(
       React.createElement(
         ThemeContext.Provider,
-        { value: { theme: 'light', toggleTheme: () => {}, setTheme: () => {} } },
+        { value: { theme: 'dark' } },
         React.createElement(ConnectedWorkflow)
       )
     );
 
     expect(html).toContain('id="workflow"');
-    expect(html).toContain('#F8FAFC');
-    expect(html).toContain('#FFFFFF');
-    expect(html).not.toContain('#070B14');
-    expect(html).not.toContain('#0E1726');
-    expect(html).not.toContain('shader-frame');
-    expect(html).not.toContain('backdrop-filter');
+    expect(html).toContain('#070B14');
   });
 
   it.each(NON_ORBITAL_SECTIONS)(
-    '$name avoids hardcoded dark inline canvas hexes in Light Theme',
+    '$name renders cleanly with dark-only ThemeContext',
     ({ Component, sectionId }) => {
       const html = renderToStaticMarkup(
         React.createElement(
           ThemeContext.Provider,
-          { value: { theme: 'light', toggleTheme: () => {}, setTheme: () => {} } },
+          { value: { theme: 'dark' } },
           React.createElement(Component)
         )
       );
 
       expect(html).toContain(`id="${sectionId}"`);
-      expect(html).not.toContain('#070B14');
-      expect(html).not.toContain('#0E1726');
-      expect(html).not.toContain('backdrop-filter');
     }
   );
 

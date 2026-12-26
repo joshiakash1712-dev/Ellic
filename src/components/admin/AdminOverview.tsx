@@ -6,22 +6,21 @@ import {
   CheckCircle2,
   Radio,
   Building2,
-  Users,
-  Activity,
-  Layers,
-  Zap,
   ShieldCheck,
-  HardDrive,
-  Cpu,
-  RefreshCw,
   Server,
-  Wifi,
-  Sparkles,
-  AlertTriangle,
-  FileCheck,
-  Send,
   X
 } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle
+} from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
 
 interface AdminOverviewProps {
   onNavigateTab: (tab: string) => void;
@@ -29,8 +28,7 @@ interface AdminOverviewProps {
 }
 
 export const AdminOverview: React.FC<AdminOverviewProps> = ({
-  onNavigateTab,
-  onOpenAddStore
+  onNavigateTab
 }) => {
   const {
     stores,
@@ -108,7 +106,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
     setBroadcastHistory(prev => [newBroadcast, ...prev]);
     setAnnouncementPosted(true);
     addAuditLog('Platform Broadcast Dispatched', `Target: ${announcementTarget} | Priority: ${announcementPriority} | Message: "${announcement}"`);
-    
+
     setTimeout(() => {
       setAnnouncementPosted(false);
       setAnnouncement('');
@@ -120,215 +118,221 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
     addAuditLog('Broadcast Notice Removed', `Deleted broadcast message ID ${id}`);
   };
 
+  const storageKB = Math.round(
+    (JSON.stringify(products).length +
+      JSON.stringify(invoices).length +
+      JSON.stringify(customers).length +
+      JSON.stringify(auditLogs).length +
+      JSON.stringify(wholesalers).length) / 1024
+  );
+  const quotaPct = Math.min(100, Math.max(2, Math.round((storageKB / 5120) * 100)));
+  const onlineCount = stores.filter(s => s.status !== 'paused').length;
+  const pausedCount = stores.filter(s => s.status === 'paused').length;
+  const onlinePct = stores.length > 0 ? Math.round((onlineCount / stores.length) * 100) : 0;
+  const activeFlagsCount = Object.values(featureFlags).filter(Boolean).length;
+  const totalRecords = products.length + invoices.length + customers.length + wholesalers.length + employees.length;
+
   return (
-    <div className="space-y-6">
-      
-      {/* 1. SYSTEM HEALTH & TELEMETRY MONITOR */}
-      {(() => {
-        const storageKB = Math.round(
-          (JSON.stringify(products).length +
-            JSON.stringify(invoices).length +
-            JSON.stringify(customers).length +
-            JSON.stringify(auditLogs).length +
-            JSON.stringify(wholesalers).length) / 1024
-        );
-        const quotaPct = Math.min(100, Math.max(2, Math.round((storageKB / 5120) * 100)));
-        const onlineCount = stores.filter(s => s.status !== 'paused').length;
-        const pausedCount = stores.filter(s => s.status === 'paused').length;
-        const onlinePct = stores.length > 0 ? Math.round((onlineCount / stores.length) * 100) : 0;
-        const activeFlagsCount = Object.values(featureFlags).filter(Boolean).length;
-        const totalRecords = products.length + invoices.length + customers.length + wholesalers.length + employees.length;
-
-        return (
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4 tabular-nums">
-
-            {/* Storage & Record Capacity */}
-            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                  <Server className="w-4 h-4 text-sky-400" />
-                  <span>Workspace Data &amp; Sync State</span>
-                </span>
-                <span className="text-[10px] font-mono text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-lg border border-sky-500/20">
-                  {activeFlagsCount}/{Object.keys(featureFlags).length} Flags
-                </span>
-              </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-slate-400">
-                  <span>Active Store Tenant</span>
-                  <span className="font-mono font-bold text-sky-400 truncate max-w-[140px]">{activeStore?.name || 'None'}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Indexed Entity Records</span>
-                  <span className="font-mono font-bold text-white">{totalRecords.toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Local Cache Payload</span>
-                  <span className="font-mono font-bold text-slate-300">{storageKB} KB / 5,120 KB</span>
-                </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-sky-500 h-full transition-all" style={{ width: `${quotaPct}%` }} />
-                </div>
-              </div>
+    <div className="flex flex-col gap-6 tabular-nums">
+      {/* 1. Operational Health & Progress Cards (app-1 Progress pattern) */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+              <Server className="size-4 text-primary" aria-hidden />
+              <span>Workspace Data &amp; Sync</span>
+            </CardTitle>
+            <Badge variant="secondary" className="text-[10px]">
+              {activeFlagsCount}/{Object.keys(featureFlags).length} Flags
+            </Badge>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span>Active Store Tenant</span>
+              <span className="truncate max-w-[150px] font-mono font-medium text-foreground">
+                {activeStore?.name || 'None'}
+              </span>
             </div>
-
-            {/* Multi-Store Fleet Overview */}
-            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-sky-400" />
-                  <span>Branch Fleet Status</span>
-                </span>
-                <button
-                  onClick={() => onNavigateTab('stores')}
-                  className="text-[11px] font-semibold text-sky-400 hover:underline"
-                >
-                  View All ({stores.length})
-                </button>
-              </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-slate-400">
-                  <span>Active Online Stores</span>
-                  <span className="font-mono font-bold text-sky-400">{onlineCount} Operational</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Paused Stores (Unpaid)</span>
-                  <span className={`font-mono font-bold ${pausedCount > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
-                    {pausedCount} Paused
-                  </span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Total Customers in Ledger</span>
-                  <span className="font-mono font-bold text-slate-300">{customers.length} Accounts</span>
-                </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-sky-500 h-full transition-all" style={{ width: `${onlinePct}%` }} />
-                </div>
-              </div>
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span>Indexed Entity Records</span>
+              <span className="font-mono font-medium text-foreground">
+                {totalRecords.toLocaleString('en-IN')}
+              </span>
             </div>
-
-            {/* Security & RBAC Enforcement */}
-            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-indigo-400" />
-                  <span>Security &amp; RBAC Enforcement</span>
-                </span>
-                {isSuperAdmin && (
-                  <button
-                    onClick={() => onNavigateTab('security')}
-                    className="text-[11px] font-semibold text-indigo-400 hover:underline"
-                  >
-                    Configure
-                  </button>
-                )}
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span>Local Cache Payload</span>
+                <span className="font-mono font-medium text-foreground">{storageKB} KB / 5,120 KB</span>
               </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-slate-400">
-                  <span>2FA Admin Policy</span>
-                  <span className="font-bold text-sky-400">{featureFlags.twoFactorAuth ? 'Enforced' : 'Optional'}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Realtime Firestore Sync</span>
-                  <span className="font-bold text-sky-400">{featureFlags.realtimeSync ? 'Enabled' : 'Paused'}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Audit Records Stored</span>
-                  <span className="font-mono font-bold text-indigo-400">{auditLogs.length} Events</span>
-                </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-indigo-500 h-full transition-all"
-                    style={{ width: `${featureFlags.twoFactorAuth ? 100 : 50}%` }}
-                  />
-                </div>
-              </div>
+              <Progress value={quotaPct} aria-label="Local cache payload usage" />
             </div>
+          </CardContent>
+        </Card>
 
-          </div>
-        );
-      })()}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+              <Building2 className="size-4 text-primary" aria-hidden />
+              <span>Branch Fleet Status</span>
+            </CardTitle>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('stores')}
+              className="text-xs font-medium text-primary hover:underline cursor-pointer"
+            >
+              View All ({stores.length})
+            </button>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span>Active Online Stores</span>
+              <span className="font-mono font-medium text-foreground">{onlineCount} Operational</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span>Paused Stores (Unpaid)</span>
+              <span className={`font-mono font-medium ${pausedCount > 0 ? 'text-amber-500' : 'text-foreground'}`}>
+                {pausedCount} Paused
+              </span>
+            </div>
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span>Fleet Availability</span>
+                <span className="font-mono font-medium text-foreground">{onlinePct}%</span>
+              </div>
+              <Progress value={onlinePct} aria-label="Branch fleet availability" />
+            </div>
+          </CardContent>
+        </Card>
 
-      {/* 2. FEATURE FLAGS & BROADCAST DISPATCHER */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        {/* Feature Flags Matrix */}
-        <div className="p-5 sm:p-6 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-sky-400" />
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+              <ShieldCheck className="size-4 text-primary" aria-hidden />
+              <span>Security &amp; RBAC</span>
+            </CardTitle>
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('security')}
+                className="text-xs font-medium text-primary hover:underline cursor-pointer"
+              >
+                Configure
+              </button>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span>2FA Admin Policy</span>
+              <span className="font-medium text-foreground">
+                {featureFlags.twoFactorAuth ? 'Enforced' : 'Optional'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span>Realtime Firestore Sync</span>
+              <span className="font-medium text-foreground">
+                {featureFlags.realtimeSync ? 'Enabled' : 'Paused'}
+              </span>
+            </div>
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span>Policy Coverage ({auditLogs.length} events)</span>
+                <span className="font-mono font-medium text-foreground">
+                  {featureFlags.twoFactorAuth ? '100%' : '50%'}
+                </span>
+              </div>
+              <Progress
+                value={featureFlags.twoFactorAuth ? 100 : 50}
+                aria-label="Security policy coverage"
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 2. Two-column panel layout (app-1 lower grid: Feature Flags + Broadcast Feed) */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Left: Feature Flags Matrix */}
+        <Card>
+          <CardHeader className="flex flex-row items-start justify-between space-y-0">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2">
+                <Sliders className="size-4 text-primary" aria-hidden />
                 <span>Enterprise Feature Flags</span>
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Toggle platform capabilities and canary rollouts in real-time.
-              </p>
+              </CardTitle>
+              <CardDescription>
+                Toggle platform capabilities and canary rollouts in real-time
+              </CardDescription>
             </div>
-            <span className="text-[10px] font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-lg border border-sky-500/20">
+            <Badge variant="outline" className="shrink-0 text-[10px]">
               Dynamic Canary
-            </span>
-          </div>
-
-          <div className="space-y-2">
+            </Badge>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2.5">
             {Object.entries(featureFlags).map(([key, val]) => (
               <div
                 key={key}
-                className="p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800 flex items-center justify-between text-xs hover:border-slate-700 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/35 px-3.5 py-2.5 text-xs transition-colors hover:bg-secondary/60"
               >
-                <div className="pr-2">
-                  <span className="font-semibold text-slate-200 capitalize">
+                <div className="min-w-0">
+                  <span className="block font-medium text-foreground capitalize">
                     {key.replace(/([A-Z])/g, ' $1')}
                   </span>
-                  <span className="text-[10px] text-slate-400 block">
+                  <span className="block text-[11px] text-muted-foreground">
                     {val ? 'Enabled across all active franchise terminals' : 'Disabled / Restricted'}
                   </span>
                 </div>
                 <button
                   id={`flag-toggle-${key}`}
-                  onClick={() => toggleFlag(key as any)}
-                  className={`w-11 h-6 rounded-full transition-colors p-1 flex items-center shrink-0 ${
-                    val ? 'bg-sky-500 justify-end' : 'bg-slate-700 justify-start'
+                  type="button"
+                  role="switch"
+                  aria-checked={val}
+                  onClick={() => toggleFlag(key as keyof typeof featureFlags)}
+                  className={`flex h-6 w-11 shrink-0 items-center rounded-full p-1 transition-colors cursor-pointer ${
+                    val ? 'justify-end bg-primary' : 'justify-start bg-muted-foreground/30'
                   }`}
                   title={val ? 'Click to disable' : 'Click to enable'}
                 >
-                  <span className="w-4 h-4 rounded-full bg-white shadow-md" />
+                  <span className="size-4 rounded-full bg-background shadow-sm" />
                 </button>
               </div>
             ))}
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        {/* Global Broadcast Center */}
-        <div className="p-5 sm:p-6 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Bell className="w-4 h-4 text-sky-400" />
+        {/* Right: Broadcast Composer & Recent Broadcast Activity Feed */}
+        <Card className="flex flex-col">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="size-4 text-primary" aria-hidden />
                 <span>Broadcast System Announcement</span>
-              </h3>
-              <span className="text-[10px] text-slate-400">Push to all POS & Portals</span>
+              </CardTitle>
+              <CardDescription>
+                Instantly push critical alerts, tax compliance notices, or maintenance warnings
+              </CardDescription>
             </div>
-            <p className="text-xs text-slate-400 mb-3">
-              Instantly push critical alerts, tax compliance notifications, or maintenance warnings.
-            </p>
+            <Badge variant="secondary" className="shrink-0 text-[10px]">
+              POS &amp; Portals
+            </Badge>
+          </CardHeader>
 
+          <CardContent className="flex flex-1 flex-col justify-between gap-5">
             <form onSubmit={handlePostAnnouncement} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-400 block mb-1">Target Audience</label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-muted-foreground">
+                    Target Audience
+                  </label>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(['all', 'retailers', 'wholesalers', 'staff'] as const).map(target => (
                       <button
                         key={target}
                         type="button"
                         onClick={() => setAnnouncementTarget(target)}
-                        className={`px-2 py-1.5 rounded-lg font-bold capitalize text-[11px] transition-colors ${
+                        className={`rounded-md border px-2 py-1.5 text-[11px] font-medium capitalize transition-colors cursor-pointer ${
                           announcementTarget === target
-                            ? 'bg-blue-600 text-white shadow'
-                            : 'bg-slate-800 text-slate-400 hover:text-white'
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border bg-secondary/40 text-muted-foreground hover:text-foreground'
                         }`}
                       >
                         {target}
@@ -337,22 +341,24 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-400 block mb-1">Notice Priority</label>
-                  <div className="space-y-1">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-muted-foreground">
+                    Notice Priority
+                  </label>
+                  <div className="flex flex-col gap-1">
                     {(['info', 'urgent', 'tax_compliance'] as const).map(p => (
                       <button
                         key={p}
                         type="button"
                         onClick={() => setAnnouncementPriority(p)}
-                        className={`w-full px-2 py-1 rounded-lg font-semibold text-[10px] uppercase text-left transition-colors ${
+                        className={`w-full rounded-md border px-2.5 py-1 text-left text-[10px] font-semibold uppercase transition-colors cursor-pointer ${
                           announcementPriority === p
                             ? p === 'urgent'
-                              ? 'bg-rose-500 text-white'
+                              ? 'border-destructive bg-destructive text-destructive-foreground'
                               : p === 'tax_compliance'
-                              ? 'bg-amber-500 text-slate-950 font-bold'
-                              : 'bg-blue-600 text-white'
-                            : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                              ? 'border-amber-500 bg-amber-500 text-slate-950'
+                              : 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border bg-secondary/40 text-muted-foreground hover:text-foreground'
                         }`}
                       >
                         {p.replace('_', ' ')}
@@ -362,73 +368,92 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Broadcast Message Body *</label>
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-medium text-muted-foreground">
+                  Broadcast Message Body *
+                </label>
                 <textarea
                   value={announcement}
                   onChange={e => setAnnouncement(e.target.value)}
                   placeholder="e.g. GST E-Way Bill 2.0 portal maintenance scheduled at 11:00 PM tonight. Please sync pending invoices before 10:30 PM..."
                   rows={3}
-                  className="w-full bg-[#0A0E1A] border border-slate-700 rounded-lg p-3 text-white focus:outline-none focus:border-sky-500 placeholder-slate-500"
+                  className="w-full rounded-lg border border-input bg-background p-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-600/20 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
-              >
-                <Radio className="w-4 h-4" />
+              <Button type="submit" className="w-full">
+                <Radio className="size-4" />
                 <span>Dispatch Instant Broadcast</span>
-              </button>
+              </Button>
             </form>
-          </div>
 
-          {announcementPosted && (
-            <div className="text-xs text-sky-400 font-bold bg-sky-500/10 p-3 rounded-xl border border-sky-500/30 flex items-center gap-2 mt-3">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Broadcast dispatched successfully to active sessions and recorded in audit log.</span>
-            </div>
-          )}
+            {announcementPosted && (
+              <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2.5 text-xs font-medium text-primary">
+                <CheckCircle2 className="size-4 shrink-0" />
+                <span>Broadcast dispatched successfully to active sessions and recorded in audit log.</span>
+              </div>
+            )}
 
-          {/* Broadcast History */}
-          <div className="mt-4 pt-4 border-t border-slate-800">
-            <div className="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-2">
-              Recent Broadcast Feed ({broadcastHistory.length})
+            {/* Recent Broadcast Feed styled like app-1 Recent Activity */}
+            <div className="border-t border-border pt-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-semibold text-foreground">
+                  Recent Broadcast Feed
+                </span>
+                <Badge variant="outline" className="text-[10px]">
+                  {broadcastHistory.length}
+                </Badge>
+              </div>
+              <ol className="flex max-h-44 flex-col gap-3 overflow-y-auto pr-1">
+                {broadcastHistory.map(b => {
+                  const initials = b.author
+                    .split(' ')
+                    .map(word => word[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase();
+                  return (
+                    <li key={b.id} className="flex items-start gap-3">
+                      <Avatar className="size-8 shrink-0">
+                        <AvatarFallback className="text-[10px] font-semibold">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-medium text-foreground">{b.author}</span>
+                          <Badge
+                            variant={b.priority === 'urgent' ? 'destructive' : 'secondary'}
+                            className="px-1.5 py-0 text-[9px] uppercase"
+                          >
+                            {b.priority}
+                          </Badge>
+                          <span className="text-[11px] text-muted-foreground">
+                            · {b.target} · {b.timestamp}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
+                          {b.message}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 shrink-0 text-muted-foreground hover:text-destructive"
+                        onClick={() => deleteBroadcast(b.id)}
+                        title="Remove broadcast"
+                        aria-label="Remove broadcast"
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-            <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-              {broadcastHistory.map(b => (
-                <div
-                  key={b.id}
-                  className="p-2.5 rounded-xl bg-[#0A0E1A]/80 border border-slate-800 flex items-start justify-between gap-2 text-xs"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-lg ${
-                        b.priority === 'urgent'
-                          ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                          : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                      }`}>
-                        {b.priority}
-                      </span>
-                      <span className="text-[10px] text-slate-400">Target: {b.target} • {b.timestamp}</span>
-                    </div>
-                    <p className="text-slate-300 text-[11px] leading-relaxed">{b.message}</p>
-                  </div>
-                  <button
-                    onClick={() => deleteBroadcast(b.id)}
-                    className="text-slate-500 hover:text-rose-400 p-1 transition-colors"
-                    title="Remove broadcast"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
+          </CardContent>
+        </Card>
       </div>
-
     </div>
   );
 };

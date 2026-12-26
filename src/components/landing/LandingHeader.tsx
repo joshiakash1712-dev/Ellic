@@ -20,7 +20,6 @@ import {
   Check,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ThemeToggle } from '../ThemeToggle';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { useAuth } from '../../context/AuthContext';
 import { EllixConnectLogo } from '../branding/EllixConnectLogo';
@@ -733,14 +732,11 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
         {/* Header Right Actions (Compact Secondary Utilities + Auth CTAs) */}
         <div className="flex items-center gap-2 shrink-0">
           {/* Secondary Utility Controls: collapsed cleanly on tablet/compact desktop so nav & primary CTAs breathe */}
-          <div className="flex items-center gap-1.5 lg:pr-2 lg:mr-0.5 lg:border-r lg:border-slate-200 dark:lg:border-slate-800">
+          <div className="flex items-center gap-1.5 lg:pr-2 lg:mr-0.5 lg:border-r lg:border-slate-800">
             <LanguageSwitcher
               variant="landing"
               className="[&>button>span]:hidden [&>button>svg+span+svg]:hidden xl:[&>button>span]:inline xl:[&>button>svg+span+svg]:inline [&>button]:px-2 [&>button]:py-1.5"
             />
-            <div data-cursor="hover">
-              <ThemeToggle id="btn-theme-toggle-header" />
-            </div>
           </div>
 
           {/* Tablet Quick Action (sm to lg) */}
@@ -1074,12 +1070,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             </div>
 
             {/* Mobile Footer Area */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-col gap-2.5">
-              <div className="flex items-center justify-between py-1.5 px-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Theme</span>
-                <ThemeToggle id="btn-theme-toggle-mobile" showLabel />
-              </div>
-
+            <div className="pt-3 border-t border-slate-800/80 flex flex-col gap-2.5">
               {/* Authenticated User Info */}
               {currentUser && (
                 <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">

@@ -1005,6 +1005,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         invoice={lastCreatedInvoice}
         isOpen={isInvoicePreviewOpen}
         onClose={() => setIsInvoicePreviewOpen(false)}
+        playPrintAnimation={true}
       />
     </div>
   );

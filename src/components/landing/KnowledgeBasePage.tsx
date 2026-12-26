@@ -15,7 +15,6 @@ import {
   Store,
 } from 'lucide-react';
 import { EllixConnectLogo } from '../branding/EllixConnectLogo';
-import { ThemeToggle } from '../ThemeToggle';
 import {
   KNOWLEDGE_PAGES,
   KnowledgeSlug,
@@ -116,7 +115,6 @@ export const KnowledgeBasePage: React.FC<KnowledgeBasePageProps> = ({
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
-            <ThemeToggle />
           </div>
         </div>
       </header>

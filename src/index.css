@@ -6,19 +6,59 @@
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
 }
 
 /* ------------------------------------------------------------- */
 /* BRAND COLOR TOKENS & SYSTEM THEME VARIABLES (PHASE 3B)        */
 /* ------------------------------------------------------------- */
 :root {
-  /* shadcn UI Standard Tokens */
-  --background: #FFFFFF;
-  --foreground: #0F172A;
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B;
+  /* shadcn UI Standard Tokens (Dark Monochrome Only) */
+  --background: #09090B;
+  --foreground: #FAFAFA;
+  --card: #111113;
+  --card-foreground: #FAFAFA;
+  --popover: #111113;
+  --popover-foreground: #FAFAFA;
+  --primary: #FAFAFA;
+  --primary-foreground: #18181B;
+  --secondary: #1F1F23;
+  --secondary-foreground: #FAFAFA;
+  --muted: #18181B;
+  --muted-foreground: #A1A1AA;
+  --accent: #1F1F23;
+  --accent-foreground: #FAFAFA;
+  --destructive: #EF4444;
+  --destructive-foreground: #FAFAFA;
+  --border: #27272A;
+  --input: #27272A;
+  --ring: #D4D4D8;
+  --sidebar: #0C0C0E;
+  --sidebar-foreground: #FAFAFA;
+  --sidebar-accent: #1F1F23;
+  --sidebar-accent-foreground: #FAFAFA;
+  --sidebar-border: #27272A;
 
   /* Brand Palette — Cyber Sapphire & Obsidian Cobalt */
 
@@ -28,7 +68,6 @@
   --color-brand-highlight: #38BDF8;      /* sky-400: Ice Cyan */
   --color-brand-dark: #070B14;           /* Level 0: Obsidian Midnight */
   --color-brand-surface-dark: #0E1726;   /* Level 1: Midnight Navy */
-  --color-brand-bg-light: #F8FAFC;       /* Light mode Level 0 */
   --color-brand-bg-dark: #070B14;        /* Dark mode Level 0 */
   --gradient-brand: linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #38BDF8 100%);
 
@@ -74,10 +113,30 @@
 
 .dark,
 html.dark {
-  --background: #070B14;
-  --foreground: #F8FAFC;
-  --muted: #0E1726;
-  --muted-foreground: #94A3B8;
+  --background: #09090B;
+  --foreground: #FAFAFA;
+  --card: #111113;
+  --card-foreground: #FAFAFA;
+  --popover: #111113;
+  --popover-foreground: #FAFAFA;
+  --primary: #FAFAFA;
+  --primary-foreground: #18181B;
+  --secondary: #1F1F23;
+  --secondary-foreground: #FAFAFA;
+  --muted: #18181B;
+  --muted-foreground: #A1A1AA;
+  --accent: #1F1F23;
+  --accent-foreground: #FAFAFA;
+  --destructive: #EF4444;
+  --destructive-foreground: #FAFAFA;
+  --border: #27272A;
+  --input: #27272A;
+  --ring: #D4D4D8;
+  --sidebar: #0C0C0E;
+  --sidebar-foreground: #FAFAFA;
+  --sidebar-accent: #1F1F23;
+  --sidebar-accent-foreground: #FAFAFA;
+  --sidebar-border: #27272A;
   --color-brand-text-accent: #38BDF8;
   --ellix-bg-level-0: #070B14;
   --ellix-surface-level-1: #0E1726;
@@ -87,33 +146,6 @@ html.dark {
   --ellix-text-primary: #F8FAFC;
   --ellix-text-secondary: #94A3B8;
   --ellix-text-muted: #64748B;
-}
-
-html.light,
-html.theme-light {
-  --background: #F1F5F9;
-  --foreground: #0F172A;
-  --muted: #E2E8F0;
-  --muted-foreground: #475569;
-  --ellix-bg-level-0: #F1F5F9;
-
-  --ellix-surface-level-1: #FFFFFF;
-  --ellix-surface-level-2: #F1F5F9;
-  --ellix-surface-inner: #E2E8F0;
-  --ellix-border-subtle: #CBD5E1;
-  --ellix-border-default: #94A3B8;
-  --ellix-text-primary: #0F172A;
-  --ellix-text-secondary: #334155;
-  --ellix-text-muted: #475569;
-  --ellix-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --ellix-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
-  --ellix-shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.06);
-}
-
-/* Official Ellix Connect Logo Wordmark Adaptation */
-html.light .ellix-logo-wordmark,
-html.theme-light .ellix-logo-wordmark {
-  fill: #0F172A;
 }
 
 /* ------------------------------------------------------------- */
@@ -158,23 +190,6 @@ html.dark .glass-panel {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
 }
 
-html.light .glass-panel,
-html.theme-light .glass-panel {
-  background-color: rgba(255, 255, 255, 0.98);
-  background-image: none;
-  border: 1px solid #CBD5E1;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
-  color: #0F172A;
-}
-
-html.light .glass-panel .glass-panel,
-html.theme-light .glass-panel .glass-panel {
-  background-color: #F1F5F9;
-  background-image: none;
-  border: 1px solid #CBD5E1;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
 /* Interactive hover enhancement for clickable cards & buttons */
 .glass-panel-interactive {
   transition:
@@ -186,615 +201,6 @@ html.theme-light .glass-panel .glass-panel {
 .glass-panel-interactive:hover {
   border-color: rgba(37, 99, 235, 0.45);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), 0 0 16px rgba(37, 99, 235, 0.15);
-}
-
-html.light .glass-panel-interactive:hover,
-html.theme-light .glass-panel-interactive:hover {
-  border-color: #2563EB;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08), 0 0 12px rgba(37, 99, 235, 0.14);
-}
-
-/* ------------------------------------------------------------- */
-/* HIGH-CONTRAST DAYLIGHT APPLICATION THEME OVERRIDES            */
-/* ------------------------------------------------------------- */
-:where(html.light, html.theme-light) .ellix-app-shell {
-  background-color: #F1F5F9 !important;
-  color: #0F172A !important;
-}
-
-/* Level 0 & Nested Sub-surfaces inside App Shell & Modals */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .bg-\[\#070B14\],
-  .bg-\[\#070B14\]\/90,
-  .bg-\[\#070B14\]\/70,
-  .bg-\[\#090D18\],
-  .bg-\[\#0A0E1A\],
-  .bg-\[\#0A0E1A\]\/95,
-  .bg-\[\#0A0E1A\]\/90,
-  .bg-\[\#0A0E1A\]\/85,
-  .bg-\[\#0A0E1A\]\/80,
-  .bg-\[\#0A0E1A\]\/75,
-  .bg-\[\#0A0E1A\]\/70,
-  .bg-\[\#0A0E1A\]\/60,
-  .bg-\[\#0A0E1A\]\/50,
-  .bg-\[\#0A0E1A\]\/40,
-  .bg-\[\#0D1322\],
-  .bg-slate-950,
-  .bg-slate-950\/98,
-  .bg-slate-950\/95,
-  .bg-slate-950\/90,
-  .bg-slate-950\/85,
-  .bg-slate-950\/80,
-  .bg-slate-950\/70,
-  .bg-slate-950\/60,
-  .bg-slate-950\/50,
-  .bg-slate-950\/40,
-  .bg-black\/30,
-  .bg-black\/20
-):not(#theme-card-dark *):not(.fixed.inset-0) {
-  background-color: #F8FAFC !important;
-  color: #0F172A;
-}
-
-/* Modal Backdrop Overlays in Light Mode */
-:where(html.light, html.theme-light) :where(
-  #settings-modal-overlay,
-  #notification-modal-overlay,
-  #account-sync-hub-overlay,
-  #keyboard-shortcuts-modal-overlay,
-  .ellix-app-shell .fixed.inset-0.bg-\[\#0A0E1A\]\/90,
-  .ellix-app-shell .fixed.inset-0.bg-\[\#0A0E1A\]\/85,
-  .ellix-app-shell .fixed.inset-0.bg-\[\#0A0E1A\]\/80,
-  .ellix-app-shell .fixed.inset-0.bg-slate-950\/90,
-  .ellix-app-shell .fixed.inset-0.bg-slate-950\/85,
-  .ellix-app-shell .fixed.inset-0.bg-slate-950\/80,
-  .ellix-app-shell .fixed.inset-0.bg-slate-950\/70,
-  .ellix-app-shell .fixed.inset-0.bg-black\/70,
-  .ellix-app-shell .fixed.inset-0.bg-black\/80
-) {
-  background-color: rgba(15, 23, 42, 0.45) !important;
-}
-
-/* Neutralize internal dark -z-10 backdrop tints inside glass panels in light mode */
-:where(html.light, html.theme-light) .glass-panel > .-z-10 {
-  background-image: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(248, 250, 252, 0.5) 50%, rgba(56, 189, 248, 0.06) 100%) !important;
-}
-
-/* Level 1 Primary Card & Panel Surfaces */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .bg-\[\#0E1526\],
-  .bg-\[\#0E1726\],
-  .bg-\[\#0E1726\]\/95,
-  .bg-\[\#0E1726\]\/90,
-  .bg-\[\#121826\],
-  .bg-\[\#121826\]\/95,
-  .bg-\[\#121826\]\/90,
-  .bg-\[\#121826\]\/80,
-  .bg-\[\#141C30\],
-  .bg-\[\#141C30\]\/70,
-  .bg-slate-900,
-  .bg-slate-900\/95,
-  .bg-slate-900\/90,
-  .bg-slate-900\/80,
-  .bg-slate-900\/70,
-  .bg-slate-900\/60,
-  .bg-slate-900\/50,
-  .bg-slate-900\/40
-):not(#theme-card-dark):not(#theme-card-dark *) {
-  background-color: #FFFFFF !important;
-  color: #0F172A;
-}
-
-/* Level 2 Elevated Popovers, Dropdowns, Modals & Secondary Nested Surfaces */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .bg-\[\#161D2C\],
-  .bg-\[\#161D2C\]\/95,
-  .bg-\[\#161D2C\]\/90,
-  .bg-\[\#161D2C\]\/80
-):not(#theme-card-dark *) {
-  background-color: #F1F5F9 !important;
-  color: #0F172A;
-}
-
-/* Nested Child Components on Light Theme Surfaces (Provides Clear Separation & Visual Depth) */
-:where(html.light, html.theme-light) :where(
-  .glass-panel .glass-panel,
-  .ellix-surface-1 .ellix-surface-1,
-  .ellix-surface-1 .ellix-surface-2,
-  .ellix-surface-1 .ellix-surface-inner,
-  .ellix-surface-2 .ellix-surface-inner,
-  .nested-child,
-  .nested-container,
-  .nested-card,
-  [data-nested-container="true"],
-  [data-surface="inner"],
-  .ellix-app-shell :where(.bg-\[\#121826\], .bg-slate-900, .bg-white) :where(
-    .bg-\[\#161D2C\],
-    .bg-\[\#161D2C\]\/95,
-    .bg-\[\#161D2C\]\/90,
-    .bg-\[\#161D2C\]\/80,
-    .inner-container,
-    .nested-container,
-    .nested-card,
-    [data-nested-container="true"],
-    [data-surface="inner"]
-  ),
-  .ellix-app-shell :where(.bg-\[\#121826\], .bg-slate-900, .bg-white) :where(.bg-\[\#121826\], .bg-slate-900, .bg-white):not(:first-child)
-):not(#theme-card-dark):not(#theme-card-dark *) {
-  background-color: #F1F5F9 !important;
-}
-
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .bg-slate-800,
-  .bg-slate-800\/90,
-  .bg-slate-800\/80,
-  .bg-slate-800\/70,
-  .bg-slate-800\/60,
-  .bg-slate-800\/50,
-  .bg-slate-800\/40,
-  .bg-slate-700,
-  .bg-slate-700\/80,
-  .bg-slate-700\/60
-):not(#theme-card-dark *) {
-  background-color: #F1F5F9 !important;
-  color: #1E293B;
-}
-
-/* Dark Semantic Tinted Surfaces -> Crisp Daylight Pastel Tints */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .bg-blue-950\/20,
-  .bg-blue-950\/30,
-  .bg-blue-950\/40,
-  .bg-blue-950\/90,
-  .bg-sky-950\/20,
-  .bg-sky-950\/30,
-  .bg-sky-500\/10,
-  .bg-sky-500\/15,
-  .bg-sky-500\/20,
-  .bg-blue-500\/10,
-  .bg-blue-500\/15,
-  .bg-blue-500\/20
-):not(#theme-card-dark *) {
-  background-color: #F0F9FF !important;
-}
-
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .bg-amber-950\/20,
-  .bg-amber-950\/30
-):not(#theme-card-dark *) {
-  background-color: #FFFBEB !important;
-}
-
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .bg-rose-950\/10,
-  .bg-rose-950\/20,
-  .bg-rose-950\/30,
-  .bg-rose-950\/40,
-  .bg-rose-950\/60,
-  .bg-red-950\/20
-):not(#theme-card-dark *) {
-  background-color: #FFF1F2 !important;
-}
-
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .bg-indigo-950\/20,
-  .bg-blue-950\/20,
-  .bg-blue-950\/30
-):not(#theme-card-dark *) {
-  background-color: #EEF2FF !important;
-}
-
-/* Gradient Header Banners & Dark Gradient Cards inside App Shell */
-:where(html.light, html.theme-light) .ellix-app-shell :where(
-  .from-\[\#121826\],
-  .from-\[\#0A0E1A\],
-  .from-slate-900,
-  .from-slate-950,
-  .from-slate-800\/40,
-  .from-blue-950,
-  .from-blue-950\/40,
-  .from-blue-950\/50,
-  .from-amber-950\/40,
-  .to-slate-900,
-  .to-slate-950,
-  .to-\[\#121826\],
-  .to-blue-950\/30,
-  .to-blue-950\/40,
-  .via-slate-900
-):not(#theme-card-dark *):not(.-z-10) {
-  background-image: linear-gradient(135deg, #FFFFFF 0%, #F0F9FF 65%, #EFF6FF 100%) !important;
-  background-color: #FFFFFF !important;
-}
-
-/* Interactive Hover States in Light Mode */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .hover\:bg-\[\#161D2C\]:hover,
-  .hover\:bg-\[\#121826\]:hover,
-  .hover\:bg-\[\#0A0E1A\]:hover,
-  .hover\:bg-slate-900:hover,
-  .hover\:bg-slate-800:hover,
-  .hover\:bg-slate-800\/90:hover,
-  .hover\:bg-slate-800\/80:hover,
-  .hover\:bg-slate-800\/60:hover,
-  .hover\:bg-slate-800\/50:hover,
-  .hover\:bg-slate-800\/40:hover,
-  .hover\:bg-slate-800\/30:hover,
-  .hover\:bg-slate-700:hover,
-  .hover\:bg-slate-700\/80:hover,
-  .hover\:bg-slate-700\/60:hover,
-  .hover\:bg-slate-700\/50:hover
-):not(#theme-card-dark *) {
-  background-color: #E2E8F0 !important;
-  color: #0F172A !important;
-}
-
-/* Crisp Daylight Borders & Dividers */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .border-slate-800,
-  .border-slate-800\/90,
-  .border-slate-800\/80,
-  .border-slate-800\/70,
-  .border-slate-800\/60,
-  .border-slate-700,
-  .border-slate-700\/80,
-  .border-slate-700\/70,
-  .border-slate-700\/60,
-  .border-slate-300,
-  .border-slate-200,
-  .border-slate-100,
-  .border-white\/10,
-  .border-white\/20
-):not(#theme-card-dark):not(#theme-card-dark *) {
-  border-color: #CBD5E1 !important;
-}
-
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .border-slate-800\/50,
-  .border-slate-800\/40,
-  .border-slate-700\/50
-):not(#theme-card-dark):not(#theme-card-dark *) {
-  border-color: #E2E8F0 !important;
-}
-
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-700 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-200 > :not([hidden]) ~ :not([hidden])
-) {
-  border-color: #94A3B8 !important;
-}
-
-:where(html.light, html.theme-light) .website-root :where(
-  .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-700 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
-  .divide-slate-100 > :not([hidden]) ~ :not([hidden])
-) {
-  border-color: #E2E8F0 !important;
-}
-
-/* ============================================================== */
-/* HIGH-CONTRAST CARD & CONTAINER BOUNDARIES IN LIGHT THEME        */
-/* Clean hairline elevation per DESIGN.md                          */
-/* ============================================================== */
-
-/* All public website cards & interactive containers get crisp hairline boundaries */
-:where(html.light, html.theme-light) .website-root :where(
-  .website-card-hover,
-  .glass-panel,
-  .rounded-2xl.border,
-  .rounded-xl.border,
-  .rounded-3xl.border,
-  #problem .rounded-2xl,
-  #workflow .rounded-2xl,
-  #features .rounded-2xl,
-  #how-it-works .rounded-2xl,
-  #who-its-for .rounded-2xl,
-  #product .rounded-2xl,
-  #pricing .rounded-2xl:not(.border-blue-600)
-):not(#theme-card-dark):not(#theme-card-dark *):not(.ellic-spiral-stage):not(.ellic-spiral-stage *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  border-color: #E2E8F0 !important;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
-}
-
-/* Featured blue-bordered card keeps crisp Cobalt highlight in Light Mode */
-:where(html.light, html.theme-light) .website-root .rounded-2xl.border-2.border-blue-600 {
-  border-color: #2563EB !important;
-  box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.2), 0 2px 6px rgba(15, 23, 42, 0.04) !important;
-}
-
-/* Interactive Card Hover in Light Mode */
-:where(html.light, html.theme-light) .website-root .website-card-hover:hover {
-  border-color: #2563EB !important;
-  box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05) !important;
-}
-
-/* Sub-containers & item rows inside cards get distinct contrast and hairline outline */
-:where(html.light, html.theme-light) .website-root :where(
-  .bg-slate-50,
-  .bg-slate-100,
-  .bg-slate-100\/80,
-  .bg-slate-100\/75,
-  .bg-slate-100\/70
-):not(#theme-card-dark *):not(.website-card-hover):not(.rounded-2xl.border-2):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  background-color: #F8FAFC !important;
-  border-color: #E2E8F0 !important;
-}
-
-/* Problem Section: Hairline Matrix Definition in Light Mode */
-:where(html.light, html.theme-light) .website-root #problem .bg-sky-50 {
-  background-color: #EFF6FF !important;
-  border: 1px solid #BFDBFE !important;
-}
-
-/* Problem Section: Connector divider line */
-:where(html.light, html.theme-light) .website-root #problem .h-px {
-  background-color: #E2E8F0 !important;
-}
-
-/* Clean Daylight Elevation Shadows */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .shadow-lg,
-  .shadow-xl,
-  .shadow-2xl
-):not(#theme-card-dark):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
-}
-
-/* High-Contrast Daylight Typography Mapping
-   Step 1: Convert all light/white text classes on surfaces to deep ink (#0F172A / #334155 / #475569) */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .text-white,
-  .text-slate-50,
-  .text-slate-100
-):not(#theme-card-dark):not(#theme-card-dark *):not(.bg-blue-600):not(.bg-blue-600 *):not(.bg-blue-700):not(.bg-blue-700 *):not(.bg-blue-500):not(.bg-blue-500 *):not(.bg-slate-900):not(.bg-slate-900 *):not(.bg-slate-950):not(.bg-slate-950 *):not(.bg-black):not(.bg-black *):not(.website-btn-glow *):not(.website-btn-glow):not(.bg-rose-600):not(.bg-rose-600 *):not(.bg-emerald-600):not(.bg-emerald-600 *):not(.bg-amber-600):not(.bg-amber-600 *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #0F172A !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .text-slate-200,
-  .text-slate-300
-):not(#theme-card-dark):not(#theme-card-dark *):not(.bg-blue-600 *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #334155 !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .text-slate-400,
-  .text-slate-500
-):not(#theme-card-dark):not(#theme-card-dark *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #475569 !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .text-slate-600
-):not(#theme-card-dark):not(#theme-card-dark *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #1E293B !important;
-}
-
-/* Semantic Status & Accent Text Contrast in Daylight Mode (WCAG AA - Eliminates Neon Eye Ache) */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .text-sky-200,
-  .text-sky-300,
-  .text-sky-300\/90,
-  .text-sky-400,
-  .text-sky-400\/80,
-  .text-sky-500
-):not(#theme-card-dark *):not(.bg-blue-600 *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #0284C7 !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay, #save-status-toast) :where(
-  .text-amber-200,
-  .text-amber-200\/80,
-  .text-amber-300,
-  .text-amber-300\/80,
-  .text-amber-300\/90,
-  .text-amber-400,
-  .text-amber-400\/80,
-  .text-amber-400\/90,
-  .text-amber-500
-):not(#theme-card-dark *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #B45309 !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .text-rose-200,
-  .text-rose-200\/90,
-  .text-rose-300,
-  .text-rose-300\/80,
-  .text-rose-300\/90,
-  .text-rose-400,
-  .text-rose-500,
-  .text-red-300,
-  .text-red-400,
-  .text-red-500
-):not(#theme-card-dark *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #BE123C !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .text-cyan-300,
-  .text-cyan-400,
-  .text-cyan-500
-):not(#theme-card-dark *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #0E7490 !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .text-emerald-300,
-  .text-emerald-400,
-  .text-emerald-500
-):not(#theme-card-dark *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #047857 !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .text-indigo-300,
-  .text-indigo-400
-):not(#theme-card-dark *):not(.bg-slate-950 *):not(.ellic-spiral-stage *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #4338CA !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .text-blue-300,
-  .text-blue-400
-):not(#theme-card-dark *):not(.bg-slate-950 *):not(.ellic-spiral-stage *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #1D4ED8 !important;
-}
-
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .text-purple-300,
-  .text-purple-400
-):not(#theme-card-dark *):not(.bg-slate-950 *):not(.ellic-spiral-stage *):not(.ellic-spiral-section):not(.ellic-spiral-section *) {
-  color: #6D28D9 !important;
-}
-
-/* Step 2: Explicitly preserve crisp white (#FFFFFF) text on solid saturated brand/action buttons & badges */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .bg-blue-600,
-  .bg-sky-500,
-  .bg-blue-700,
-  .bg-sky-600,
-  .bg-sky-500,
-  .bg-emerald-600,
-  .bg-emerald-500,
-  .bg-indigo-600,
-  .bg-indigo-500,
-  .bg-rose-600,
-  .bg-rose-500,
-  .bg-red-600,
-  .bg-red-700,
-  .bg-amber-600,
-  .bg-amber-700,
-  .bg-amber-500,
-  .bg-blue-600,
-  .bg-blue-500,
-  .bg-sky-600,
-  .bg-sky-700,
-  .bg-sky-800,
-  .bg-sky-900,
-  .bg-cyan-600,
-  .bg-purple-600,
-  .bg-slate-900,
-  .bg-slate-950,
-  .bg-black,
-  .website-btn-glow,
-  .from-blue-600,
-  .from-blue-500,
-  .from-amber-600,
-  .from-amber-500,
-  .from-indigo-600,
-  .from-indigo-500,
-  .from-rose-600,
-  .from-rose-500
-):where(.text-white, .text-slate-100),
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .bg-blue-600,
-  .bg-sky-500,
-  .bg-blue-700,
-  .bg-sky-600,
-  .bg-sky-500,
-  .bg-emerald-600,
-  .bg-emerald-500,
-  .bg-indigo-600,
-  .bg-indigo-500,
-  .bg-rose-600,
-  .bg-rose-500,
-  .bg-red-600,
-  .bg-red-700,
-  .bg-amber-600,
-  .bg-amber-700,
-  .bg-amber-500,
-  .bg-blue-600,
-  .bg-blue-500,
-  .bg-sky-600,
-  .bg-sky-700,
-  .bg-sky-800,
-  .bg-sky-900,
-  .bg-cyan-600,
-  .bg-purple-600,
-  .bg-slate-900,
-  .bg-slate-950,
-  .bg-black,
-  .website-btn-glow,
-  .from-blue-600,
-  .from-blue-500,
-  .from-amber-600,
-  .from-amber-500,
-  .from-indigo-600,
-  .from-indigo-500,
-  .from-rose-600,
-  .from-rose-500
-) :where(.text-white, .text-slate-100, .text-slate-200),
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) .text-white[style*="background"] {
-  color: #FFFFFF !important;
-}
-
-/* Preserve white text on solid saturated hover states */
-:where(html.light, html.theme-light) :where(.website-root, .ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  .hover\:bg-blue-600:hover,
-  .hover\:bg-sky-500:hover,
-  .hover\:bg-emerald-600:hover,
-  .hover\:bg-emerald-500:hover,
-  .hover\:bg-rose-600:hover,
-  .hover\:bg-rose-500:hover,
-  .hover\:bg-red-600:hover,
-  .hover\:bg-indigo-600:hover,
-  .hover\:bg-indigo-500:hover,
-  .hover\:bg-amber-600:hover,
-  .hover\:bg-amber-500:hover
-):where(.hover\:text-white, .text-white) {
-  color: #FFFFFF !important;
-}
-
-/* Recharts & SVG Data Visualization Daylight Overrides */
-:where(html.light, html.theme-light) .ellix-app-shell .recharts-cartesian-grid line {
-  stroke: #E2E8F0 !important;
-}
-
-:where(html.light, html.theme-light) .ellix-app-shell .recharts-polar-grid-angle line,
-:where(html.light, html.theme-light) .ellix-app-shell .recharts-polar-grid-concentric polygon,
-:where(html.light, html.theme-light) .ellix-app-shell .recharts-polar-grid-concentric circle {
-  stroke: #CBD5E1 !important;
-}
-
-:where(html.light, html.theme-light) .ellix-app-shell .recharts-cartesian-axis-tick-value tspan,
-:where(html.light, html.theme-light) .ellix-app-shell .recharts-polar-angle-axis-tick-value tspan {
-  fill: #475569 !important;
-}
-
-:where(html.light, html.theme-light) .ellix-app-shell .recharts-default-tooltip {
-  background-color: #FFFFFF !important;
-  border-color: #CBD5E1 !important;
-  color: #0F172A !important;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1) !important;
-}
-
-:where(html.light, html.theme-light) .ellix-app-shell .recharts-tooltip-label {
-  color: #0F172A !important;
-  font-weight: 700 !important;
-}
-
-/* Inputs, Selects & Textareas inside App Shell in Light Mode */
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  select,
-  textarea
-) {
-  background-color: #FFFFFF !important;
-  color: #0F172A !important;
-  border-color: #CBD5E1 !important;
-}
-
-:where(html.light, html.theme-light) :where(.ellix-app-shell, #notification-modal-overlay, #settings-modal-overlay, #account-sync-hub-overlay, #keyboard-shortcuts-modal-overlay) :where(
-  input::placeholder,
-  textarea::placeholder
-) {
-  color: #64748B !important;
 }
 
 /* ------------------------------------------------------------- */
@@ -919,10 +325,6 @@ html {
 
 html.dark {
   color-scheme: dark;
-}
-
-html.light {
-  color-scheme: light;
 }
 
 /* ------------------------------------------------------------- */
@@ -1476,30 +878,15 @@ html.light {
   text-rendering: optimizeLegibility;
 }
 
-:where(html.light, html.theme-light) .ellic-spiral-section {
-  background-color: #F8FAFC !important;
-  color: #0F172A !important;
-}
-
 .ellic-spiral-stage {
   background-color: #070B14;
   color: #F8FAFC;
   border-color: rgba(56, 189, 248, 0.24);
 }
 
-:where(html.light, html.theme-light) .ellic-spiral-stage {
-  background-color: #F8FAFC !important;
-  color: #0F172A !important;
-  border-color: rgba(148, 163, 184, 0.45);
-}
-
 .ellic-spiral-card {
   background-color: #0E1726;
   backface-visibility: visible;
-}
-
-:where(html.light, html.theme-light) .ellic-spiral-card {
-  background-color: #FFFFFF;
 }
 
 /* ------------------------------------------------------------- */

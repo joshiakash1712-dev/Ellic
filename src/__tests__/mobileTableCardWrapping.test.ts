@@ -38,7 +38,7 @@ describe('Mobile Table Card Wrapping & Overflow Safeguards', () => {
     const src = readComponent('src/components/retailer/InventoryManager.tsx');
 
     // Mobile card wrapper & header wrapping
-    expect(src).toContain('p-3.5 rounded-xl border bg-slate-950/80 space-y-3 min-w-0 overflow-hidden');
+    expect(src).toContain('p-3.5 rounded-xl border bg-background space-y-3 min-w-0 overflow-hidden');
     expect(src).toContain('flex flex-wrap items-start justify-between gap-2.5');
     expect(src).toContain('min-w-0 flex-1');
     expect(src).toContain('text-right shrink-0 max-w-full tabular-nums');
@@ -47,7 +47,7 @@ describe('Mobile Table Card Wrapping & Overflow Safeguards', () => {
     expect(src).toContain('grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5');
 
     // Wrapped bottom action bar
-    expect(src).toContain('flex flex-wrap items-center justify-between pt-2 border-t border-slate-800/80 gap-2');
+    expect(src).toContain('flex flex-wrap items-center justify-between pt-2 border-t border-border gap-2');
     expect(src).toContain('flex flex-wrap items-center gap-1.5 max-w-full');
   });
 
@@ -55,7 +55,7 @@ describe('Mobile Table Card Wrapping & Overflow Safeguards', () => {
     const src = readComponent('src/components/retailer/BillingPOS.tsx');
 
     expect(src).toContain('grid-cols-[repeat(auto-fill,minmax(min(100%,140px),1fr))]');
-    expect(src).toContain('mt-3 pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-1.5 tabular-nums min-w-0');
+    expect(src).toContain('mt-3 pt-2 border-t border-border flex flex-wrap items-center justify-between gap-1.5 tabular-nums min-w-0');
     expect(src).toContain('flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 tabular-nums min-w-0 overflow-hidden');
   });
 
@@ -82,7 +82,7 @@ describe('Mobile Table Card Wrapping & Overflow Safeguards', () => {
 
     expect(src).toContain('grid grid-cols-1 gap-3 md:hidden');
     expect(src).toContain('hidden md:block overflow-x-auto');
-    expect(src).toContain('p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs flex flex-wrap justify-between items-center gap-2 min-w-0 tabular-nums');
-    expect(src).toContain('p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2.5 min-w-0 overflow-hidden');
+    expect(src).toContain('p-2.5 rounded-xl bg-muted border border-border text-xs flex flex-wrap justify-between items-center gap-2 min-w-0 tabular-nums');
+    expect(src).toContain('p-3.5 rounded-xl bg-muted border border-border flex flex-wrap items-center justify-between gap-2.5 min-w-0 overflow-hidden');
   });
 });

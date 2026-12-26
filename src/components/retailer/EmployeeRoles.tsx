@@ -108,20 +108,20 @@ export const EmployeeRoles: React.FC = () => {
     <div key="employees-ready" className="space-y-6 ellix-fade-in">
       
       {/* Header */}
-      <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="p-5 rounded-xl bg-card border border-border shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-black text-white flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+          <h2 className="text-lg font-black text-foreground flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-foreground" />
             <span>Store Crew &amp; Access Roles</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Define role permissions for Store Owners, Managers, and Crew members{activeStore?.name ? ` at ${activeStore.name}` : ''}.
           </p>
         </div>
 
         <button
           onClick={() => setIsAddModalOpen(true)}
-          className="min-h-[40px] px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95 shrink-0 whitespace-nowrap"
+          className="min-h-[40px] px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-md flex items-center gap-2 transition-all active:scale-95 shrink-0 whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>Add Crew Member</span>
@@ -129,11 +129,11 @@ export const EmployeeRoles: React.FC = () => {
       </div>
 
       {/* Crew Directory Table */}
-      <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg overflow-hidden">
+      <div className="p-5 rounded-xl bg-card border border-border shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-300 tabular-nums">
+          <table className="w-full text-left text-xs text-muted-foreground tabular-nums">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
+              <tr className="border-b border-border text-muted-foreground font-bold uppercase text-[10px]">
                 <th className="pb-3">Crew Member</th>
                 <th className="pb-3">Role</th>
                 <th className="pb-3">Contact</th>
@@ -141,20 +141,20 @@ export const EmployeeRoles: React.FC = () => {
                 <th className="pb-3 text-right">Status / Access</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-border">
               {storeEmployees.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center">
                     <div className="max-w-xs mx-auto space-y-2.5">
-                      <UserCheck className="w-8 h-8 text-slate-600 mx-auto" />
-                      <div className="text-sm font-bold text-white">No store crew added yet</div>
-                      <p className="text-xs text-slate-400">
+                      <UserCheck className="w-8 h-8 text-muted-foreground mx-auto" />
+                      <div className="text-sm font-bold text-foreground">No store crew added yet</div>
+                      <p className="text-xs text-muted-foreground">
                         Add cashiers, managers, or inventory staff to synchronize counter permissions.
                       </p>
                       <button
                         type="button"
                         onClick={() => setIsAddModalOpen(true)}
-                        className="mt-1 min-h-[38px] px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                        className="mt-1 min-h-[38px] px-4 py-1.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-colors"
                       >
                         Add Crew Member
                       </button>
@@ -165,41 +165,41 @@ export const EmployeeRoles: React.FC = () => {
                 storeEmployees.map(emp => {
                   const isOwner = emp.role === 'owner' || emp.role === 'client';
                   return (
-                    <tr key={emp.id} className="hover:bg-slate-800/40 transition-colors">
+                    <tr key={emp.id} className="hover:bg-secondary transition-colors">
                       <td className="py-3">
-                        <div className="font-bold text-white flex items-center gap-2">
+                        <div className="font-bold text-foreground flex items-center gap-2">
                           <span>{emp.name}</span>
                           {isOwner && (
-                            <span className="text-[9px] px-1.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold border border-emerald-500/30">
+                            <span className="text-[9px] px-1.5 py-0.5 rounded-lg bg-primary/20 text-primary-foreground font-extrabold border border-border">
                               STORE OWNER
                             </span>
                           )}
                         </div>
                       </td>
 
-                      <td className="py-3 uppercase font-extrabold text-slate-200">
-                        <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px]">
+                      <td className="py-3 uppercase font-extrabold text-foreground">
+                        <span className="px-2 py-0.5 rounded-lg bg-secondary border border-border text-[10px]">
                           {isOwner ? 'Store Owner' : emp.role.replace('_', ' ')}
                         </span>
                       </td>
 
-                      <td className="py-3 text-slate-400">
+                      <td className="py-3 text-muted-foreground">
                         <div>{emp.email}</div>
-                        <div className="text-[10px] text-slate-500">{emp.phone}</div>
+                        <div className="text-[10px] text-muted-foreground">{emp.phone}</div>
                       </td>
 
                       <td className="py-3">
                         <div className="flex flex-wrap gap-1 text-[9px] font-bold">
-                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.inventoryEdit ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
+                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.inventoryEdit ? 'bg-primary/20 text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>
                             Inventory Control
                           </span>
-                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.reports ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
+                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.reports ? 'bg-primary/20 text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>
                             Reports &amp; GST
                           </span>
-                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.employeeManagement ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
+                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.employeeManagement ? 'bg-primary/20 text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>
                             Crew Management
                           </span>
-                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.restockOrders ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-600'}`}>
+                          <span className={`px-1.5 py-0.5 rounded-md ${emp.permissions.restockOrders ? 'bg-primary/20 text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>
                             Wholesale Restock
                           </span>
                         </div>
@@ -210,10 +210,10 @@ export const EmployeeRoles: React.FC = () => {
                           onClick={() => toggleStatus(emp)}
                           disabled={isOwner}
                           className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border inline-flex items-center gap-1 transition-all ${
-                            emp.status === 'active'
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                              : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                          }`}
+ emp.status === 'active'
+ ? 'bg-primary/15 text-primary-foreground border-border'
+ : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+ }`}
                         >
                           <CheckCircle className="w-3 h-3 shrink-0" />
                           <span>{emp.status === 'active' ? 'Active' : 'Inactive'}</span>
@@ -230,18 +230,18 @@ export const EmployeeRoles: React.FC = () => {
 
       {/* Add Crew Member Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0A0E1A]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#161D2C] border border-slate-700/80 text-slate-100 rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-[#121826] shrink-0">
-              <h3 className="text-base font-bold text-white">Add Crew Member</h3>
-              <button onClick={() => setIsAddModalOpen(false)} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-card border border-border text-foreground rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-card shrink-0">
+              <h3 className="text-base font-bold text-foreground">Add Crew Member</h3>
+              <button onClick={() => setIsAddModalOpen(false)} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleAddSubmit} className="p-5 sm:p-6 space-y-3 text-xs overflow-y-auto flex-1">
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Full Name *</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Full Name *</label>
                 <input
                   type="text"
                   value={name}
@@ -250,11 +250,11 @@ export const EmployeeRoles: React.FC = () => {
                     if (errors.name) setErrors(prev => { const n = { ...prev }; delete n.name; return n; });
                   }}
                   placeholder="e.g. Kavita Vernekar"
-                  className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white transition-colors ${
-                    errors.name
-                      ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                      : 'border-slate-700/80 focus:border-emerald-500'
-                  }`}
+                  className={`w-full bg-background border rounded-lg p-2.5 text-foreground transition-colors ${
+ errors.name
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                 />
                 {errors.name && (
                   <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -265,7 +265,7 @@ export const EmployeeRoles: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Email Address *</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Email Address *</label>
                 <input
                   type="email"
                   value={email}
@@ -274,11 +274,11 @@ export const EmployeeRoles: React.FC = () => {
                     if (errors.email) setErrors(prev => { const n = { ...prev }; delete n.email; return n; });
                   }}
                   placeholder="e.g. kavita@company.com"
-                  className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white transition-colors ${
-                    errors.email
-                      ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                      : 'border-slate-700/80 focus:border-emerald-500'
-                  }`}
+                  className={`w-full bg-background border rounded-lg p-2.5 text-foreground transition-colors ${
+ errors.email
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                 />
                 {errors.email && (
                   <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -289,7 +289,7 @@ export const EmployeeRoles: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Phone</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Phone</label>
                 <input
                   type="text"
                   value={phone}
@@ -298,11 +298,11 @@ export const EmployeeRoles: React.FC = () => {
                     if (errors.phone) setErrors(prev => { const n = { ...prev }; delete n.phone; return n; });
                   }}
                   placeholder="+91 98765 43210"
-                  className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white transition-colors ${
-                    errors.phone
-                      ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                      : 'border-slate-700/80 focus:border-emerald-500'
-                  }`}
+                  className={`w-full bg-background border rounded-lg p-2.5 text-foreground transition-colors ${
+ errors.phone
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                 />
                 {errors.phone && (
                   <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -313,11 +313,11 @@ export const EmployeeRoles: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Role Type</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Role Type</label>
                 <select
                   value={role}
                   onChange={e => handleRoleChange(e.target.value as any)}
-                  className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white"
+                  className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground"
                 >
                   <option value="owner">Owner</option>
                   <option value="manager">Manager</option>
@@ -327,7 +327,7 @@ export const EmployeeRoles: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-colors active:scale-[0.99]"
+                className="w-full py-2.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground font-bold text-xs shadow-md transition-colors active:scale-[0.99]"
               >
                 Add Crew Member
               </button>

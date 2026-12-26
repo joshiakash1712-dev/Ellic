@@ -1,0 +1,917 @@
+@import url('https://db.onlinewebfonts.com/c/e66905e07608167a84e6ad52f638c3c6?family=Helvetica+Now+Var');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+}
+
+/* ------------------------------------------------------------- */
+/* BRAND COLOR TOKENS & SYSTEM THEME VARIABLES (PHASE 3B)        */
+/* ------------------------------------------------------------- */
+:root {
+  /* shadcn UI Standard Tokens (Dark Monochrome Only) */
+  --background: #09090B;
+  --foreground: #FAFAFA;
+  --card: #111113;
+  --card-foreground: #FAFAFA;
+  --popover: #111113;
+  --popover-foreground: #FAFAFA;
+  --primary: #FAFAFA;
+  --primary-foreground: #18181B;
+  --secondary: #1F1F23;
+  --secondary-foreground: #FAFAFA;
+  --muted: #18181B;
+  --muted-foreground: #A1A1AA;
+  --accent: #1F1F23;
+  --accent-foreground: #FAFAFA;
+  --destructive: #EF4444;
+  --destructive-foreground: #FAFAFA;
+  --border: #27272A;
+  --input: #27272A;
+  --ring: #D4D4D8;
+  --sidebar: #0C0C0E;
+  --sidebar-foreground: #FAFAFA;
+  --sidebar-accent: #1F1F23;
+  --sidebar-accent-foreground: #FAFAFA;
+  --sidebar-border: #27272A;
+
+  /* Brand Palette — Cyber Sapphire & Obsidian Cobalt */
+
+  --color-brand-primary: #2563EB;        /* blue-600: Electric Cobalt */
+  --color-brand-primary-light: #3B82F6;  /* blue-500: Electric Blue */
+  --color-brand-accent: #0284C7;         /* sky-600: Deep Sapphire */
+  --color-brand-highlight: #38BDF8;      /* sky-400: Ice Cyan */
+  --color-brand-dark: #070B14;           /* Level 0: Obsidian Midnight */
+  --color-brand-surface-dark: #0E1726;   /* Level 1: Midnight Navy */
+  --color-brand-bg-dark: #070B14;        /* Dark mode Level 0 */
+  --gradient-brand: linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #38BDF8 100%);
+
+  /* Surface Hierarchy Tokens (Dark Default) */
+  --ellix-bg-level-0: #070B14;           /* Application background */
+  --ellix-surface-level-1: #0E1726;      /* Standard card / panel / table surface */
+  --ellix-surface-level-2: #152238;      /* Elevated card / dropdown / modal surface */
+  --ellix-surface-level-3: rgba(7, 11, 20, 0.85); /* Special overlay / dialog backdrop */
+
+  /* Border Tokens */
+  --ellix-border-subtle: rgba(148, 163, 184, 0.14);
+  --ellix-border-default: rgba(148, 163, 184, 0.22);
+  --ellix-border-strong: rgba(37, 99, 235, 0.45);
+
+  /* Text Hierarchy Tokens */
+  --ellix-text-primary: #F8FAFC;
+  --ellix-text-secondary: #94A3B8;
+  --ellix-text-muted: #64748B;
+
+  /* Semantic Status Tokens */
+  --ellix-status-success: #2563EB;
+  --ellix-status-warning: #F59E0B;
+  --ellix-status-danger: #F43F5E;
+
+  /* Border Radius Scale */
+  --ellix-radius-sm: 0.5rem;             /* 8px  - rounded-lg (controls, buttons, inputs, badges) */
+  --ellix-radius-md: 0.75rem;            /* 12px - rounded-xl (cards, panels, tables) */
+  --ellix-radius-lg: 1rem;               /* 16px - rounded-2xl (dialogs, prominent containers) */
+
+  /* Elevation Shadows */
+  --ellix-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.22);
+  --ellix-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --ellix-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.48);
+
+  /* Motion & Transition Tokens */
+  --ellix-transition-duration: 0.3s;
+  --ellix-transition-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ellix-motion-fast: 150ms;
+  --ellix-motion-medium: 320ms;
+  --ellix-motion-slow: 700ms;
+  --ellix-motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark,
+html.dark {
+  --background: #09090B;
+  --foreground: #FAFAFA;
+  --card: #111113;
+  --card-foreground: #FAFAFA;
+  --popover: #111113;
+  --popover-foreground: #FAFAFA;
+  --primary: #FAFAFA;
+  --primary-foreground: #18181B;
+  --secondary: #1F1F23;
+  --secondary-foreground: #FAFAFA;
+  --muted: #18181B;
+  --muted-foreground: #A1A1AA;
+  --accent: #1F1F23;
+  --accent-foreground: #FAFAFA;
+  --destructive: #EF4444;
+  --destructive-foreground: #FAFAFA;
+  --border: #27272A;
+  --input: #27272A;
+  --ring: #D4D4D8;
+  --sidebar: #0C0C0E;
+  --sidebar-foreground: #FAFAFA;
+  --sidebar-accent: #1F1F23;
+  --sidebar-accent-foreground: #FAFAFA;
+  --sidebar-border: #27272A;
+  --color-brand-text-accent: #38BDF8;
+  --ellix-bg-level-0: #070B14;
+  --ellix-surface-level-1: #0E1726;
+  --ellix-surface-level-2: #152238;
+  --ellix-border-subtle: rgba(148, 163, 184, 0.14);
+  --ellix-border-default: rgba(148, 163, 184, 0.22);
+  --ellix-text-primary: #F8FAFC;
+  --ellix-text-secondary: #94A3B8;
+  --ellix-text-muted: #64748B;
+}
+
+/* ------------------------------------------------------------- */
+/* SURFACE HIERARCHY & GLASSMORPHISM DESIGN TOKENS               */
+/* ------------------------------------------------------------- */
+.ellix-bg-0 {
+  background-color: var(--ellix-bg-level-0);
+}
+
+.ellix-surface-1 {
+  background-color: var(--ellix-surface-level-1);
+  border: 1px solid var(--ellix-border-subtle);
+  box-shadow: var(--ellix-shadow-sm);
+}
+
+.ellix-surface-2 {
+  background-color: var(--ellix-surface-level-2);
+  border: 1px solid var(--ellix-border-default);
+  box-shadow: var(--ellix-shadow-md);
+}
+
+.ellix-surface-inner {
+  background-color: var(--ellix-surface-inner, #F1F5F9);
+  border: 1px solid var(--ellix-border-subtle);
+}
+
+.glass-panel {
+  background-color: #0E1726;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+}
+
+.dark .glass-panel,
+html.dark .glass-panel {
+  background-color: rgba(14, 23, 38, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* Interactive hover enhancement for clickable cards & buttons */
+.glass-panel-interactive {
+  transition:
+    transform var(--ellix-transition-duration) var(--ellix-transition-ease),
+    box-shadow var(--ellix-transition-duration) var(--ellix-transition-ease),
+    border-color var(--ellix-transition-duration) var(--ellix-transition-ease);
+}
+
+.glass-panel-interactive:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), 0 0 16px rgba(37, 99, 235, 0.15);
+}
+
+/* ------------------------------------------------------------- */
+/* ICON, FOCUS, & NUMERIC TYPOGRAPHY NORMALIZATION               */
+/* ------------------------------------------------------------- */
+svg.lucide {
+  stroke-width: 1.75px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+}
+
+.dark button:focus-visible,
+.dark a:focus-visible,
+.dark input:focus-visible,
+.dark select:focus-visible,
+.dark textarea:focus-visible,
+.dark [tabindex]:focus-visible {
+  outline: 2px solid #38BDF8;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35);
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.font-mono,
+table td,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------- */
+/* GLOBAL VIEWPORT CONTAINMENT & OVERFLOW PREVENTION             */
+/* ------------------------------------------------------------- */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  position: relative;
+}
+
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Fixed Application Shell Independent Scrolling */
+html.app-fixed-shell,
+html.app-fixed-shell body,
+html.app-fixed-shell #root {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+
+.ellix-app-shell {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+/* Subtle modern scrollbar for main workstage */
+#main-workstage::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+#main-workstage::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#main-workstage::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+
+#main-workstage::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.45);
+}
+
+/* Base transitions for smooth theme switching */
+html {
+  transition: background-color 0.25s ease, color 0.25s ease;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------- */
+/* WEBSITE-ONLY CURSOR & HOVER STYLES (ISOLATED FROM APPLICATION)*/
+/* ------------------------------------------------------------- */
+.website-root {
+  /* Scope root marker for landing website only */
+}
+
+/* Website Interactive Card Hover Transitions (Restrained Hairline Highlight) */
+.website-root .website-card-hover {
+  position: relative;
+  transition:
+    border-color var(--ellix-motion-fast) var(--ellix-motion-ease),
+    background-color var(--ellix-motion-fast) var(--ellix-motion-ease);
+}
+
+.website-root .website-card-hover:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+.dark .website-root .website-card-hover:hover {
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+/* Website Primary Action Button Restrained Interaction */
+.website-root .website-btn-glow {
+  backface-visibility: hidden;
+  transition:
+    background-color 160ms var(--ellix-motion-ease),
+    border-color 160ms var(--ellix-motion-ease),
+    transform 100ms var(--ellix-motion-ease);
+}
+
+.website-root .website-btn-glow:active {
+  transform: scale(0.985);
+}
+
+/* Website Interactive Tab & Nav Hover Glow with 0 -> 100% Sapphire Indicator (Section 8) */
+.website-root .website-nav-hover {
+  position: relative;
+  transition: color 160ms var(--ellix-motion-ease), background-color 180ms var(--ellix-motion-ease);
+}
+
+.website-root .website-nav-hover::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 14px;
+  right: 14px;
+  height: 1.5px;
+  border-radius: 9999px;
+  background-color: #2563EB;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms var(--ellix-motion-ease), opacity 180ms var(--ellix-motion-ease);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.website-root .website-nav-hover:hover {
+  color: #2563EB;
+}
+
+.website-root .website-nav-hover:hover::after {
+  transform: scaleX(1);
+  opacity: 0.75;
+}
+
+/* ScrollTrigger Active Section Ambient Accent */
+.website-root main > section {
+  transition: border-color 0.45s var(--ellix-motion-ease), background-color 0.3s ease;
+}
+
+.website-root main > section.ellix-section-inview {
+  border-color: rgba(37, 99, 235, 0.22);
+}
+
+/* Subtle Hero & Workflow Ambient Animations */
+@keyframes ellixAmbientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) scale(1.04);
+  }
+}
+
+@keyframes ellixSignalTrace {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+.ellix-ambient-drift {
+  animation: ellixAmbientDrift 14s ease-in-out infinite;
+}
+
+.ellix-signal-trace {
+  animation: ellixSignalTrace 3.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ellix-ambient-drift,
+  .ellix-signal-trace {
+    animation: none !important;
+  }
+  .website-root .website-card-hover:hover,
+  .website-root .website-btn-glow:hover {
+    transform: none !important;
+  }
+}
+
+/* ------------------------------------------------------------- */
+/* SECTION 17: SCROLL-TRIGGERED CHART REVEAL ANIMATIONS          */
+/* Bars grow from bottom to top; lines draw from left to right   */
+/* ------------------------------------------------------------- */
+.scroll-chart-reveal .recharts-bar-rectangle path,
+.scroll-chart-reveal .recharts-bar-rectangle rect {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transform: scaleY(0);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    transform 680ms var(--ellix-motion-ease),
+    opacity 320ms var(--ellix-motion-ease);
+}
+
+.scroll-chart-reveal[data-bar-direction="horizontal"] .recharts-bar-rectangle path,
+.scroll-chart-reveal[data-bar-direction="horizontal"] .recharts-bar-rectangle rect {
+  transform-origin: left bottom;
+  transform: scaleX(0) scaleY(0.4);
+}
+
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle rect {
+  transform: scaleY(1) scaleX(1);
+  opacity: 1;
+}
+
+/* Subtle left-to-right stagger across bar columns */
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(1) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(1) rect { transition-delay: 0ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(2) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(2) rect { transition-delay: 45ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(3) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(3) rect { transition-delay: 90ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(4) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(4) rect { transition-delay: 135ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(5) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(5) rect { transition-delay: 180ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(6) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(6) rect { transition-delay: 225ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(7) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(7) rect { transition-delay: 270ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(8) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(8) rect { transition-delay: 315ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(n+9) path,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-bar-rectangle:nth-child(n+9) rect { transition-delay: 360ms; }
+
+/* Lines & Area Curves Draw Smoothly from Left to Right */
+.scroll-chart-reveal .recharts-line,
+.scroll-chart-reveal .recharts-area {
+  clip-path: inset(0 100% 0 0);
+  opacity: 0.25;
+  will-change: clip-path, opacity;
+  transition:
+    clip-path 840ms var(--ellix-motion-ease) 60ms,
+    opacity 420ms var(--ellix-motion-ease) 60ms;
+}
+
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-line,
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-area {
+  clip-path: inset(0 0% 0 0);
+  opacity: 1;
+}
+
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-line:nth-of-type(2),
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-area:nth-of-type(2) {
+  transition-delay: 130ms;
+}
+
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-line:nth-of-type(3),
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-area:nth-of-type(3) {
+  transition-delay: 200ms;
+}
+
+/* Pie & Donut Segments Smooth Reveal */
+.scroll-chart-reveal .recharts-pie-sector path {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transform: scale(0.84);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    transform 640ms var(--ellix-motion-ease),
+    opacity 360ms var(--ellix-motion-ease);
+}
+
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-pie-sector path {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-pie-sector:nth-child(1) path { transition-delay: 0ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-pie-sector:nth-child(2) path { transition-delay: 55ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-pie-sector:nth-child(3) path { transition-delay: 110ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-pie-sector:nth-child(4) path { transition-delay: 165ms; }
+.scroll-chart-reveal[data-chart-revealed="true"] .recharts-pie-sector:nth-child(n+5) path { transition-delay: 220ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-chart-reveal .recharts-bar-rectangle path,
+  .scroll-chart-reveal .recharts-bar-rectangle rect,
+  .scroll-chart-reveal .recharts-pie-sector path {
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+  .scroll-chart-reveal .recharts-line,
+  .scroll-chart-reveal .recharts-area {
+    clip-path: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+}
+
+/* Skeleton Screens Shimmer Effect */
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Smooth fade-in reveal when a skeleton completes and ready section mounts */
+@keyframes ellixFadeInSmooth {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.ellix-fade-in {
+  animation: ellixFadeInSmooth 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ellix-fade-in {
+    animation: none !important;
+  }
+}
+
+/* ============================================================== */
+/* HIGH-LEGIBILITY PRINT STYLES FOR INVOICES, RECEIPTS & REPORTS  */
+/* ============================================================== */
+@media print {
+  /* 1. Page Geometry & Color Optimization */
+  @page {
+    margin: 10mm 12mm;
+    size: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body,
+  #root,
+  main,
+  .website-root,
+  .ellix-app-shell {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    color: #000000 !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  /* 2. Hide Navigation, UI Chrome, Action Toolbars & Interactive Controls */
+  nav,
+  header,
+  footer,
+  aside,
+  .website-cursor,
+  .fixed.top-0,
+  .sticky.top-0,
+  .cookie-banner,
+  .toast,
+  #save-status-toast,
+  .first-time-guide-banner,
+  button,
+  .btn,
+  input[type="button"],
+  input[type="submit"],
+  select,
+  .cursor-pointer,
+  [data-cursor],
+  [data-magnetic],
+  .ellix-ambient-drift,
+  .ellix-signal-trace,
+  .scroll-chart-reveal-trigger,
+  .recharts-tooltip-wrapper,
+  .recharts-default-tooltip {
+    display: none !important;
+  }
+
+  /* 3. Modal Container Unwrapping for Print (Invoices, Receipts, Barcodes) */
+  /* When printing from a modal, eliminate modal backdrops and stretch content to print page */
+  .fixed.inset-0,
+  [role="dialog"],
+  .modal-backdrop,
+  #notification-modal-overlay,
+  #settings-modal-overlay,
+  #account-sync-hub-overlay {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    display: block !important;
+  }
+
+  /* Modal Card Wrapper: Strip glassmorphism, dark panels & shadows */
+  .glass-panel,
+  .rounded-2xl,
+  .rounded-xl,
+  .rounded-3xl {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Hide modal action headers and toolbars (Share buttons, Close, Template selector) */
+  .glass-panel > div:first-child:has(button),
+  .glass-panel > div:last-child:has(button),
+  .modal-header,
+  .modal-footer {
+    display: none !important;
+  }
+
+  /* 4. Invoice & Report Document Presentation */
+  #invoice-print-area,
+  #barcode-print-area,
+  .invoice-container,
+  [data-invoice-template],
+  .bg-white.text-slate-900.font-sans,
+  .max-w-4xl {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    background-color: #FFFFFF !important;
+    color: #000000 !important;
+    display: block !important;
+    visibility: visible !important;
+  }
+
+  /* Keep crisp hairline borders on invoice tables, boxes, and summary sections */
+  table,
+  th,
+  td,
+  .border,
+  .border-2,
+  .border-t,
+  .border-b,
+  .border-r,
+  .border-l,
+  .border-t-2,
+  .border-b-2 {
+    border-color: #000000 !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  th {
+    background-color: #F1F5F9 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+    border-bottom: 1.5px solid #000000 !important;
+  }
+
+  td {
+    color: #000000 !important;
+    border-bottom: 1px solid #CBD5E1 !important;
+  }
+
+  /* 5. Page Break Avoidance & Legibility Controls */
+  .break-inside-avoid,
+  .invoice-summary,
+  .invoice-totals,
+  .invoice-footer,
+  .tax-breakup,
+  .bank-details,
+  .signature-block,
+  .report-card,
+  .website-card-hover {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Links & Typography */
+  a {
+    text-decoration: none !important;
+    color: #000000 !important;
+  }
+
+  a[href]::after {
+    content: none !important;
+  }
+
+  /* Font legibility & tabular numbers */
+  body, p, span, div, td, th {
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+  }
+
+  h1 { font-size: 18pt !important; font-weight: 800 !important; }
+  h2 { font-size: 15pt !important; font-weight: 800 !important; }
+  h3 { font-size: 13pt !important; font-weight: 700 !important; }
+  h4 { font-size: 11pt !important; font-weight: 700 !important; }
+
+  /* Ensure thermal receipts (58mm / 80mm) fit narrow rolls if configured */
+  [data-paper-size="58mm"],
+  .thermal-58mm {
+    width: 58mm !important;
+    max-width: 58mm !important;
+    font-size: 8pt !important;
+  }
+
+  [data-paper-size="80mm"],
+  .thermal-80mm {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    font-size: 9pt !important;
+  }
+
+  /* QR codes and barcode images must stay visible and sharp */
+  img,
+  svg,
+  canvas {
+    max-width: 100% !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Charts in Reports: clean high-contrast presentation */
+  .recharts-responsive-container,
+  .recharts-wrapper {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
+
+/* Mercury / Neural Liquid Physics Parallax Animation */
+@keyframes float {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(6vw, 8vh) scale(1.15);
+  }
+  66% {
+    transform: translate(-4vw, 5vh) scale(0.9);
+  }
+  100% {
+    transform: translate(4vw, -6vh) scale(1.08);
+  }
+}
+
+/* ------------------------------------------------------------- */
+/* ELLIC 3D SPIRAL STAGE & THREEUI SHADER FRAME UTILITIES        */
+/* ------------------------------------------------------------- */
+@layer components {
+  .shader-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+  }
+}
+
+.ellic-spiral-section {
+  background-color: #070B14;
+  color: #F8FAFC;
+  isolation: isolate;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.ellic-spiral-stage {
+  background-color: #070B14;
+  color: #F8FAFC;
+  border-color: rgba(56, 189, 248, 0.24);
+}
+
+.ellic-spiral-card {
+  background-color: #0E1726;
+  backface-visibility: visible;
+}
+
+/* ------------------------------------------------------------- */
+/* FIXED BACKGROUND VIDEO SHOWCASE SECTION                       */
+/* ------------------------------------------------------------- */
+.ellix-video-showcase,
+.ellix-video-showcase * {
+  font-family: 'Helvetica Now Var', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+.ellix-video-showcase {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100vh;
+  padding: 70px 32px 32px 32px;
+  background: transparent;
+}
+
+@media (max-width: 900px) {
+  .ellix-video-showcase {
+    padding: 90px 18px 32px 18px;
+  }
+}
+
+

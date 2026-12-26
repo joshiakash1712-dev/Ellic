@@ -10,7 +10,7 @@ export const POSSkeleton: React.FC = () => {
       aria-label="Loading POS Terminal Data"
     >
       {/* Active Store Visibility Header Skeleton (Exact match to BillingPOS top bar) */}
-      <div className="bg-[#121826] border border-emerald-500/25 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-card border border-border rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Skeleton variant="circular" className="w-2 h-2 shrink-0" />
           <Skeleton className="h-3.5 w-20" />
@@ -19,7 +19,7 @@ export const POSSkeleton: React.FC = () => {
         <Skeleton className="h-3.5 w-32" />
       </div>
       {/* Mobile Tab Toggle Placeholder (shown on smaller screens) */}
-      <div className="lg:hidden mb-4 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-1">
+      <div className="lg:hidden mb-4 p-1 rounded-xl bg-card border border-border grid grid-cols-2 gap-1">
         <Skeleton className="h-9 rounded-lg" />
         <Skeleton className="h-9 rounded-lg" />
       </div>
@@ -50,10 +50,10 @@ export const POSSkeleton: React.FC = () => {
             {[1, 2, 3, 4, 5, 6].map((item) => (
               <div
                 key={item}
-                className="p-3.5 rounded-2xl glass-panel shadow-md flex flex-col justify-between gap-3 border border-slate-200/60 dark:border-slate-800/80"
+                className="p-3.5 rounded-xl bg-card flex flex-col justify-between gap-3 border border-border"
               >
                 {/* Product Thumbnail Placeholder */}
-                <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900/60 flex items-center justify-center">
+                <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-background flex items-center justify-center">
                   <Skeleton className="w-full h-full rounded-xl" />
                 </div>
 
@@ -67,7 +67,7 @@ export const POSSkeleton: React.FC = () => {
                 </div>
 
                 {/* Price & Add to Cart button */}
-                <div className="pt-2 border-t border-slate-200/50 dark:border-slate-800/60 flex items-center justify-between gap-2">
+                <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
                   <Skeleton className="h-5 w-16" />
                   <Skeleton className="h-8 w-16 rounded-lg" />
                 </div>
@@ -80,7 +80,7 @@ export const POSSkeleton: React.FC = () => {
         {/* RIGHT COLUMN: ACTIVE CART & CHECKOUT TERMINAL            */}
         {/* ========================================================= */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="p-5 rounded-2xl glass-panel shadow-xl space-y-5 border border-slate-200/60 dark:border-slate-800/80">
+          <div className="p-5 rounded-xl bg-card space-y-5 border border-border">
             {/* Customer Selector Dropdown */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -91,7 +91,7 @@ export const POSSkeleton: React.FC = () => {
             </div>
 
             {/* Current Bill Header */}
-            <div className="pt-3 border-t border-slate-200/50 dark:border-slate-800/60 flex items-center justify-between">
+            <div className="pt-3 border-t border-border flex items-center justify-between">
               <div className="space-y-1">
                 <Skeleton className="h-4 w-28" />
                 <Skeleton className="h-3 w-20" />
@@ -104,7 +104,7 @@ export const POSSkeleton: React.FC = () => {
               {[1, 2, 3].map((row) => (
                 <div
                   key={row}
-                  className="p-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-900/50 border border-slate-200/50 dark:border-slate-800/50 flex items-center justify-between gap-3"
+                  className="p-2.5 rounded-xl bg-background border border-border flex items-center justify-between gap-3"
                 >
                   <div className="space-y-1 flex-1">
                     <Skeleton className="h-3.5 w-3/4" />
@@ -122,7 +122,7 @@ export const POSSkeleton: React.FC = () => {
             </div>
 
             {/* Pricing & GST Tax Breakdown */}
-            <div className="p-3.5 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800/50 space-y-2 text-xs">
+            <div className="p-3.5 rounded-xl bg-background border border-border space-y-2 text-xs">
               <div className="flex justify-between">
                 <Skeleton className="h-3 w-16" />
                 <Skeleton className="h-3 w-14" />
@@ -131,7 +131,7 @@ export const POSSkeleton: React.FC = () => {
                 <Skeleton className="h-3 w-20" />
                 <Skeleton className="h-3 w-12" />
               </div>
-              <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/60 flex justify-between">
+              <div className="pt-2 border-t border-border flex justify-between">
                 <Skeleton className="h-5 w-24" />
                 <Skeleton className="h-5 w-20" />
               </div>

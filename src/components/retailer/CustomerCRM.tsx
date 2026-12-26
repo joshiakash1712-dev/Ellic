@@ -236,16 +236,16 @@ export const CustomerCRM: React.FC = () => {
     <div key="crm-ready" className="space-y-6 ellix-fade-in">
       
       {/* Module Header & High-Level Actions */}
-      <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="p-5 rounded-xl bg-card border border-border shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-black text-white flex items-center gap-2 flex-wrap">
-            <Users className="w-5 h-5 text-emerald-400 shrink-0" />
+          <h2 className="text-lg font-black text-foreground flex items-center gap-2 flex-wrap">
+            <Users className="w-5 h-5 text-foreground shrink-0" />
             <span>Customer CRM & Batch Template Assignment</span>
-            <span className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono font-bold tabular-nums">
+            <span className="text-xs px-2 py-0.5 rounded-lg bg-primary/20 text-primary-foreground border border-border font-mono font-bold tabular-nums">
               {storeCustomers.length} Profiles
             </span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Segment customer groups based on purchase tier and batch assign custom invoice branding templates.
           </p>
         </div>
@@ -253,16 +253,16 @@ export const CustomerCRM: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           <button
             onClick={handleAutoGroupSmartAssign}
-            className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all active:scale-95"
+            className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground border border-border text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all active:scale-95"
             title="Automatically group customers by purchase volume tier and assign matching invoice designs"
           >
-            <Sparkles className="w-4 h-4 text-emerald-400" />
+            <Sparkles className="w-4 h-4 text-foreground" />
             <span>Smart Auto-Assign All</span>
           </button>
 
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95 shrink-0"
+            className="px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-md flex items-center gap-2 transition-all active:scale-95 shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>New Customer Profile</span>
@@ -272,7 +272,7 @@ export const CustomerCRM: React.FC = () => {
 
       {/* Quick Tier Preset Filter Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none tabular-nums">
-        <span className="text-[11px] font-bold text-slate-500 shrink-0 uppercase tracking-wider flex items-center gap-1">
+        <span className="text-[11px] font-bold text-muted-foreground shrink-0 uppercase tracking-wider flex items-center gap-1">
           <SlidersHorizontal className="w-3.5 h-3.5" />
           <span>Tier Filter:</span>
         </span>
@@ -287,15 +287,15 @@ export const CustomerCRM: React.FC = () => {
             key={filter.id}
             onClick={() => setTierFilter(filter.id as any)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all border flex items-center gap-1.5 ${
-              tierFilter === filter.id
-                ? 'bg-emerald-500 text-white border-emerald-400 shadow-md shadow-emerald-500/20'
-                : 'bg-[#121826] text-slate-400 border-slate-800 hover:text-white hover:bg-slate-800'
-            }`}
+ tierFilter === filter.id
+ ? 'bg-primary text-primary-foreground border-border shadow-md'
+ : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-secondary'
+ }`}
           >
             <span>{filter.label}</span>
             <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-              tierFilter === filter.id ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
-            }`}>
+ tierFilter === filter.id ? 'bg-white/20 text-foreground' : 'bg-secondary text-muted-foreground'
+ }`}>
               {filter.count}
             </span>
           </button>
@@ -304,21 +304,21 @@ export const CustomerCRM: React.FC = () => {
 
       {/* Floating / Sticky Batch Action Bar when items selected */}
       {selectedCustomerIds.length > 0 && (
-        <div className="p-4 rounded-xl glass-panel relative shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in slide-in-from-top-2 duration-200 overflow-hidden">
+        <div className="p-4 rounded-xl bg-card relative shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in slide-in-from-top-2 duration-200 overflow-hidden">
           {/* Subtle brand refraction backdrop */}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-emerald-600/15 via-teal-600/10 to-emerald-600/15 pointer-events-none" />
+          <div className="absolute inset-0 -z-10 bg-card pointer-events-none" />
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-extrabold text-sm tabular-nums">
+            <div className="w-9 h-9 rounded-lg bg-primary/20 border border-border flex items-center justify-center text-primary-foreground font-extrabold text-sm tabular-nums">
               {selectedCustomerIds.length}
             </div>
             <div>
-              <div className="text-xs font-bold text-white flex items-center gap-2">
+              <div className="text-xs font-bold text-foreground flex items-center gap-2">
                 <span>Batch Selection Active</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold uppercase tabular-nums">
+                <span className="text-[10px] px-2 py-0.5 rounded-lg bg-primary/20 text-primary-foreground font-extrabold uppercase tabular-nums">
                   {selectedCustomerIds.length} Customer(s)
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-muted-foreground">
                 Choose a custom invoice design template to apply to all selected customer profiles.
               </p>
             </div>
@@ -330,7 +330,7 @@ export const CustomerCRM: React.FC = () => {
                 setTargetTemplateId(invoiceTemplates[0]?.id || '');
                 setIsBatchModalOpen(true);
               }}
-              className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold shadow-lg shadow-emerald-500/25 flex items-center gap-2 transition-all active:scale-95"
+              className="px-4 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-sm flex items-center gap-2 transition-all active:scale-95"
             >
               <Palette className="w-4 h-4" />
               <span>Assign Invoice Template</span>
@@ -338,7 +338,7 @@ export const CustomerCRM: React.FC = () => {
 
             <button
               onClick={() => setSelectedCustomerIds([])}
-              className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white text-xs font-bold transition-colors"
+              className="px-3 py-2 rounded-lg bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-bold transition-colors"
             >
               Clear Selection
             </button>
@@ -350,29 +350,29 @@ export const CustomerCRM: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
         
         {/* Left Column: Customer Directory with Checkboxes */}
-        <div className="xl:col-span-5 p-4 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-3">
+        <div className="xl:col-span-5 p-4 rounded-xl bg-card border border-border shadow-sm space-y-3">
           
           <div className="flex items-center justify-between gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search name, phone, tier..."
-                className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-background border border-border rounded-lg pl-9 pr-4 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-border"
               />
             </div>
 
             <button
               onClick={handleSelectAllFiltered}
-              className="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 shrink-0 flex items-center gap-1"
+              className="px-2.5 py-2 rounded-lg bg-secondary hover:bg-accent text-muted-foreground text-[11px] font-bold border border-border shrink-0 flex items-center gap-1"
               title="Select all visible filtered profiles"
             >
               {filteredCustomers.length > 0 && filteredCustomers.every(c => selectedCustomerIds.includes(c.id)) ? (
-                <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
+                <CheckSquare className="w-3.5 h-3.5 text-foreground" />
               ) : (
-                <Square className="w-3.5 h-3.5 text-slate-400" />
+                <Square className="w-3.5 h-3.5 text-muted-foreground" />
               )}
               <span>Select All</span>
             </button>
@@ -380,12 +380,12 @@ export const CustomerCRM: React.FC = () => {
 
           <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
             {filteredCustomers.length === 0 ? (
-              <div className="py-12 px-4 text-center text-xs text-slate-400 space-y-3 bg-[#0A0E1A]/60 rounded-xl border border-slate-800">
-                <Users className="w-9 h-9 text-slate-600 mx-auto" />
-                <div className="font-bold text-white text-sm">
+              <div className="py-12 px-4 text-center text-xs text-muted-foreground space-y-3 bg-background rounded-xl border border-border">
+                <Users className="w-9 h-9 text-muted-foreground mx-auto" />
+                <div className="font-bold text-foreground text-sm">
                   {searchQuery ? 'No matching customers found' : 'No customers added yet'}
                 </div>
-                <p className="text-slate-400 max-w-xs mx-auto">
+                <p className="text-muted-foreground max-w-xs mx-auto">
                   {searchQuery
                     ? 'Try searching with a different name, phone number, or segment.'
                     : 'Customer profiles are saved automatically at POS or can be added here to track Khata credit and loyalty points.'}
@@ -394,7 +394,7 @@ export const CustomerCRM: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>New Customer Profile</span>
@@ -412,45 +412,45 @@ export const CustomerCRM: React.FC = () => {
                     key={cust.id}
                     onClick={() => setSelectedCust(cust)}
                     className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 tabular-nums ${
-                      isActive
-                        ? 'bg-[#161D2C] border-emerald-500 ring-1 ring-emerald-500/30 shadow-md'
-                        : 'bg-[#0A0E1A]/70 border-slate-800 hover:bg-[#161D2C]/80 hover:border-slate-700'
-                    }`}
+ isActive
+ ? 'bg-card border-border ring-1 ring-ring shadow-md'
+ : 'bg-background border-border hover:bg-accent hover:border-foreground/30'
+ }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {/* Checkbox for batch */}
                       <button
                         type="button"
                         onClick={e => toggleSelectCustomer(cust.id, e)}
-                        className="p-1 rounded text-slate-400 hover:text-emerald-400 transition-colors shrink-0"
+                        className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors shrink-0"
                       >
                         {isSelected ? (
-                          <CheckSquare className="w-4 h-4 text-emerald-400" />
+                          <CheckSquare className="w-4 h-4 text-foreground" />
                         ) : (
-                          <Square className="w-4 h-4 text-slate-600 hover:text-slate-400" />
+                          <Square className="w-4 h-4 text-muted-foreground hover:text-muted-foreground" />
                         )}
                       </button>
 
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-white flex items-center gap-1.5 truncate">
+                        <div className="text-xs font-bold text-foreground flex items-center gap-1.5 truncate">
                           <span className="truncate">{cust.name}</span>
                           {cust.phoneVerified && (
-                            <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" title="Phone Verified" />
+                            <CheckCircle className="w-3.5 h-3.5 text-foreground shrink-0" title="Phone Verified" />
                           )}
                         </div>
 
-                        <div className="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
+                        <div className="text-[10px] text-muted-foreground flex items-center gap-2 mt-0.5">
                           <span>{cust.phone}</span>
-                          <span className="text-slate-600">•</span>
-                          <span className="px-1.5 py-0.2 rounded-md bg-slate-800 text-slate-300 font-semibold border border-slate-700/80">
+                          <span className="text-muted-foreground">•</span>
+                          <span className="px-1.5 py-0.2 rounded-md bg-secondary text-muted-foreground font-semibold border border-border">
                             {cust.segment || 'Regular Retail'}
                           </span>
                         </div>
 
                         {/* Assigned Template Tag */}
                         <div className="mt-1 flex items-center gap-1 text-[10px]">
-                          <Palette className="w-3 h-3 text-emerald-400 shrink-0" />
-                          <span className="text-slate-400 font-medium truncate">
+                          <Palette className="w-3 h-3 text-foreground shrink-0" />
+                          <span className="text-muted-foreground font-medium truncate">
                             {assignedTpl ? assignedTpl.name : 'Default Template'}
                           </span>
                         </div>
@@ -458,10 +458,10 @@ export const CustomerCRM: React.FC = () => {
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className={`text-xs font-black ${cust.creditBalance > 0 ? 'text-amber-400' : 'text-slate-300'}`}>
+                      <div className={`text-xs font-black ${cust.creditBalance > 0 ? 'text-amber-400' : 'text-muted-foreground'}`}>
                         ₹{cust.creditBalance} Credit
                       </div>
-                      <div className="text-[10px] text-emerald-400 font-semibold">
+                      <div className="text-[10px] text-foreground font-semibold">
                         ₹{cust.totalPurchases.toLocaleString()} Spent
                       </div>
                     </div>
@@ -473,21 +473,21 @@ export const CustomerCRM: React.FC = () => {
         </div>
 
         {/* Right Column: Active Customer Profile & Template Customizer */}
-        <div className="xl:col-span-7 p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-5 tabular-nums">
+        <div className="xl:col-span-7 p-5 rounded-xl bg-card border border-border shadow-sm space-y-5 tabular-nums">
           {selectedCust ? (
             <>
               {/* Profile Top Summary */}
-              <div className="flex items-start justify-between border-b border-slate-800 pb-4 flex-wrap gap-2">
+              <div className="flex items-start justify-between border-b border-border pb-4 flex-wrap gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-extrabold text-white">{selectedCust.name}</h3>
-                    <span className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
+                    <h3 className="text-base font-extrabold text-foreground">{selectedCust.name}</h3>
+                    <span className="text-[10px] px-2 py-0.5 rounded-lg bg-primary/20 text-primary-foreground font-bold border border-border">
                       {selectedCust.segment || 'VERIFIED CUSTOMER'}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-400 flex items-center gap-3 mt-1">
+                  <div className="text-xs text-muted-foreground flex items-center gap-3 mt-1">
                     <span className="flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-emerald-400" />
+                      <Phone className="w-3 h-3 text-foreground" />
                       {selectedCust.phone}
                     </span>
                     {selectedCust.email && <span>{selectedCust.email}</span>}
@@ -500,7 +500,7 @@ export const CustomerCRM: React.FC = () => {
                       setCreditPayAmount(selectedCust.creditBalance);
                       setIsPayCreditOpen(true);
                     }}
-                    className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition-all active:scale-95"
+                    className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-foreground text-xs font-bold shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition-all active:scale-95"
                   >
                     <DollarSign className="w-3.5 h-3.5" />
                     <span>Clear Credit Payment</span>
@@ -509,28 +509,28 @@ export const CustomerCRM: React.FC = () => {
               </div>
 
               {/* Individual Invoice Template Assignment Control */}
-              <div className="p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl bg-background border border-border space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Palette className="w-4 h-4 text-emerald-400" />
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">
+                    <Palette className="w-4 h-4 text-foreground" />
+                    <span className="text-xs font-bold text-foreground uppercase tracking-wider">
                       Assigned Invoice Design Template
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[10px] text-muted-foreground">
                     Auto-used in Billing POS
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-semibold text-slate-400 block mb-1">
+                    <label className="text-[10px] font-semibold text-muted-foreground block mb-1">
                       Customer Segment Category
                     </label>
                     <select
                       value={selectedCust.segment || 'Regular Retail'}
                       onChange={e => updateCustomerSegment(selectedCust.id, e.target.value)}
-                      className="w-full bg-[#121826] border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+                      className="w-full bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-foreground"
                     >
                       <option value="VIP / Corporate">VIP / Corporate</option>
                       <option value="Wholesale Buyers">Wholesale Buyers</option>
@@ -540,13 +540,13 @@ export const CustomerCRM: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-semibold text-slate-400 block mb-1">
+                    <label className="text-[10px] font-semibold text-muted-foreground block mb-1">
                       Target Invoice Template
                     </label>
                     <select
                       value={selectedCust.assignedTemplateId || ''}
                       onChange={e => batchAssignInvoiceTemplate([selectedCust.id], e.target.value)}
-                      className="w-full bg-[#121826] border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"
+                      className="w-full bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-foreground"
                     >
                       {invoiceTemplates.map(tpl => (
                         <option key={tpl.id} value={tpl.id}>
@@ -562,16 +562,16 @@ export const CustomerCRM: React.FC = () => {
                   const tpl = getTemplateById(selectedCust.assignedTemplateId) || invoiceTemplates[0];
                   if (!tpl) return null;
                   return (
-                    <div className="p-3 rounded-lg bg-[#121826] border border-slate-800 flex items-center justify-between text-xs">
+                    <div className="p-3 rounded-lg bg-card border border-border flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <span
-                          className="w-3 h-3 rounded-full inline-block border border-slate-600"
+                          className="w-3 h-3 rounded-full inline-block border border-border"
                           style={{ backgroundColor: tpl.branding.primaryColor }}
                         />
-                        <span className="font-bold text-slate-200">{tpl.name}</span>
-                        <span className="text-[10px] text-slate-400 font-mono uppercase">({tpl.paperSize})</span>
+                        <span className="font-bold text-foreground">{tpl.name}</span>
+                        <span className="text-[10px] text-muted-foreground font-mono uppercase">({tpl.paperSize})</span>
                       </div>
-                      <span className="text-[10px] text-emerald-400 font-semibold">
+                      <span className="text-[10px] text-foreground font-semibold">
                         Header: {tpl.branding.storeDisplayName || 'Default'}
                       </span>
                     </div>
@@ -581,44 +581,44 @@ export const CustomerCRM: React.FC = () => {
 
               {/* Stats Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
-                <div className="p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Outstanding Credit</span>
-                  <span className={`text-base font-black ${selectedCust.creditBalance > 0 ? 'text-amber-400' : 'text-slate-200'}`}>
+                <div className="p-3 rounded-xl bg-black/70 border border-border">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Outstanding Credit</span>
+                  <span className={`text-base font-black ${selectedCust.creditBalance > 0 ? 'text-amber-400' : 'text-foreground'}`}>
                     ₹{selectedCust.creditBalance}
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Loyalty Points</span>
-                  <span className="text-base font-black text-emerald-400">
+                <div className="p-3 rounded-xl bg-black/70 border border-border">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Loyalty Points</span>
+                  <span className="text-base font-black text-foreground">
                     {selectedCust.loyaltyPoints} Pts
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Lifetime Spent</span>
-                  <span className="text-base font-black text-white">
+                <div className="p-3 rounded-xl bg-black/70 border border-border">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total Lifetime Spent</span>
+                  <span className="text-base font-black text-foreground">
                     ₹{selectedCust.totalPurchases.toLocaleString()}
                   </span>
                 </div>
               </div>
 
               {creditFeedback && (
-                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div className="p-3 rounded-xl bg-primary/15 border border-border text-primary-foreground text-xs font-bold flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-foreground shrink-0" />
                   <span>{creditFeedback}</span>
                 </div>
               )}
 
               {/* Purchase History & Khata Repayment Timeline */}
               <div className="space-y-3">
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                  <History className="w-3.5 h-3.5 text-emerald-400" />
+                <h4 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-foreground" />
                   <span>Purchase History &amp; Khata Ledger</span>
                 </h4>
 
                 {selectedCustInvoices.length === 0 && selectedCustRepayments.length === 0 ? (
-                  <div className="text-xs text-slate-500 py-6 text-center bg-[#0A0E1A]/80 rounded-xl border border-slate-800">
+                  <div className="text-xs text-muted-foreground py-6 text-center bg-black/70 rounded-xl border border-border">
                     No transactions logged for this customer.
                   </div>
                 ) : (
@@ -626,35 +626,35 @@ export const CustomerCRM: React.FC = () => {
                     {selectedCustRepayments.map(log => (
                       <div
                         key={log.id}
-                        className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs"
+                        className="p-3 rounded-xl bg-primary/10 border border-border flex items-center justify-between text-xs"
                       >
                         <div>
-                          <div className="font-bold text-emerald-300">Khata Repayment Received</div>
-                          <div className="text-[10px] text-slate-400">{log.timestamp} • {log.user}</div>
+                          <div className="font-bold text-foreground">Khata Repayment Received</div>
+                          <div className="text-[10px] text-muted-foreground">{log.timestamp} • {log.user}</div>
                         </div>
                         <div className="text-right">
-                          <div className="font-black text-emerald-400">
+                          <div className="font-black text-foreground">
                             {log.details.match(/₹[\d,.]+/)?.[0] || 'Settled'}
                           </div>
-                          <div className="text-[10px] text-emerald-300/80 uppercase">CREDIT CLEARED</div>
+                          <div className="text-[10px] text-foreground uppercase">CREDIT CLEARED</div>
                         </div>
                       </div>
                     ))}
                     {selectedCustInvoices.map(inv => (
                       <div
                         key={inv.id}
-                        className="p-3 rounded-xl bg-[#0A0E1A]/80 border border-slate-800 flex items-center justify-between text-xs"
+                        className="p-3 rounded-xl bg-black/70 border border-border flex items-center justify-between text-xs"
                       >
                         <div>
-                          <div className="font-bold text-white font-mono">{inv.invoiceNumber}</div>
-                          <div className="text-[10px] text-slate-400">{inv.date} • {inv.items.length} Items</div>
+                          <div className="font-bold text-foreground font-mono">{inv.invoiceNumber}</div>
+                          <div className="text-[10px] text-muted-foreground">{inv.date} • {inv.items.length} Items</div>
                         </div>
 
                         <div className="text-right">
-                          <div className={`font-black ${inv.paymentMethod === 'credit' ? 'text-amber-400' : 'text-emerald-400'}`}>
+                          <div className={`font-black ${inv.paymentMethod === 'credit' ? 'text-amber-400' : 'text-foreground'}`}>
                             ₹{inv.grandTotal}
                           </div>
-                          <div className="text-[10px] text-slate-400 uppercase">
+                          <div className="text-[10px] text-muted-foreground uppercase">
                             {inv.paymentMethod === 'credit' ? 'KHATA / CREDIT' : inv.paymentMethod}
                           </div>
                         </div>
@@ -665,12 +665,12 @@ export const CustomerCRM: React.FC = () => {
               </div>
             </>
           ) : (
-            <div className="text-center py-20 px-6 text-slate-400 space-y-3">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+            <div className="text-center py-20 px-6 text-muted-foreground space-y-3">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary-foreground flex items-center justify-center mx-auto border border-border">
                 <Users className="w-6 h-6" />
               </div>
-              <h4 className="text-sm font-bold text-white">Customer & Khata (Store Credit) Details</h4>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
+              <h4 className="text-sm font-bold text-foreground">Customer & Khata (Store Credit) Details</h4>
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                 Select any customer from the directory to review their purchase history, Khata outstanding balance, and assigned invoice template.
               </p>
             </div>
@@ -681,18 +681,18 @@ export const CustomerCRM: React.FC = () => {
 
       {/* Batch Invoice Template Assignment Modal */}
       {isBatchModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0A0E1A]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#161D2C] border border-slate-700/80 text-slate-100 rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-card border border-border text-foreground rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150">
             
             {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-[#121826] shrink-0">
+            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-card shrink-0">
               <div className="flex items-center gap-2">
-                <Palette className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-base font-bold text-white">Batch Assign Invoice Template</h3>
+                <Palette className="w-5 h-5 text-foreground" />
+                <h3 className="text-base font-bold text-foreground">Batch Assign Invoice Template</h3>
               </div>
               <button
                 onClick={() => setIsBatchModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -701,31 +701,31 @@ export const CustomerCRM: React.FC = () => {
             {/* Body */}
             <div className="p-5 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
               
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 space-y-1">
+              <div className="p-3 rounded-xl bg-primary/10 border border-border text-primary-foreground space-y-1">
                 <div className="font-bold flex items-center gap-1.5">
                   <CheckCircle className="w-4 h-4" />
                   <span>Assigning Template to {selectedCustomerIds.length} Selected Profile(s)</span>
                 </div>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-[11px] text-muted-foreground">
                   All future billing invoices issued for these selected customers will default to this customized design.
                 </p>
               </div>
 
               {/* List selected customer badges */}
               <div>
-                <label className="text-[11px] font-semibold text-slate-400 block mb-1.5">
+                <label className="text-[11px] font-semibold text-muted-foreground block mb-1.5">
                   Selected Customer Profiles ({selectedCustomerIds.length}):
                 </label>
-                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-[#0A0E1A] rounded-xl border border-slate-800">
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-background rounded-xl border border-border">
                   {selectedCustomerIds.map(id => {
                     const cust = customers.find(c => c.id === id);
                     return (
                       <span
                         key={id}
-                        className="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 text-[10px] font-bold border border-slate-700 flex items-center gap-1"
+                        className="px-2 py-1 rounded-lg bg-secondary text-foreground text-[10px] font-bold border border-border flex items-center gap-1"
                       >
                         <span>{cust?.name || id}</span>
-                        <span className="text-[9px] text-slate-400">({cust?.segment || 'Retail'})</span>
+                        <span className="text-[9px] text-muted-foreground">({cust?.segment || 'Retail'})</span>
                       </span>
                     );
                   })}
@@ -734,7 +734,7 @@ export const CustomerCRM: React.FC = () => {
 
               {/* Template Selection */}
               <div>
-                <label className="text-[11px] font-semibold text-slate-400 block mb-1.5">
+                <label className="text-[11px] font-semibold text-muted-foreground block mb-1.5">
                   Choose Invoice Design Template:
                 </label>
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
@@ -745,26 +745,26 @@ export const CustomerCRM: React.FC = () => {
                         key={tpl.id}
                         onClick={() => setTargetTemplateId(tpl.id)}
                         className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
-                          isChoice
-                            ? 'bg-[#121826] border-emerald-500 ring-1 ring-emerald-500/40'
-                            : 'bg-[#0A0E1A]/80 border-slate-800 hover:bg-[#121826]/80'
-                        }`}
+ isChoice
+ ? 'bg-card border-border ring-1 ring-ring'
+ : 'bg-black/70 border-border hover:bg-accent'
+ }`}
                       >
                         <div className="flex items-center gap-2.5">
                           <div
-                            className="w-4 h-4 rounded-full border border-slate-600 shrink-0"
+                            className="w-4 h-4 rounded-full border border-border shrink-0"
                             style={{ backgroundColor: tpl.branding.primaryColor }}
                           />
                           <div>
-                            <div className="font-bold text-white text-xs">{tpl.name}</div>
-                            <div className="text-[10px] text-slate-400">
-                              Segment: <span className="text-emerald-400 font-medium">{tpl.targetSegment}</span> • Format: {tpl.paperSize.toUpperCase()}
+                            <div className="font-bold text-foreground text-xs">{tpl.name}</div>
+                            <div className="text-[10px] text-muted-foreground">
+                              Segment: <span className="text-foreground font-medium">{tpl.targetSegment}</span> • Format: {tpl.paperSize.toUpperCase()}
                             </div>
                           </div>
                         </div>
 
                         {isChoice && (
-                          <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                          <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
                             <Check className="w-3.5 h-3.5" />
                           </span>
                         )}
@@ -777,17 +777,17 @@ export const CustomerCRM: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-slate-800 bg-[#121826] flex items-center justify-end gap-2 shrink-0">
+            <div className="p-4 border-t border-border bg-card flex items-center justify-end gap-2 shrink-0">
               <button
                 onClick={() => setIsBatchModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors"
+                className="px-4 py-2 rounded-lg bg-secondary hover:bg-accent text-muted-foreground text-xs font-bold transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleExecuteBatchAssign}
                 disabled={!targetTemplateId}
-                className="px-5 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50"
+                className="px-5 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-md flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
                 <span>Confirm Batch Assignment</span>
@@ -800,13 +800,13 @@ export const CustomerCRM: React.FC = () => {
 
       {/* New Customer Profile Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0A0E1A]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#161D2C] border border-slate-700/80 text-slate-100 rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-[#121826] shrink-0">
-              <h3 className="text-base font-bold text-white">New Customer Profile</h3>
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-card border border-border text-foreground rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150">
+            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-card shrink-0">
+              <h3 className="text-base font-bold text-foreground">New Customer Profile</h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+                className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -814,7 +814,7 @@ export const CustomerCRM: React.FC = () => {
 
             <form onSubmit={handleCreateCustomer} className="p-5 sm:p-6 space-y-3 text-xs overflow-y-auto flex-1">
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Full Name *</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Full Name *</label>
                 <input
                   type="text"
                   value={name}
@@ -823,11 +823,11 @@ export const CustomerCRM: React.FC = () => {
                     if (errors.name) setErrors(prev => { const n = { ...prev }; delete n.name; return n; });
                   }}
                   placeholder="e.g. Rahul Deshmukh"
-                  className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white transition-colors ${
-                    errors.name
-                      ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                      : 'border-slate-700/80 focus:border-emerald-500'
-                  }`}
+                  className={`w-full bg-background border rounded-lg p-2.5 text-foreground transition-colors ${
+ errors.name
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                 />
                 {errors.name && (
                   <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -838,7 +838,7 @@ export const CustomerCRM: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Phone Number (+91) *</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Phone Number (+91) *</label>
                 <input
                   type="text"
                   value={phone}
@@ -847,11 +847,11 @@ export const CustomerCRM: React.FC = () => {
                     if (errors.phone) setErrors(prev => { const n = { ...prev }; delete n.phone; return n; });
                   }}
                   placeholder="+91 98211 22334"
-                  className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white transition-colors ${
-                    errors.phone
-                      ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                      : 'border-slate-700/80 focus:border-emerald-500'
-                  }`}
+                  className={`w-full bg-background border rounded-lg p-2.5 text-foreground transition-colors ${
+ errors.phone
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                 />
                 {errors.phone && (
                   <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -862,11 +862,11 @@ export const CustomerCRM: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Customer Segment Tier</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Customer Segment Tier</label>
                 <select
                   value={segment}
                   onChange={e => setSegment(e.target.value as any)}
-                  className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white"
+                  className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground"
                 >
                   <option value="Regular Retail">Regular Retail</option>
                   <option value="VIP / Corporate">VIP / Corporate</option>
@@ -876,7 +876,7 @@ export const CustomerCRM: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Email (Optional)</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Email (Optional)</label>
                 <input
                   type="email"
                   value={email}
@@ -885,11 +885,11 @@ export const CustomerCRM: React.FC = () => {
                     if (errors.email) setErrors(prev => { const n = { ...prev }; delete n.email; return n; });
                   }}
                   placeholder="e.g. rahul@example.com"
-                  className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white transition-colors ${
-                    errors.email
-                      ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                      : 'border-slate-700/80 focus:border-emerald-500'
-                  }`}
+                  className={`w-full bg-background border rounded-lg p-2.5 text-foreground transition-colors ${
+ errors.email
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                 />
                 {errors.email && (
                   <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -900,17 +900,17 @@ export const CustomerCRM: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Primary Address</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Primary Address</label>
                 <textarea
                   value={address}
                   onChange={e => setAddress(e.target.value)}
-                  className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white h-16"
+                  className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground h-16"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-colors active:scale-[0.99]"
+                className="w-full py-2.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground font-bold text-xs shadow-md transition-colors active:scale-[0.99]"
               >
                 Create Profile & Issue Welcome Points
               </button>
@@ -921,35 +921,35 @@ export const CustomerCRM: React.FC = () => {
 
       {/* Pay Credit Modal */}
       {isPayCreditOpen && selectedCust && (
-        <div className="fixed inset-0 z-50 bg-[#0A0E1A]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#161D2C] border border-slate-700/80 text-slate-100 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-[#121826]">
-              <h3 className="text-sm font-bold text-white">Receive Credit Payment</h3>
-              <button onClick={() => setIsPayCreditOpen(false)} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-card border border-border text-foreground rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150">
+            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-card">
+              <h3 className="text-sm font-bold text-foreground">Receive Credit Payment</h3>
+              <button onClick={() => setIsPayCreditOpen(false)} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreditPaymentSubmit} className="p-5 sm:p-6 space-y-4 text-xs tabular-nums">
               <div>
-                <span className="text-slate-400">Current Credit Outstanding:</span>
+                <span className="text-muted-foreground">Current Credit Outstanding:</span>
                 <div className="text-lg font-black text-amber-400">₹{selectedCust.creditBalance}</div>
               </div>
 
               <div>
-                <label className="text-slate-300 font-semibold block mb-1">Amount Received ₹</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Amount Received ₹</label>
                 <input
                   type="number"
                   required
                   value={creditPayAmount}
                   onChange={e => setCreditPayAmount(Number(e.target.value))}
-                  className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white font-bold text-sm focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground font-bold text-sm focus:outline-none focus:border-border"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-colors active:scale-[0.99]"
+                className="w-full py-2.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground font-bold text-xs shadow-md transition-colors active:scale-[0.99]"
               >
                 Confirm Receipt & Update Credit Ledger
               </button>

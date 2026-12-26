@@ -65,8 +65,22 @@ import {
 } from '../lib/firestoreSync';
 export { InsufficientStockError };
 import { inventorySocket } from '../lib/inventorySocket';
-import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
-import { db as firestoreDb } from '../lib/firebase';
+import {
+  average,
+  collection,
+  doc,
+  getAggregateFromServer,
+  getCountFromServer,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  setDoc,
+  sum,
+  updateDoc,
+  where
+} from 'firebase/firestore';
+import { db as firestoreDb, handleFirestoreError, OperationType } from '../lib/firebase';
 import { normalizePhone, round2 } from '../utils/analyticsMetrics';
 
 interface StoreContextType {
@@ -97,10 +111,8 @@ interface StoreContextType {
   invoiceTemplates: InvoiceTemplate[];
   unreadCount: number;
 
-  // Theme & Settings
-  theme: 'dark' | 'light';
-  setTheme: (theme: 'dark' | 'light') => void;
-  toggleTheme: () => void;
+  // Settings
+  theme: 'dark';
   isSettingsModalOpen: boolean;
   setIsSettingsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
 
@@ -123,6 +135,9 @@ interface StoreContextType {
   deleteProduct: (id: string) => void;
   toggleProductSharing: (id: string) => void;
   updateWholesalerProductStock: (id: string, stockAvailable: number) => void;
+  addWholesalerProduct: (product: Omit<WholesalerProduct, 'id'>) => WholesalerProduct | null;
+  updateWholesalerProduct: (id: string, updates: Partial<WholesalerProduct>) => void;
+  deleteWholesalerProduct: (id: string) => void;
   createInvoice: (invoice: Omit<POSInvoice, 'id' | 'invoiceNumber'> & { id?: string }) => Promise<POSInvoice>;
   voidInvoice: (id: string, restoreStock?: boolean) => Promise<void>;
   deleteInvoice: (id: string) => void;
@@ -131,6 +146,18 @@ interface StoreContextType {
   deleteInvoiceTemplate: (id: string) => void;
   setDefaultInvoiceTemplate: (id: string) => void;
   sendRestockRequest: (productId: string, quantity: number, wholesalerId?: string) => void;
+  createWholesalerQuote: (quote: {
+    retailerStoreId: string;
+    retailerName: string;
+    productId: string;
+    productName: string;
+    quotedQty: number;
+    quotedUnitPrice: number;
+    deliveryDate?: string;
+    notes?: string;
+    wholesalerId?: string;
+    wholesalerName?: string;
+  }) => RestockOrder | null;
   updateRestockOrder: (orderId: string, status: RestockOrder['status'], extra?: Partial<RestockOrder>) => void;
   acceptQuotationAndGeneratePO: (orderId: string) => void;
   createCustomerOrder: (orderData: Omit<CustomerOrder, 'id' | 'orderNumber' | 'createdAt' | 'pickupQrCode'>) => Promise<CustomerOrder>;
@@ -169,6 +196,7 @@ interface StoreContextType {
   updateSubscription: (updates: Partial<SubscriptionPlan>) => void;
   clearAuditLogs: () => void;
   toggleConnectionStatus: (connectionId: string, status: RetailerWholesalerConnection['status']) => void;
+  addConnection: (conn: Omit<RetailerWholesalerConnection, 'id'>) => RetailerWholesalerConnection | null;
   markNotificationRead: (id: string) => void;
   addNotification: (notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => void;
   clearAllNotifications: () => void;
@@ -192,7 +220,8 @@ export const STORE_CACHE_PREFIXES = [
   'ellix_audit_logs',
   'ellix_invoice_templates',
   'ellix_suppliers',
-  'ellix_restock_logs'
+  'ellix_restock_logs',
+  'ellix_wholesaler_products'
 ] as const;
 
 export function getScopedStoreCacheKey(baseKey: string, userId: string, storeId: string): string {
@@ -559,10 +588,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   // Data fetching / hydration state for smooth perceived performance & skeleton loaders
   const [isDataLoading, setIsDataLoading] = useState<boolean>(true);
 
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    const saved = localStorage.getItem('ellix_theme');
-    return (saved === 'light' || saved === 'dark') ? saved : 'dark';
-  });
+  const theme: 'dark' = 'dark';
 
   // Platform Telemetry & Visitor Stats
   const [visitorStats, setVisitorStats] = useState<PlatformTelemetryStats>(() => ({
@@ -581,20 +607,66 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   const refreshVisitorStats = React.useCallback(async () => {
     try {
       const res = await fetch('/api/telemetry/stats');
-      if (res.ok) {
-        const data = await res.json();
+      const data = res.ok ? await res.json() : null;
+
+      // On Starter Tier projects the server returns visitor-only stats without Admin Firestore.
+      // Authenticated platform admins fetch real platform aggregates via Firebase Client SDK,
+      // gated by isEllixAdmin() in firestore.rules (no public database exposure).
+      let adminAggregates: Partial<PlatformTelemetryStats> = {};
+      const profileRole = normalizeCanonicalRole(userProfile?.role);
+      const canReadPlatformAggregates =
+        !isDemoMode &&
+        Boolean(authUser) &&
+        (profileRole === 'super_admin' || profileRole === 'ellix_admin');
+
+      if (canReadPlatformAggregates) {
+        try {
+          const usersCol = collection(firestoreDb, 'users');
+          const storesCol = collection(firestoreDb, 'stores');
+          const [clientsSnap, customersSnap, onlineSnap, pausedSnap, reviewsSnap, ratingSnap] = await Promise.all([
+            getCountFromServer(query(usersCol, where('role', 'in', ['client', 'retailer', 'owner']))),
+            getCountFromServer(query(usersCol, where('role', '==', 'customer'))),
+            getCountFromServer(query(storesCol, where('status', '!=', 'paused'))),
+            getCountFromServer(query(storesCol, where('status', '==', 'paused'))),
+            getAggregateFromServer(storesCol, { totalReviews: sum('reviewCount') }),
+            getAggregateFromServer(query(storesCol, where('rating', '>', 0)), { averageRating: average('rating') })
+          ]);
+          adminAggregates = {
+            clientCount: clientsSnap.data().count || 0,
+            customerCount: customersSnap.data().count || 0,
+            onlineStores: onlineSnap.data().count || 0,
+            pausedStores: pausedSnap.data().count || 0,
+            totalReviews: reviewsSnap.data().totalReviews || 0,
+            averageRating: ratingSnap.data().averageRating || 0
+          };
+        } catch (aggErr) {
+          console.warn('Admin telemetry aggregate read notice:', aggErr);
+        }
+      }
+
+      if (data || Object.keys(adminAggregates).length > 0) {
         setVisitorStats(prev => ({
           ...prev,
-          ...data,
-          onlineStores: stores.filter(s => s.status !== 'paused').length,
-          pausedStores: stores.filter(s => s.status === 'paused').length,
-          totalReviews: stores.reduce((sum, s) => sum + (s.reviewCount || 0), 0) || data.totalReviews || 0
+          ...(data || {}),
+          ...adminAggregates,
+          onlineStores:
+            adminAggregates.onlineStores !== undefined
+              ? adminAggregates.onlineStores
+              : stores.filter(s => s.status !== 'paused').length,
+          pausedStores:
+            adminAggregates.pausedStores !== undefined
+              ? adminAggregates.pausedStores
+              : stores.filter(s => s.status === 'paused').length,
+          totalReviews:
+            adminAggregates.totalReviews !== undefined && adminAggregates.totalReviews > 0
+              ? adminAggregates.totalReviews
+              : stores.reduce((sumVal, s) => sumVal + (s.reviewCount || 0), 0) || data?.totalReviews || 0
         }));
       }
     } catch {
       // offline fallback maintains cached state
     }
-  }, [stores]);
+  }, [stores, isDemoMode, authUser, userProfile?.role]);
 
   useEffect(() => {
     refreshVisitorStats();
@@ -602,47 +674,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     return () => clearInterval(interval);
   }, [refreshVisitorStats]);
 
-  const toggleTheme = () => {
-    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
-  };
-
   useEffect(() => {
-    if (!isDemoMode) {
-      try {
-        localStorage.setItem('ellix_theme', theme);
-      } catch {
-        // ignore storage errors
-      }
+    try {
+      localStorage.removeItem('ellix_theme');
+    } catch {
+      // ignore storage errors
     }
     const root = document.documentElement;
     const body = document.body;
-    if (theme === 'light') {
-      root.classList.add('light', 'theme-light');
-      root.classList.remove('dark');
-      body?.classList.add('light', 'theme-light');
-      body?.classList.remove('dark');
-    } else {
-      root.classList.remove('light', 'theme-light');
-      root.classList.add('dark');
-      body?.classList.remove('light', 'theme-light');
-      body?.classList.add('dark');
-    }
-    try {
-      window.dispatchEvent(new CustomEvent('ellix-theme-sync', { detail: theme }));
-    } catch {
-      // ignore event errors
-    }
-  }, [theme]);
-
-  useEffect(() => {
-    const handleThemeSync = (e: Event) => {
-      const nextTheme = (e as CustomEvent<'dark' | 'light'>).detail;
-      if (nextTheme === 'light' || nextTheme === 'dark') {
-        setTheme(prev => (prev !== nextTheme ? nextTheme : prev));
-      }
-    };
-    window.addEventListener('ellix-theme-sync', handleThemeSync);
-    return () => window.removeEventListener('ellix-theme-sync', handleThemeSync);
+    root.classList.remove('light', 'theme-light');
+    root.classList.add('dark');
+    body?.classList.remove('light', 'theme-light');
+    body?.classList.add('dark');
   }, []);
 
   // Sync store-scoped state to local storage using non-blocking deferred writes (with synchronous flush on read/unload)
@@ -736,6 +779,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
     scheduleStorageWrite(getScopedStoreCacheKey('ellix_connections', authUser.uid, activeStore.id), connections);
   }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, connections, scheduleStorageWrite]);
+
+  useEffect(() => {
+    if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
+    scheduleStorageWrite(getScopedStoreCacheKey('ellix_wholesaler_products', authUser.uid, activeStore.id), wholesalerProducts);
+  }, [isDemoMode, authUser?.uid, activeStore?.id, activeCacheScopeKey, wholesalerProducts, scheduleStorageWrite]);
 
   useEffect(() => {
     if (isDemoMode || !authUser?.uid || !activeStore?.id || hydratedStoreIdRef.current !== activeCacheScopeKey) return;
@@ -1179,6 +1227,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       setAuditLogs(loadStoreScopedCache('ellix_audit_logs', activeStore.id, mockAuditLogs));
       setWholesalers(loadStoreScopedCache('ellix_wholesalers', activeStore.id, mockWholesalers));
       setConnections(loadStoreScopedCache('ellix_connections', activeStore.id, mockConnections));
+    }
+
+    if (!isDemoMode && authUser && (isCrewRole || isCustomerRole)) {
+      setWholesalerProducts([]);
+    } else {
+      setWholesalerProducts(loadStoreScopedCache('ellix_wholesaler_products', activeStore.id, mockWholesalerProducts));
     }
 
     const cachedStoreInvoices = loadStoreScopedCache('ellix_invoices', activeStore.id, mockInvoices);
@@ -1644,7 +1698,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   const updateWholesalerProductStock = (id: string, stockAvailable: number) => {
-    if (!isDemoMode && authUser && !isWholesalerRole && !isPlatformAdminRole) {
+    if (!isDemoMode && authUser && !isWholesalerRole && !isPlatformAdminRole && !isAuthorizedOwnerOrAdmin) {
       console.warn('[RBAC] Forbidden: Only wholesalers or admins can update wholesaler catalog stock');
       return;
     }
@@ -1665,6 +1719,56 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         .catch(() => {});
       addAuditLog('Wholesaler Stock Updated', `Updated ${(updatedItem as WholesalerProduct).name} available stock to ${cleanStock}`);
     }
+  };
+
+  const addWholesalerProduct = (productData: Omit<WholesalerProduct, 'id'>): WholesalerProduct | null => {
+    if (!isDemoMode && authUser && !isWholesalerRole && !isPlatformAdminRole && !isAuthorizedOwnerOrAdmin) {
+      console.warn('[RBAC] Forbidden: Only wholesalers or admins can add bulk catalog products');
+      return null;
+    }
+    const newItem: WholesalerProduct = {
+      ...productData,
+      id: `wsp-${Date.now()}`
+    };
+    setWholesalerProducts(prev => [newItem, ...prev]);
+    void inventorySocket
+      .sendMutation('wholesaler:catalog_update', { product: newItem }, { queueIfOffline: true })
+      .catch(() => {});
+    addAuditLog('Bulk SKU Added', `Added ${newItem.name} (MOQ ${newItem.moq} ${newItem.unit} @ ₹${newItem.wholesalePrice})`);
+    return newItem;
+  };
+
+  const updateWholesalerProduct = (id: string, updates: Partial<WholesalerProduct>) => {
+    if (!isDemoMode && authUser && !isWholesalerRole && !isPlatformAdminRole && !isAuthorizedOwnerOrAdmin) {
+      console.warn('[RBAC] Forbidden: Only wholesalers or admins can update bulk catalog products');
+      return;
+    }
+    let updatedItem: WholesalerProduct | null = null;
+    setWholesalerProducts(prev =>
+      prev.map(wp => {
+        if (wp.id === id) {
+          updatedItem = { ...wp, ...updates };
+          return updatedItem;
+        }
+        return wp;
+      })
+    );
+    if (updatedItem) {
+      void inventorySocket
+        .sendMutation('wholesaler:catalog_update', { product: updatedItem }, { queueIfOffline: true })
+        .catch(() => {});
+      addAuditLog('Bulk SKU Updated', `Updated ${(updatedItem as WholesalerProduct).name} details`);
+    }
+  };
+
+  const deleteWholesalerProduct = (id: string) => {
+    if (!isDemoMode && authUser && !isWholesalerRole && !isPlatformAdminRole && !isAuthorizedOwnerOrAdmin) {
+      console.warn('[RBAC] Forbidden: Only wholesalers or admins can delete bulk catalog products');
+      return;
+    }
+    const target = wholesalerProductsRef.current.find(wp => wp.id === id);
+    setWholesalerProducts(prev => prev.filter(wp => wp.id !== id));
+    addAuditLog('Bulk SKU Deleted', `Removed ${target?.name || id} from bulk catalog`, 'warning');
   };
 
   // Billing POS Invoice (Concurrency-Safe & Transactional)
@@ -2223,6 +2327,48 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     addAuditLog('Restock Request Sent', `Requested ${quantity} units of ${prod.name} from ${newRestockOrder.wholesalerName}`);
   };
 
+  const createWholesalerQuote: StoreContextType['createWholesalerQuote'] = (quote) => {
+    if (!isDemoMode && authUser && (isCrewRole || canonicalRole === 'unauthorized' || canonicalRole === 'customer')) {
+      console.warn('[RBAC] Forbidden: Current role cannot create B2B quotations');
+      return null;
+    }
+    const activeWs = wholesalers.find(w => w.id === quote.wholesalerId) || wholesalers[0];
+    const cleanQty = Math.max(1, Math.floor(Number(quote.quotedQty) || 1));
+    const cleanPrice = Math.max(0, Number(quote.quotedUnitPrice) || 0);
+    const newQuote: RestockOrder = {
+      id: `po-${Date.now().toString().slice(-6)}`,
+      retailerStoreId: quote.retailerStoreId,
+      retailerName: quote.retailerName,
+      wholesalerId: quote.wholesalerId || activeWs?.id || 'ws-101',
+      wholesalerName: quote.wholesalerName || activeWs?.name || 'Wholesale Partner',
+      productId: quote.productId,
+      productName: quote.productName,
+      suggestedQty: cleanQty,
+      quotedQty: cleanQty,
+      quotedUnitPrice: cleanPrice,
+      totalQuotedAmount: cleanQty * cleanPrice,
+      status: 'quotation_sent',
+      createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+      deliveryDate: quote.deliveryDate,
+      notes: quote.notes || 'Proactive wholesale quotation prepared.'
+    };
+    setRestockOrders(prev => [newQuote, ...prev]);
+    if (activeStore) {
+      syncManager.syncRestockOrder(activeStore.id, newQuote);
+    }
+    void inventorySocket
+      .sendMutation('restock:order_upsert', { order: newQuote }, { queueIfOffline: true })
+      .catch(() => {});
+    addNotification({
+      title: 'Wholesale Quotation Issued',
+      message: `Quoted ${cleanQty}x ${newQuote.productName} (₹${(cleanQty * cleanPrice).toLocaleString()}) to ${newQuote.retailerName}.`,
+      category: 'restock',
+      linkModule: 'retailer'
+    });
+    addAuditLog('Wholesale Quote Issued', `Quote ${newQuote.id} sent to ${newQuote.retailerName} for ${newQuote.productName}`);
+    return newQuote;
+  };
+
   const updateRestockOrder = (orderId: string, status: RestockOrder['status'], extra?: Partial<RestockOrder>) => {
     if (!activeStore) return;
     if (!isDemoMode && authUser && (isCrewRole || canonicalRole === 'unauthorized' || canonicalRole === 'customer')) {
@@ -2734,7 +2880,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
 
   // Wholesaler Connections
   const toggleConnectionStatus = (connectionId: string, status: RetailerWholesalerConnection['status']) => {
-    if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin) return;
+    if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin && !isWholesalerRole) return;
     setConnections(prev => prev.map(conn => {
       if (conn.id === connectionId) {
         return { ...conn, status };
@@ -2742,6 +2888,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       return conn;
     }));
     addAuditLog('Connection Permission Changed', `Wholesaler Connection ${connectionId} set to ${status}`);
+  };
+
+  const addConnection = (connData: Omit<RetailerWholesalerConnection, 'id'>): RetailerWholesalerConnection | null => {
+    if (!isDemoMode && authUser && !isAuthorizedOwnerOrAdmin && !isWholesalerRole) return null;
+    const newConn: RetailerWholesalerConnection = {
+      ...connData,
+      id: `conn-${Date.now()}`
+    };
+    setConnections(prev => [newConn, ...prev]);
+    addAuditLog('Retailer Connection Created', `Connected ${newConn.retailerName} (${newConn.status})`);
+    addNotification({
+      title: 'Retailer Connection Added',
+      message: `${newConn.retailerName} added to your B2B partner network.`,
+      category: 'restock',
+      linkModule: 'wholesaler'
+    });
+    return newConn;
   };
 
   // Supplier Management (Client/Owner & Admin only for mutations; Crew has read-only access for restock dropdown)
@@ -3337,7 +3500,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
           pausedAt: isPaused ? new Date().toISOString() : undefined,
           pausedBy: isPaused ? (userProfile?.email || 'Admin') : undefined
         };
-        syncManager.syncStore(u);
         return u;
       }
       return st;
@@ -3361,19 +3523,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       `${isPaused ? 'Paused' : 'Activated'} store "${storeName}". Status: ${isPaused ? 'Unpaid / Paused' : 'Paid / Active'}.`
     );
 
-    try {
-      let token = '';
-      if (authUser) token = await authUser.getIdToken();
-      await fetch('/api/admin/stores/status', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ storeId, isPaused, reason })
-      });
-    } catch {
-      // offline fallback succeeded
+    if (!isDemoMode && authUser) {
+      try {
+        await updateDoc(doc(firestoreDb, 'stores', storeId), {
+          status: isPaused ? 'paused' : 'active',
+          subscriptionStatus: isPaused ? 'unpaid' : 'paid',
+          pausedReason: isPaused ? (reason || 'Subscription payment required') : null,
+          pausedAt: isPaused ? new Date().toISOString() : null,
+          pausedBy: isPaused ? (userProfile?.email || authUser.uid) : null,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `stores/${storeId}`);
+      }
     }
   };
 
@@ -3395,19 +3557,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       `Changed role for ${userName} (${target?.email || userId}) to ${newRole.toUpperCase()}`
     );
 
-    try {
-      let token = '';
-      if (authUser) token = await authUser.getIdToken();
-      await fetch('/api/admin/users/role', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ uid: userId, newRole })
-      });
-    } catch {
-      // offline fallback
+    if (!isDemoMode && authUser) {
+      try {
+        await updateDoc(doc(firestoreDb, 'users', userId), {
+          role: newRole,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${userId}`);
+      }
     }
   };
 
@@ -3502,6 +3660,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
     }
     setProducts([]);
     setWholesalers([]);
+    setWholesalerProducts([]);
     setConnections([]);
     setCustomers([]);
     setInvoices([]);
@@ -3627,8 +3786,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         invoiceTemplates,
         unreadCount,
         theme,
-        setTheme,
-        toggleTheme,
         isSettingsModalOpen,
         setIsSettingsModalOpen,
         isNotificationModalOpen,
@@ -3645,6 +3802,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         deleteProduct,
         toggleProductSharing,
         updateWholesalerProductStock,
+        addWholesalerProduct,
+        updateWholesalerProduct,
+        deleteWholesalerProduct,
         createInvoice,
         voidInvoice,
         deleteInvoice,
@@ -3653,6 +3813,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         deleteInvoiceTemplate,
         setDefaultInvoiceTemplate,
         sendRestockRequest,
+        createWholesalerQuote,
         updateRestockOrder,
         acceptQuotationAndGeneratePO,
         createCustomerOrder,
@@ -3690,6 +3851,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
         updateSubscription,
         clearAuditLogs,
         toggleConnectionStatus,
+        addConnection,
         markNotificationRead,
         addNotification,
         clearAllNotifications,

@@ -1,11 +1,9 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth overflow-x-clip">
+<html lang="en" class="dark scroll-smooth overflow-x-clip">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#2563eb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#09090b" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -135,86 +133,50 @@
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <script>
       (function () {
-        var apply = function (target, isLight) {
+        var apply = function (target) {
           if (!target) return;
-          if (isLight) {
-            target.classList.remove('dark');
-            target.classList.add('light', 'theme-light');
-          } else {
-            target.classList.add('dark');
-            target.classList.remove('light', 'theme-light');
-          }
-          target.style.backgroundColor = isLight ? '#F1F5F9' : '#070B14';
-          target.style.color = isLight ? '#0F172A' : '#F8FAFC';
+          target.classList.add('dark');
+          target.classList.remove('light', 'theme-light');
+          target.style.backgroundColor = '#09090B';
+          target.style.color = '#FAFAFA';
         };
         try {
-          var saved = localStorage.getItem('ellix_theme');
-          var isLight = saved === 'light';
-          var root = document.documentElement;
-          apply(root, isLight);
-          root.dataset.theme = isLight ? 'light' : 'dark';
-          root.style.colorScheme = isLight ? 'light' : 'dark';
-          var themeMeta = document.querySelector('meta[name="theme-color"]:not([media])');
-          if (themeMeta) {
-            themeMeta.setAttribute('content', isLight ? '#f1f5f9' : '#070b14');
-          }
-          window.__ELLIX_SYNC_THEME__ = function () {
-            apply(document.documentElement, isLight);
-            apply(document.body, isLight);
-          };
-        } catch (e) {
-          apply(document.documentElement, false);
-          document.documentElement.style.colorScheme = 'dark';
-        }
+          localStorage.removeItem('ellix_theme');
+        } catch (e) {}
+        var root = document.documentElement;
+        apply(root);
+        root.dataset.theme = 'dark';
+        root.style.colorScheme = 'dark';
+        window.__ELLIX_SYNC_THEME__ = function () {
+          apply(document.documentElement);
+          apply(document.body);
+        };
       })();
     </script>
     <style id="ellix-critical-ssr-style">
       :root,
       html.dark {
         color-scheme: dark;
-        --ssr-bg: #070B14;
-        --ssr-surface: #0E1726;
-        --ssr-surface-alt: #152238;
-        --ssr-border: rgba(148, 163, 184, 0.18);
-        --ssr-text: #F8FAFC;
-        --ssr-text-secondary: #94A3B8;
-        --ssr-accent: #38BDF8;
-        --ssr-brand: #2563EB;
-        --ssr-glow: rgba(37, 99, 235, 0.16);
-        --background: #070B14;
-        --foreground: #F8FAFC;
-        --ellix-bg-level-0: #070B14;
-        --ellix-surface-level-1: #0E1726;
-        --ellix-surface-level-2: #152238;
-        --ellix-border-subtle: rgba(148, 163, 184, 0.14);
-        --ellix-border-default: rgba(148, 163, 184, 0.22);
-        --ellix-text-primary: #F8FAFC;
-        --ellix-text-secondary: #94A3B8;
-        --ellix-text-muted: #64748B;
-      }
-
-      html.light,
-      html.theme-light {
-        color-scheme: light;
-        --ssr-bg: #F1F5F9;
-        --ssr-surface: #FFFFFF;
-        --ssr-surface-alt: #F8FAFC;
-        --ssr-border: #CBD5E1;
-        --ssr-text: #0F172A;
-        --ssr-text-secondary: #475569;
-        --ssr-accent: #2563EB;
-        --ssr-brand: #2563EB;
-        --ssr-glow: rgba(37, 99, 235, 0.08);
-        --background: #F1F5F9;
-        --foreground: #0F172A;
-        --ellix-bg-level-0: #F1F5F9;
-        --ellix-surface-level-1: #FFFFFF;
-        --ellix-surface-level-2: #F1F5F9;
-        --ellix-border-subtle: #CBD5E1;
-        --ellix-border-default: #94A3B8;
-        --ellix-text-primary: #0F172A;
-        --ellix-text-secondary: #334155;
-        --ellix-text-muted: #475569;
+        --ssr-bg: #09090B;
+        --ssr-surface: #111113;
+        --ssr-surface-alt: #18181B;
+        --ssr-surface-elevated: #18181B;
+        --ssr-border: #27272A;
+        --ssr-text: #FAFAFA;
+        --ssr-text-secondary: #A1A1AA;
+        --ssr-accent: #FAFAFA;
+        --ssr-brand: #FAFAFA;
+        --ssr-glow: transparent;
+        --background: #09090B;
+        --foreground: #FAFAFA;
+        --ellix-bg-level-0: #09090B;
+        --ellix-surface-level-1: #111113;
+        --ellix-surface-level-2: #18181B;
+        --ellix-border-subtle: #27272A;
+        --ellix-border-default: #27272A;
+        --ellix-text-primary: #FAFAFA;
+        --ellix-text-secondary: #A1A1AA;
+        --ellix-text-muted: #71717A;
       }
 
       html,
@@ -233,23 +195,15 @@
 
       html.dark,
       html.dark body {
-        background-color: #070B14;
-        color: #F8FAFC;
-      }
-
-      html.light,
-      html.light body,
-      html.theme-light,
-      html.theme-light body {
-        background-color: #F1F5F9;
-        color: #0F172A;
+        background-color: #09090B;
+        color: #FAFAFA;
       }
 
       .ellix-ssr-shell,
       .ellix-auth-loading {
         min-height: 100vh;
         background-color: var(--ssr-bg);
-        background-image: radial-gradient(ellipse 75% 45% at 50% -10%, var(--ssr-glow), transparent 70%);
+        background-image: none;
         color: var(--ssr-text);
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
       }
@@ -285,14 +239,9 @@
         justify-content: space-between;
         gap: 1rem;
         padding: 1rem 1.5rem;
-        background-color: rgba(7, 11, 20, 0.88);
+        background-color: rgba(9, 9, 11, 0.9);
         border-bottom: 1px solid var(--ssr-border);
         backdrop-filter: blur(12px);
-      }
-
-      html.light .ellix-ssr-header,
-      html.theme-light .ellix-ssr-header {
-        background-color: rgba(255, 255, 255, 0.92);
       }
 
       .ellix-ssr-brand {
@@ -313,8 +262,8 @@
         width: 2rem;
         height: 2rem;
         border-radius: 0.5rem;
-        background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #38BDF8 100%);
-        color: #FFFFFF;
+        background: var(--ssr-brand);
+        color: var(--ssr-bg);
         font-size: 0.95rem;
         font-weight: 800;
       }
@@ -562,7 +511,7 @@
         position: absolute;
         inset: 0;
         transform: translateX(-100%);
-        background: linear-gradient(90deg, transparent 0%, rgba(148, 163, 184, 0.14) 50%, transparent 100%);
+        background: linear-gradient(90deg, transparent 0%, rgba(161, 161, 170, 0.14) 50%, transparent 100%);
         animation: ellixSsrShimmer 1.6s ease-in-out infinite;
       }
 

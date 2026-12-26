@@ -22,7 +22,6 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { EllixConnectLogo } from '../branding/EllixConnectLogo';
-import { ThemeToggle } from '../ThemeToggle';
 import {
   LEGAL_CONFIG,
   COMPLIANCE_APPLICABILITY_CONFIG,
@@ -209,7 +208,6 @@ export const LegalComplianceHub: React.FC<LegalComplianceHubProps> = ({
                 Contact Support
               </button>
             )}
-            <ThemeToggle />
           </div>
         </div>
       </header>

@@ -60,24 +60,41 @@ function rateLimit(maxRequests: number, windowMs: number) {
 }
 
 // Security headers for all responses, including static assets and API JSON.
+// Allow framing from AI Studio preview and Cloud Run hosts while blocking untrusted sites.
+const isDevSecurityMode =
+  process.env.NODE_ENV === 'development' || process.env.npm_lifecycle_event === 'dev';
+
 app.use((req, res, next) => {
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    ...(isDevSecurityMode ? ["'unsafe-eval'"] : []),
+    'https://cdn.jsdelivr.net',
+    'https://code.iconify.design',
+    'https://checkout.razorpay.com',
+    'https://apis.google.com',
+    'https://*.firebaseapp.com',
+    'https://cdnjs.cloudflare.com'
+  ].join(' ');
+
   res.set({
     'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
-    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'geolocation=(self), microphone=(), camera=()',
+    'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
     'Content-Security-Policy': [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://code.iconify.design https://checkout.razorpay.com",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' https: data:",
+      `script-src ${scriptSrc}`,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "img-src 'self' https: data: blob:",
       "font-src 'self' https: data:",
-      "connect-src 'self' https://api.razorpay.com https://*.firebaseio.com https://*.googleapis.com",
-      "frame-src https://checkout.razorpay.com",
+      "media-src 'self' https: data: blob:",
+      "worker-src 'self' blob:",
+      "connect-src 'self' ws: wss: https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://*.firebaseio.com https://*.firebaseapp.com https://*.googleapis.com https://*.cloudfunctions.net https://fonts.googleapis.com https://fonts.gstatic.com https://nominatim.openstreetmap.org https://d8j0ntlcm91z4.cloudfront.net",
+      "frame-src 'self' https://checkout.razorpay.com https://*.razorpay.com https://*.firebaseapp.com https://accounts.google.com",
       "object-src 'none'",
       "base-uri 'self'",
-      "frame-ancestors 'none'"
+      "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.usercontent.goog https://*.run.app"
     ].join('; ')
   });
   if (process.env.NODE_ENV === 'production') {
@@ -117,9 +134,20 @@ try {
     : initializeApp({
         projectId
       });
-  adminDb = getFirestore(adminApp, firestoreDatabaseId);
+  // Stateless ID token verification (verifyIdToken without checkRevoked) requires no IAM and works on Starter Tier.
   adminAuth = getAuth(adminApp);
-  console.log(`Firebase Admin SDK initialized successfully for project ${projectId} (db: ${firestoreDatabaseId})`);
+  // Server-side Admin Firestore requires IAM roles unavailable on Google-hosted Starter Tier projects.
+  // Enable explicitly on upgraded/user-owned projects or when running against the local Firestore emulator.
+  const enableAdminFirestore =
+    process.env.ENABLE_ADMIN_FIRESTORE === 'true' ||
+    Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+  if (enableAdminFirestore) {
+    adminDb = getFirestore(adminApp, firestoreDatabaseId);
+    console.log(`Firebase Admin SDK initialized successfully for project ${projectId} (db: ${firestoreDatabaseId})`);
+  } else {
+    adminDb = null;
+    console.info(`Firebase Admin Auth initialized for project ${projectId}. Server-side Admin Firestore disabled (Starter Tier mode: use Firebase Client SDK with firestore.rules).`);
+  }
 } catch (e: any) {
   console.warn('Firebase Admin SDK initialization notice:', e?.message || e);
 }
@@ -1823,17 +1851,28 @@ app.get('/api/telemetry/stats', rateLimit(120, 60_000), async (_req, res) => {
 
     const conversionRate = 0;
 
-        const dbStats = await getTelemetryStats(adminDb);
+    // On Starter Tier projects adminDb is null, so only in-memory visitor telemetry is returned here.
+    // Authenticated platform admins fetch real Firestore aggregate counts via the Firebase Client SDK.
+    const dbStats = adminDb
+      ? await getTelemetryStats(adminDb)
+      : {
+          clientCount: 0,
+          customerCount: 0,
+          onlineStores: 0,
+          pausedStores: 0,
+          totalReviews: 0,
+          averageRating: 0
+        };
 
-                return res.status(200).json({
-                  activeVisitors: activeNow,
-                  totalVisitors: totalPlatformVisits,
-                  todayVisitors,
-                  dailyTrends,
-                  conversionRate,
-                  lastUpdated: new Date().toISOString(),
-                  ...dbStats
-                });
+    return res.status(200).json({
+      activeVisitors: activeNow,
+      totalVisitors: totalPlatformVisits,
+      todayVisitors,
+      dailyTrends,
+      conversionRate,
+      lastUpdated: new Date().toISOString(),
+      ...dbStats
+    });
 });
 
 function registerRoleAndStoreStatusRoutes(
@@ -2162,9 +2201,27 @@ export function createApp(overrides?: ServerRouteOverrides): express.Express {
 
 export { app };
 
-const isCloudFunctionsRuntime = Boolean(process.env.K_SERVICE || process.env.FUNCTIONS_EMULATOR);
+function isRunningAsEntrypoint(): boolean {
+  if (!process.argv[1]) return false;
+  const currentFile = fileURLToPath(import.meta.url);
+  const entryFile = path.resolve(process.argv[1]);
+  if (entryFile === currentFile) return true;
+  try {
+    return fs.realpathSync(entryFile) === fs.realpathSync(currentFile);
+  } catch {
+    return false;
+  }
+}
 
-if (isCloudFunctionsRuntime) {
+const isCloudFunctionsRuntime = Boolean(
+  process.env.FUNCTIONS_EMULATOR ||
+    process.env.FUNCTION_TARGET ||
+    process.env.FUNCTION_NAME ||
+    process.env.FUNCTION_SIGNATURE_TYPE
+);
+const isDirectServerEntry = isRunningAsEntrypoint();
+
+if (isCloudFunctionsRuntime || (!isDirectServerEntry && process.env.VITEST !== 'true')) {
   app.use('/api', apiNotFoundHandler);
   app.use(errorHandler);
 } else if (process.env.VITEST !== 'true') {

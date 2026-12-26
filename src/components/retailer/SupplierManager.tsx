@@ -195,25 +195,25 @@ export const SupplierManager: React.FC = () => {
   return (
     <div key="suppliers-ready" className="space-y-6 ellix-fade-in">
       {/* Top Header */}
-      <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="p-5 rounded-xl bg-card border border-border shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-black text-white flex items-center gap-2">
-            <Truck className="w-5 h-5 text-emerald-400" />
+          <h2 className="text-lg font-black text-foreground flex items-center gap-2">
+            <Truck className="w-5 h-5 text-foreground" />
             <span>Store Suppliers & Vendors</span>
-            <span className="text-xs px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono font-bold tabular-nums">
+            <span className="text-xs px-2.5 py-0.5 rounded-lg bg-primary/20 text-primary-foreground border border-border font-mono font-bold tabular-nums">
               {storeSuppliers.length} Active
             </span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Manage authorized suppliers, distributor contacts, GSTIN tax records, and restock terms for{' '}
-            <strong className="text-white">{activeStore.name}</strong>.
+            <strong className="text-foreground">{activeStore.name}</strong>.
           </p>
         </div>
 
         {!isCrew ? (
           <button
             onClick={handleOpenAdd}
-            className="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95 shrink-0"
+            className="px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-md flex items-center gap-2 transition-all active:scale-95 shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Add Supplier</span>
@@ -227,24 +227,24 @@ export const SupplierManager: React.FC = () => {
       </div>
 
       {feedback && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center justify-between animate-fadeIn">
+        <div className="p-3.5 rounded-xl bg-primary/15 border border-border text-primary-foreground text-xs flex items-center justify-between animate-fadeIn">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-foreground shrink-0" />
             <span className="font-semibold">{feedback}</span>
           </div>
         </div>
       )}
 
       {/* Filter & Search Bar */}
-      <div className="p-4 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="p-4 rounded-xl bg-card border border-border shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search suppliers by name, contact person, phone, or GSTIN..."
-            className="w-full pl-9 pr-4 py-2 rounded-lg bg-[#0A0E1A] border border-slate-700/80 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-emerald-500 transition-colors"
+            className="w-full pl-9 pr-4 py-2 rounded-lg bg-background border border-border text-foreground placeholder:text-muted-foreground text-xs focus:outline-none focus:border-border transition-colors"
           />
         </div>
 
@@ -252,7 +252,7 @@ export const SupplierManager: React.FC = () => {
           <select
             value={selectedCategory}
             onChange={e => setSelectedCategory(e.target.value)}
-            className="w-full md:w-auto px-3 py-2 rounded-lg bg-[#0A0E1A] border border-slate-700/80 text-white text-xs focus:outline-none focus:border-emerald-500"
+            className="w-full md:w-auto px-3 py-2 rounded-lg bg-background border border-border text-foreground text-xs focus:outline-none focus:border-border"
           >
             {allCategories.map(cat => (
               <option key={cat} value={cat}>
@@ -265,12 +265,12 @@ export const SupplierManager: React.FC = () => {
 
       {/* Suppliers Grid */}
       {filteredSuppliers.length === 0 ? (
-        <div className="p-12 text-center rounded-xl bg-[#121826] border border-slate-800 space-y-3">
-          <Truck className="w-10 h-10 text-slate-600 mx-auto" />
-          <div className="text-sm font-bold text-white">
+        <div className="p-12 text-center rounded-xl bg-card border border-border space-y-3">
+          <Truck className="w-10 h-10 text-muted-foreground mx-auto" />
+          <div className="text-sm font-bold text-foreground">
             {searchQuery ? 'No suppliers match your search' : 'No suppliers added yet.'}
           </div>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
             {searchQuery
               ? 'No suppliers match your current search query or category filter.'
               : isCrew
@@ -280,7 +280,7 @@ export const SupplierManager: React.FC = () => {
           {!isCrew && (
             <button
               onClick={handleOpenAdd}
-              className="mt-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 inline-flex items-center gap-1.5 transition-all shadow-md active:scale-95"
+              className="mt-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary inline-flex items-center gap-1.5 transition-all shadow-md active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Add Supplier</span>
@@ -292,44 +292,44 @@ export const SupplierManager: React.FC = () => {
           {filteredSuppliers.map(sup => (
             <div
               key={sup.id}
-              className="p-4 rounded-xl bg-[#121826] border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between space-y-4 shadow-md"
+              className="p-4 rounded-xl bg-card border border-border hover:border-foreground/30 transition-all flex flex-col justify-between space-y-4 shadow-md"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                      <Building2 className="w-4 h-4 text-emerald-400" />
+                    <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                      <Building2 className="w-4 h-4 text-foreground" />
                       <span>{sup.name}</span>
                     </h3>
                     {sup.contactPerson && (
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Rep: <span className="text-slate-300 font-medium">{sup.contactPerson}</span>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Rep: <span className="text-muted-foreground font-medium">{sup.contactPerson}</span>
                       </p>
                     )}
                   </div>
                   {sup.gstin && (
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-[#0A0E1A] text-emerald-300 border border-slate-700/80">
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-background text-foreground border border-border">
                       GSTIN: {sup.gstin}
                     </span>
                   )}
                 </div>
 
-                <div className="space-y-1.5 text-xs text-slate-400 pt-1 border-t border-slate-800/80">
+                <div className="space-y-1.5 text-xs text-muted-foreground pt-1 border-t border-border">
                   {sup.phone && (
-                    <div className="flex items-center gap-2 text-slate-300">
-                      <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Phone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <span>{sup.phone}</span>
                     </div>
                   )}
                   {sup.email && (
-                    <div className="flex items-center gap-2 text-slate-300 truncate">
-                      <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <div className="flex items-center gap-2 text-muted-foreground truncate">
+                      <Mail className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <span className="truncate">{sup.email}</span>
                     </div>
                   )}
                   {sup.address && (
-                    <div className="flex items-center gap-2 text-slate-400 text-[11px] truncate">
-                      <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <div className="flex items-center gap-2 text-muted-foreground text-[11px] truncate">
+                      <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <span className="truncate">{sup.address}</span>
                     </div>
                   )}
@@ -340,7 +340,7 @@ export const SupplierManager: React.FC = () => {
                     {sup.categories.map((c, i) => (
                       <span
                         key={i}
-                        className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700"
+                        className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-secondary text-muted-foreground border border-border"
                       >
                         {c}
                       </span>
@@ -350,10 +350,10 @@ export const SupplierManager: React.FC = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-between pt-2 border-t border-border">
                 <button
                   onClick={() => setViewingSupplier(sup)}
-                  className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+                  className="text-xs font-semibold text-foreground hover:text-foreground flex items-center gap-1"
                 >
                   <Info className="w-3.5 h-3.5" />
                   <span>View Details</span>
@@ -363,7 +363,7 @@ export const SupplierManager: React.FC = () => {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleOpenEdit(sup)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                       title="Edit Supplier"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -385,16 +385,16 @@ export const SupplierManager: React.FC = () => {
 
       {/* Add / Edit Supplier Modal */}
       {isAddModalOpen && !isCrew && (
-        <div className="fixed inset-0 z-50 bg-[#0A0E1A]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#161D2C] border border-slate-700/80 rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-scaleUp">
-            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-[#121826] shrink-0">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Truck className="w-4 h-4 text-emerald-400" />
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-card border border-border rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-scaleUp">
+            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-card shrink-0">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Truck className="w-4 h-4 text-foreground" />
                 <span>{editingSupplier ? 'Edit Supplier' : 'Add New Supplier'}</span>
               </h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+                className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-secondary transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -402,7 +402,7 @@ export const SupplierManager: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">
+                <label className="text-muted-foreground font-semibold block mb-1">
                   Supplier / Company Name <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -413,11 +413,11 @@ export const SupplierManager: React.FC = () => {
                     if (errors.name) setErrors(prev => { const n = { ...prev }; delete n.name; return n; });
                   }}
                   placeholder="e.g. Metro Wholesale Pvt Ltd"
-                  className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white focus:outline-none transition-colors ${
-                    errors.name
-                      ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                      : 'border-slate-700/80 focus:border-emerald-500'
-                  }`}
+                  className={`w-full bg-background border rounded-lg p-2.5 text-foreground focus:outline-none transition-colors ${
+ errors.name
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                 />
                 {errors.name && (
                   <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -429,17 +429,17 @@ export const SupplierManager: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Representative Name</label>
+                  <label className="text-muted-foreground font-semibold block mb-1">Representative Name</label>
                   <input
                     type="text"
                     value={formData.contactPerson}
                     onChange={e => setFormData({ ...formData, contactPerson: e.target.value })}
                     placeholder="e.g. Rajesh Kumar"
-                    className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground focus:outline-none focus:border-border"
                   />
                 </div>
                 <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Phone Number</label>
+                  <label className="text-muted-foreground font-semibold block mb-1">Phone Number</label>
                   <input
                     type="text"
                     value={formData.phone}
@@ -448,11 +448,11 @@ export const SupplierManager: React.FC = () => {
                       if (errors.phone) setErrors(prev => { const n = { ...prev }; delete n.phone; return n; });
                     }}
                     placeholder="+91 98765 43210"
-                    className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white focus:outline-none transition-colors ${
-                      errors.phone
-                        ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                        : 'border-slate-700/80 focus:border-emerald-500'
-                    }`}
+                    className={`w-full bg-background border rounded-lg p-2.5 text-foreground focus:outline-none transition-colors ${
+ errors.phone
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                   />
                   {errors.phone && (
                     <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -465,7 +465,7 @@ export const SupplierManager: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Email Address</label>
+                  <label className="text-muted-foreground font-semibold block mb-1">Email Address</label>
                   <input
                     type="email"
                     value={formData.email}
@@ -474,11 +474,11 @@ export const SupplierManager: React.FC = () => {
                       if (errors.email) setErrors(prev => { const n = { ...prev }; delete n.email; return n; });
                     }}
                     placeholder="orders@supplier.com"
-                    className={`w-full bg-[#0A0E1A] border rounded-lg p-2.5 text-white focus:outline-none transition-colors ${
-                      errors.email
-                        ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
-                        : 'border-slate-700/80 focus:border-emerald-500'
-                    }`}
+                    className={`w-full bg-background border rounded-lg p-2.5 text-foreground focus:outline-none transition-colors ${
+ errors.email
+ ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20'
+ : 'border-border focus:border-border'
+ }`}
                   />
                   {errors.email && (
                     <p className="text-[10px] text-rose-400 mt-1 font-medium flex items-center gap-1">
@@ -488,45 +488,45 @@ export const SupplierManager: React.FC = () => {
                   )}
                 </div>
                 <div>
-                  <label className="text-slate-400 font-semibold block mb-1">GSTIN Number</label>
+                  <label className="text-muted-foreground font-semibold block mb-1">GSTIN Number</label>
                   <input
                     type="text"
                     value={formData.gstin}
                     onChange={e => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
                     placeholder="27ABCDE1234F1Z5"
-                    className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white font-mono uppercase focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground font-mono uppercase focus:outline-none focus:border-border"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-slate-400 font-semibold block mb-1">Business Address / Depot</label>
+                <label className="text-muted-foreground font-semibold block mb-1">Business Address / Depot</label>
                 <input
                   type="text"
                   value={formData.address}
                   onChange={e => setFormData({ ...formData, address: e.target.value })}
                   placeholder="Plot 42, MIDC Industrial Area, Pune"
-                  className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground focus:outline-none focus:border-border"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Product Categories (comma-separated)</label>
+                  <label className="text-muted-foreground font-semibold block mb-1">Product Categories (comma-separated)</label>
                   <input
                     type="text"
                     value={formData.categories}
                     onChange={e => setFormData({ ...formData, categories: e.target.value })}
                     placeholder="Dairy, Beverages, Snacks"
-                    className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground focus:outline-none focus:border-border"
                   />
                 </div>
                 <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Payment Terms</label>
+                  <label className="text-muted-foreground font-semibold block mb-1">Payment Terms</label>
                   <select
                     value={formData.paymentTerms}
                     onChange={e => setFormData({ ...formData, paymentTerms: e.target.value })}
-                    className="w-full bg-[#0A0E1A] border border-slate-700/80 rounded-lg p-2.5 text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-background border border-border rounded-lg p-2.5 text-foreground focus:outline-none focus:border-border"
                   >
                     <option value="Immediate / COD">Immediate / Cash on Delivery</option>
                     <option value="Net 7">Net 7 Days</option>
@@ -537,17 +537,17 @@ export const SupplierManager: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition-colors"
+                  className="px-4 py-2 rounded-lg bg-secondary hover:bg-accent text-muted-foreground font-bold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all shadow-md shadow-emerald-600/20 active:scale-[0.98]"
+                  className="px-5 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground font-bold transition-all shadow-md active:scale-[0.98]"
                 >
                   {editingSupplier ? 'Save Changes' : 'Create Supplier'}
                 </button>
@@ -559,19 +559,19 @@ export const SupplierManager: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       {deletingSupplierId && !isCrew && (
-        <div className="fixed inset-0 z-50 bg-[#0A0E1A]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#161D2C] border border-slate-700/80 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl animate-scaleUp">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-card border border-border rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl animate-scaleUp">
             <div className="flex items-center gap-3 text-rose-400">
               <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="text-sm font-bold text-white">Delete Supplier?</h3>
+              <h3 className="text-sm font-bold text-foreground">Delete Supplier?</h3>
             </div>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-muted-foreground">
               Are you sure you want to remove this supplier? Historic restock records referencing this vendor will be retained.
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setDeletingSupplierId(null)}
-                className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors"
+                className="px-3.5 py-1.5 rounded-lg bg-secondary hover:bg-accent text-muted-foreground text-xs font-bold transition-colors"
               >
                 Cancel
               </button>
@@ -588,49 +588,49 @@ export const SupplierManager: React.FC = () => {
 
       {/* View Supplier Details Modal */}
       {viewingSupplier && (
-        <div className="fixed inset-0 z-50 bg-[#0A0E1A]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#161D2C] border border-slate-700/80 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl animate-scaleUp">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-card border border-border rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl animate-scaleUp">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <Truck className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-sm font-bold text-white">{viewingSupplier.name}</h3>
+                <Truck className="w-5 h-5 text-foreground" />
+                <h3 className="text-sm font-bold text-foreground">{viewingSupplier.name}</h3>
               </div>
               <button
                 onClick={() => setViewingSupplier(null)}
-                className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+                className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-secondary transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-[#0A0E1A] border border-slate-800">
+              <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-background border border-border">
                 <div>
-                  <span className="text-[10px] text-slate-500 block uppercase font-mono">Representative</span>
-                  <span className="font-bold text-white">{viewingSupplier.contactPerson || 'N/A'}</span>
+                  <span className="text-[10px] text-muted-foreground block uppercase font-mono">Representative</span>
+                  <span className="font-bold text-foreground">{viewingSupplier.contactPerson || 'N/A'}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 block uppercase font-mono">GSTIN</span>
-                  <span className="font-mono text-emerald-400 font-bold">{viewingSupplier.gstin || 'Not Provided'}</span>
+                  <span className="text-[10px] text-muted-foreground block uppercase font-mono">GSTIN</span>
+                  <span className="font-mono text-foreground font-bold">{viewingSupplier.gstin || 'Not Provided'}</span>
                 </div>
               </div>
 
-              <div className="space-y-1.5 p-3 rounded-xl bg-[#0A0E1A] border border-slate-800">
-                <div className="text-[10px] text-slate-500 uppercase font-mono">Contact Details</div>
-                <div className="text-slate-300">Phone: {viewingSupplier.phone || 'N/A'}</div>
-                <div className="text-slate-300">Email: {viewingSupplier.email || 'N/A'}</div>
-                <div className="text-slate-300">Address: {viewingSupplier.address || 'N/A'}</div>
-                <div className="text-slate-300">Terms: {viewingSupplier.paymentTerms || 'Standard'}</div>
+              <div className="space-y-1.5 p-3 rounded-xl bg-background border border-border">
+                <div className="text-[10px] text-muted-foreground uppercase font-mono">Contact Details</div>
+                <div className="text-muted-foreground">Phone: {viewingSupplier.phone || 'N/A'}</div>
+                <div className="text-muted-foreground">Email: {viewingSupplier.email || 'N/A'}</div>
+                <div className="text-muted-foreground">Address: {viewingSupplier.address || 'N/A'}</div>
+                <div className="text-muted-foreground">Terms: {viewingSupplier.paymentTerms || 'Standard'}</div>
               </div>
 
               {Array.isArray(viewingSupplier.categories) && (
                 <div>
-                  <span className="text-[10px] text-slate-500 block uppercase font-mono mb-1">Supplied Categories</span>
+                  <span className="text-[10px] text-muted-foreground block uppercase font-mono mb-1">Supplied Categories</span>
                   <div className="flex flex-wrap gap-1">
                     {viewingSupplier.categories.map((c, i) => (
                       <span
                         key={i}
-                        className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700"
+                        className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-secondary text-muted-foreground border border-border"
                       >
                         {c}
                       </span>
@@ -643,7 +643,7 @@ export const SupplierManager: React.FC = () => {
             <div className="pt-2 flex justify-end">
               <button
                 onClick={() => setViewingSupplier(null)}
-                className="px-4 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition-colors"
+                className="px-4 py-2 rounded-lg bg-secondary text-foreground text-xs font-bold hover:bg-accent transition-colors"
               >
                 Close
               </button>

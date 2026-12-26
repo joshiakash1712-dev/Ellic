@@ -160,11 +160,11 @@ describe('Ellic — AI Discoverability, SEO & Machine-Readability Suite', () => 
     const { AuthLoadingScreen } = await import('../context/AuthContext');
 
     expect(indexHtml).toContain('<style id="ellix-critical-ssr-style">');
-    expect(indexHtml).toContain("localStorage.getItem('ellix_theme')");
+    expect(indexHtml).toContain("localStorage.removeItem('ellix_theme')");
     expect(indexHtml).toContain('color-scheme: dark');
-    expect(indexHtml).toContain('color-scheme: light');
-    expect(indexHtml).toContain('--ellix-bg-level-0: #070B14');
-    expect(indexHtml).toContain('--ellix-bg-level-0: #F1F5F9');
+    expect(indexHtml).not.toContain('color-scheme: light');
+    expect(indexHtml).toContain('--ellix-bg-level-0: #09090B');
+    expect(indexHtml).not.toContain('--ellix-bg-level-0: #F1F5F9');
     expect(indexHtml).toContain("'Plus Jakarta Sans'");
     expect(indexHtml).not.toMatch(/<body[^>]*bg-\[#fafafa\]/);
 
@@ -202,7 +202,7 @@ describe('Ellic — AI Discoverability, SEO & Machine-Readability Suite', () => 
 
     expect(indexHtml).toContain('__ELLIX_SYNC_THEME__');
     expect(indexHtml).toContain('html.dark body');
-    expect(indexHtml).toContain('html.light body');
+    expect(indexHtml).not.toContain('html.light body');
     expect(indexHtml).toContain('.ellix-auth-loading-compact');
 
     const { applySynchronousThemeTokens } = await import('../context/AuthContext');

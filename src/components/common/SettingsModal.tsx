@@ -2,8 +2,6 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
-  Moon,
-  Sun,
   Monitor,
   Check,
   Sparkles,
@@ -13,7 +11,6 @@ import {
   Volume2,
   VolumeX,
   Shield,
-  Palette,
   Eye,
   Zap,
   Info,
@@ -71,9 +68,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const {
     isDemoMode,
-    theme,
-    setTheme,
-    toggleTheme,
     products,
     invoices,
     customers,
@@ -267,21 +261,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        className={`w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] glass-panel relative transition-colors ${
-          theme === 'light'
-            ? 'text-slate-900'
-            : 'text-slate-100'
-        }`}
+        className="w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] glass-panel relative transition-colors text-slate-100"
       >
         {/* Subtle brand gradient backdrop BEHIND the glass modal */}
         <div className="absolute inset-0 -z-10 bg-gradient-to-br from-blue-600/15 via-slate-900/60 to-sky-500/15 pointer-events-none" />
 
         {/* Header */}
-        <div
-          className={`p-4 sm:p-5 border-b flex items-center justify-between transition-colors ${
-            theme === 'light' ? 'bg-slate-100/90 border-slate-200' : 'bg-slate-900/90 border-slate-800'
-          }`}
-        >
+        <div className="p-4 sm:p-5 border-b flex items-center justify-between transition-colors bg-slate-900/90 border-slate-800">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-gradient-to-tr from-blue-600 to-sky-400 text-white shadow-md shadow-blue-500/20">
               <Sliders className="w-5 h-5" />
@@ -290,8 +276,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <h2 className="text-base font-extrabold tracking-tight flex items-center gap-2">
                 <span>Settings</span>
               </h2>
-              <p className={`text-xs ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>
-                Profile, theme, language, shortcuts &amp; workspace preferences
+              <p className="text-xs text-slate-400">
+                Profile, language, shortcuts &amp; workspace preferences
               </p>
             </div>
           </div>
@@ -299,11 +285,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             id="btn-close-settings-modal"
             onClick={onClose}
-            className={`p-2 rounded-xl transition-colors ${
-              theme === 'light'
-                ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-200'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
-            }`}
+            className="p-2 rounded-xl transition-colors text-slate-400 hover:text-white hover:bg-slate-800"
             title="Close settings"
           >
             <X className="w-5 h-5" />
@@ -311,13 +293,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div
-          className={`px-4 pt-3 border-b flex gap-2 overflow-x-auto no-scrollbar ${
-            theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/60 border-slate-800'
-          }`}
-        >
+        <div className="px-4 pt-3 border-b flex gap-2 overflow-x-auto no-scrollbar bg-slate-950/60 border-slate-800">
           {[
-            { id: 'appearance', label: 'Theme & Language', icon: <Palette className="w-3.5 h-3.5 shrink-0" /> },
+            { id: 'appearance', label: 'Language & Display', icon: <Globe className="w-3.5 h-3.5 shrink-0" /> },
             { id: 'profile', label: 'Profile & Account', icon: <User className="w-3.5 h-3.5 shrink-0" /> },
             { id: 'shortcuts', label: 'Keyboard Shortcuts', icon: <Keyboard className="w-3.5 h-3.5 shrink-0" /> },
             ...(normalizeCanonicalRole(activeRole) !== 'crew' ? [
@@ -332,9 +310,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onClick={() => setActiveSettingsTab(tab.id as SettingsTabId)}
               className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border-b-2 transition-all whitespace-nowrap shrink-0 ${
                 activeSettingsTab === tab.id
-                  ? 'border-sky-500 text-blue-600 dark:text-sky-400'
-                  : theme === 'light'
-                  ? 'border-transparent text-slate-600 hover:text-slate-900'
+                  ? 'border-sky-500 text-sky-400'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -362,182 +338,38 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Body Content */}
         <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-5">
           {/* ------------------------------------------------ */}
-          {/* TAB 1: APPEARANCE & THEME                        */}
+          {/* TAB 1: LANGUAGE & DISPLAY                        */}
           {/* ------------------------------------------------ */}
           {activeSettingsTab === 'appearance' && (
             <div className="space-y-5">
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">
-                  Color Theme & Display Mode
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mb-3">
-                  Choose between the dark OLED/midnight palette and a high-contrast daylight theme designed for sharp outdoor legibility.
+              {/* Multi-Language & Localization Settings */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <LanguageIcon className="w-4 h-4 text-sky-500" variant="gradient" />
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                    Application Language
+                  </h4>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Choose your preferred language (English, हिन्दी, मराठी). Your preference is saved automatically across sessions.
                 </p>
-
-                {/* Theme Selector Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Dark Theme Card */}
-                  <div
-                    id="theme-card-dark"
-                    onClick={() => {
-                      setTheme('dark');
-                      showToast('Switched to Dark Theme');
-                    }}
-                    className={`p-3.5 rounded-xl cursor-pointer border-2 transition-all flex flex-col justify-between ${
-                      theme === 'dark'
-                        ? 'border-sky-500 bg-slate-900/90 shadow-lg shadow-blue-500/10 ring-2 ring-blue-500/20'
-                        : 'border-slate-700/60 bg-slate-900/40 hover:border-slate-600'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <div className="p-2 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">
-                            <Moon className="w-4 h-4 text-cyan-400" />
-                          </div>
-                          <div>
-                            <div className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
-                              <span>Dark Theme</span>
-                            </div>
-                            <span className="text-[10px] text-slate-400">Midnight Slate</span>
-                          </div>
-                        </div>
-                        {theme === 'dark' && (
-                          <div className="w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center shadow">
-                            <Check className="w-3 h-3 stroke-[3]" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Visual Mini Mockup */}
-                      <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1.5 mt-2">
-                        <div className="flex items-center justify-between">
-                          <div className="w-12 h-2 rounded bg-slate-800" />
-                          <div className="w-4 h-2 rounded bg-sky-500" />
-                        </div>
-                        <div className="w-full h-3 rounded bg-slate-900 border border-slate-800" />
-                        <div className="grid grid-cols-3 gap-1 pt-1">
-                          <div className="h-4 rounded bg-slate-900 border border-slate-800" />
-                          <div className="h-4 rounded bg-slate-900 border border-slate-800" />
-                          <div className="h-4 rounded bg-sky-500/20 border border-sky-500/40" />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>POS & Night Terminal</span>
-                      <span className="text-sky-400 font-bold">{theme === 'dark' ? 'Active' : 'Select'}</span>
-                    </div>
-                  </div>
-
-                  {/* High-Contrast Light Theme Card */}
-                  <div
-                    id="theme-card-light"
-                    onClick={() => {
-                      setTheme('light');
-                      showToast('Switched to High-Contrast Light Theme');
-                    }}
-                    className={`p-3.5 rounded-xl cursor-pointer border-2 transition-all flex flex-col justify-between ${
-                      theme === 'light'
-                        ? 'border-blue-600 bg-white text-slate-900 shadow-xl shadow-slate-300 ring-2 ring-blue-500/20'
-                        : 'border-slate-300 bg-slate-100 text-slate-800 hover:border-slate-400'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <div className="p-2 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">
-                            <Sun className="w-4 h-4 text-amber-600" />
-                          </div>
-                          <div>
-                            <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                              <span>High-Contrast Light</span>
-                            </div>
-                            <span className="text-[10px] text-slate-600">Crisp Daylight White</span>
-                          </div>
-                        </div>
-                        {theme === 'light' && (
-                          <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow">
-                            <Check className="w-3 h-3 stroke-[3]" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Visual Mini Mockup */}
-                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-300 space-y-1.5 mt-2">
-                        <div className="flex items-center justify-between">
-                          <div className="w-12 h-2 rounded bg-slate-300" />
-                          <div className="w-4 h-2 rounded bg-blue-600" />
-                        </div>
-                        <div className="w-full h-3 rounded bg-white border border-slate-300 shadow-sm" />
-                        <div className="grid grid-cols-3 gap-1 pt-1">
-                          <div className="h-4 rounded bg-white border border-slate-300" />
-                          <div className="h-4 rounded bg-white border border-slate-300" />
-                          <div className="h-4 rounded bg-sky-100 border border-sky-400" />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
-                      <span>Daylight & Retail Counter</span>
-                      <span className="text-blue-700 font-bold">{theme === 'light' ? 'Active' : 'Select'}</span>
-                    </div>
-                  </div>
+                <div className="p-4 rounded-xl border bg-slate-900/60 border-slate-800">
+                  <LanguageSwitcher variant="panel" />
                 </div>
-              </div>
-
-              {/* Quick Toggle Banner */}
-              <div
-                className={`p-3.5 rounded-xl border flex items-center justify-between transition-colors ${
-                  theme === 'light'
-                    ? 'bg-slate-50 border-slate-300 text-slate-900'
-                    : 'bg-slate-950 border-slate-800 text-slate-100'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-sky-500/20 text-blue-600 dark:text-sky-400">
-                    <Zap className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold">Direct Theme Switch</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Currently using {theme === 'dark' ? 'Dark Theme' : 'High-Contrast Light Theme'}
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  id="btn-toggle-theme-switch"
-                  onClick={toggleTheme}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm ${
-                    theme === 'light'
-                      ? 'bg-slate-900 text-white hover:bg-slate-800'
-                      : 'bg-blue-600 text-white hover:bg-blue-500'
-                  }`}
-                >
-                  {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                  <span>Switch to {theme === 'dark' ? 'Light' : 'Dark'}</span>
-                </button>
               </div>
 
               {/* Display Attributes */}
               <div className="space-y-2 pt-1">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Ergonomics & Accessibility
+                <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                  Ergonomics &amp; Accessibility
                 </h4>
-                <div
-                  className={`divide-y rounded-xl border text-xs ${
-                    theme === 'light'
-                      ? 'bg-white border-slate-200 divide-slate-200 text-slate-800'
-                      : 'bg-slate-900/60 border-slate-800 divide-slate-800 text-slate-200'
-                  }`}
-                >
+                <div className="divide-y rounded-xl border text-xs bg-slate-900/60 border-slate-800 divide-slate-800 text-slate-200">
                   <div className="p-3 flex items-center justify-between">
                     <div>
-                      <div className="font-bold">High-Contrast Borders & Typography</div>
+                      <div className="font-bold">High-Contrast Borders &amp; Typography</div>
                       <div className="text-[11px] text-slate-500">Optimized WCAG AA readability for ambient lighting</div>
                     </div>
-                    <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
+                    <span className="text-[10px] font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
                       Enforced
                     </span>
                   </div>
@@ -547,32 +379,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div className="font-bold">Hardware Accelerated Transitions</div>
                       <div className="text-[11px] text-slate-500">Motion smooth layouts across all modules</div>
                     </div>
-                    <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
+                    <span className="text-[10px] font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
                       Active
                     </span>
                   </div>
-                </div>
-              </div>
-
-              {/* Multi-Language & Localization Settings */}
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center gap-2">
-                  <LanguageIcon className="w-4 h-4 text-sky-500" variant="gradient" />
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Application Language
-                  </h4>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Choose your preferred language (English, हिन्दी, मराठी). Your preference is saved automatically across sessions.
-                </p>
-                <div
-                  className={`p-4 rounded-xl border ${
-                    theme === 'light'
-                      ? 'bg-slate-50/70 border-slate-200'
-                      : 'bg-slate-900/60 border-slate-800'
-                  }`}
-                >
-                  <LanguageSwitcher variant="panel" />
                 </div>
               </div>
             </div>
@@ -584,11 +394,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {activeSettingsTab === 'profile' && (
             <div id="settings-profile-panel" className="space-y-4">
               {/* Identity Summary Card */}
-              <div
-                className={`p-4 rounded-xl border space-y-3 ${
-                  theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#121826] border-slate-800'
-                }`}
-              >
+              <div className="p-4 rounded-xl border space-y-3 bg-[#121826] border-slate-800">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     {authUser?.photoURL ? (
@@ -721,10 +527,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                         className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition-colors ${
                           activeStore?.id === store.id
-                            ? 'bg-sky-500/10 border-sky-500/40 text-blue-700 dark:text-sky-300 font-bold'
-                            : theme === 'light'
-                              ? 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                              : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
+                            ? 'bg-sky-500/10 border-sky-500/40 text-sky-300 font-bold'
+                            : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
                         }`}
                       >
                         <div className="min-w-0">
@@ -743,9 +547,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Business Category & Working Model */}
               <div
                 id="settings-business-category-card"
-                className={`p-4 rounded-xl border space-y-3 ${
-                  theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#121826] border-slate-800'
-                }`}
+                className="p-4 rounded-xl border space-y-3 bg-[#121826] border-slate-800"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -860,10 +662,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                         className={`text-left p-2.5 rounded-xl border text-xs flex items-start justify-between gap-2 transition-colors ${
                           activeRole === r.id
-                            ? 'bg-sky-500/10 border-sky-500/40 text-blue-700 dark:text-sky-300 font-bold'
-                            : theme === 'light'
-                              ? 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                              : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
+                            ? 'bg-sky-500/10 border-sky-500/40 text-sky-300 font-bold'
+                            : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
                         }`}
                       >
                         <div className="min-w-0">
@@ -955,9 +755,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ].map((group) => (
                   <div
                     key={group.title}
-                    className={`p-3 rounded-xl border space-y-2 ${
-                      theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/60 border-slate-800'
-                    }`}
+                    className="p-3 rounded-xl border space-y-2 bg-slate-900/60 border-slate-800"
                   >
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
                       {group.icon}
@@ -1028,11 +826,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
 
               {/* Plan Card */}
-              <div
-                className={`p-4 rounded-xl border ${
-                  theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#121826] border-slate-800'
-                }`}
-              >
+              <div className="p-4 rounded-xl border bg-[#121826] border-slate-800">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/60">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-sky-500">Current Plan</span>
@@ -1216,11 +1010,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </p>
               </div>
 
-              <div
-                className={`grid grid-cols-3 gap-2.5 p-3.5 rounded-xl border text-center ${
-                  theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-950 border-slate-800'
-                }`}
-              >
+              <div className="grid grid-cols-3 gap-2.5 p-3.5 rounded-xl border text-center bg-slate-950 border-slate-800">
                 <div>
                   <div className="text-base font-extrabold text-blue-600 dark:text-sky-400">{products.length}</div>
                   <div className="text-[10px] text-slate-500 font-bold uppercase">Products</div>
@@ -1236,11 +1026,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Cloud Database & Account Sync Status */}
-              <div
-                className={`p-3.5 rounded-xl border space-y-3 ${
-                  theme === 'light' ? 'bg-sky-50/60 border-sky-200' : 'bg-slate-950 border-sky-500/30'
-                }`}
-              >
+              <div className="p-3.5 rounded-xl border space-y-3 bg-slate-950 border-sky-500/30">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-[0_0_8px_rgba(37, 99, 235,0.8)]" />
@@ -1316,11 +1102,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* ------------------------------------------------ */}
           {activeSettingsTab === 'about' && (
             <div className="space-y-4">
-              <div
-                className={`p-4 rounded-xl border flex items-center gap-3 ${
-                  theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-950 border-slate-800'
-                }`}
-              >
+              <div className="p-4 rounded-xl border flex items-center gap-3 bg-slate-950 border-slate-800">
                 <EllixConnectLogo variant="symbol" size={40} alt="Ellic" />
                 <div>
                   <h4 className="text-sm font-extrabold">Ellic Business OS</h4>
@@ -1328,11 +1110,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
 
-              <div
-                className={`p-3.5 rounded-xl border text-xs space-y-2 leading-relaxed ${
-                  theme === 'light' ? 'bg-white border-slate-200 text-slate-700' : 'bg-slate-900/40 border-slate-800 text-slate-300'
-                }`}
-              >
+              <div className="p-3.5 rounded-xl border text-xs space-y-2 leading-relaxed bg-slate-900/40 border-slate-800 text-slate-300">
                 <p>
                   Unified cloud & edge business operating system tailored for retail shopkeepers, multi-branch outlets, and B2B FMCG wholesalers.
                 </p>
@@ -1343,11 +1121,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* AI & Machine Discoverability Info Card */}
-              <div
-                className={`p-3.5 rounded-xl border text-xs space-y-2.5 ${
-                  theme === 'light' ? 'bg-sky-50/60 border-sky-200 text-slate-800' : 'bg-blue-950/20 border-sky-800/60 text-slate-200'
-                }`}
-              >
+              <div className="p-3.5 rounded-xl border text-xs space-y-2.5 bg-blue-950/20 border-sky-800/60 text-slate-200">
                 <div className="flex items-center justify-between">
                   <span className="font-bold flex items-center gap-1.5 text-blue-700 dark:text-sky-400">
                     <Bot className="w-4 h-4" /> AI & Crawler Discoverability
@@ -1386,16 +1160,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div
-          className={`p-3.5 sm:p-4 border-t flex items-center justify-between text-xs ${
-            theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-slate-900 border-slate-800 text-slate-400'
-          }`}
-        >
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-sky-500" />
-            <span>Theme: <strong className={theme === 'light' ? 'text-slate-900' : 'text-slate-200'}>{theme === 'light' ? 'High-Contrast Light' : 'Dark Theme'}</strong></span>
-          </div>
-
+        <div className="p-3.5 sm:p-4 border-t flex items-center justify-end text-xs bg-slate-900 border-slate-800 text-slate-400">
           <button
             id="btn-settings-done"
             onClick={onClose}

@@ -1,5 +1,12 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+} from 'lucide-react';
 import { EllixConnectLogo } from '../branding/EllixConnectLogo';
 import {
   LEGAL_CONFIG,
@@ -19,6 +26,9 @@ interface LandingFooterProps {
   onOpenAiMetadata?: () => void;
   onOpenGuide?: () => void;
 }
+
+const linkClass =
+  'text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1 py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export const LandingFooter: React.FC<LandingFooterProps> = ({
   onOpenSignIn,
@@ -52,49 +62,105 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
     }
   };
 
+  const handleBackToTop = () => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const hasBusinessName = isConfiguredLegalValue(LEGAL_CONFIG.legalBusinessName);
   const hasBusinessAddress = isConfiguredLegalValue(LEGAL_CONFIG.businessAddress);
   const hasSupportEmail = isConfiguredLegalValue(LEGAL_CONFIG.supportEmail);
   const hasSupportPhone = isConfiguredLegalValue(LEGAL_CONFIG.supportPhone);
   const hasGstin = isConfiguredLegalValue(LEGAL_CONFIG.gstin);
 
+  const displayEmail = hasSupportEmail ? LEGAL_CONFIG.supportEmail : 'support@ellic.com';
+
   return (
-    <footer className="bg-white dark:bg-[#070B14] border-t border-slate-200 dark:border-slate-800/80 text-slate-600 dark:text-slate-400 text-xs transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-8 sm:gap-6 lg:gap-8 xl:gap-10">
-          {/* Col 1 & 2: Brand & Tagline (visible brand standardized to elic; domain aligned with ellico.ai.studio) */}
-          <div className="sm:col-span-2 space-y-3 sm:space-y-4">
+    <footer
+      aria-label="Site Footer"
+      className="bg-background border-t border-border text-muted-foreground text-xs"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8 sm:pt-16 sm:pb-10 space-y-12">
+        {/* Top Action Strip */}
+        <div className="p-5 sm:p-6 rounded-xl bg-card border border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-foreground tracking-tight">
+              Simple billing, stock control, and wholesale sync in one place.
+            </h2>
+            <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
+              Built for retail stores, supermarkets, and wholesalers in India (excluding restaurants).
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={onOpenGuide}
+                className="min-h-[38px] px-3.5 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground border border-border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Interactive Tour
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenContact}
+              className="min-h-[38px] px-3.5 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground border border-border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Contact Support
+            </button>
+            {onOpenSignIn && (
+              <button
+                type="button"
+                onClick={onOpenSignIn}
+                className="min-h-[38px] px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span>Sign In</span>
+                <ArrowUpRight aria-hidden="true" className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Main 12-Column Directory */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
+          {/* Brand Summary (4 cols) */}
+          <div className="sm:col-span-2 lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3">
               <EllixConnectLogo size="sm" alt="elic Official Logo" />
             </div>
 
-            <div className="space-y-1 sm:space-y-1.5">
-              <div className="font-bold text-slate-950 dark:text-white text-sm tracking-tight">
-                elic
-              </div>
-              <p className="text-slate-600 dark:text-slate-300 max-w-sm leading-relaxed text-xs sm:text-sm">
+            <div className="space-y-1.5">
+              <div className="font-bold text-foreground text-sm tracking-tight">elic</div>
+              <p className="text-muted-foreground max-w-xs leading-relaxed text-xs sm:text-sm">
                 Business management, without the complexity.
               </p>
             </div>
 
-            <div className="flex items-start sm:items-center gap-2 text-slate-600 dark:text-slate-300 text-xs pt-1">
-              <ShieldCheck aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5 sm:mt-0" />
-              <span>Designed for retail stores, supermarkets &amp; wholesalers in India (excluding restaurants).</span>
+            <div className="inline-flex items-start gap-2.5 p-3 rounded-lg bg-card border border-border max-w-sm">
+              <ShieldCheck
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className="w-4 h-4 text-foreground shrink-0 mt-0.5"
+              />
+              <span className="text-[11px] leading-relaxed text-muted-foreground">
+                Role-based access controls, GST billing workflows, and store-isolated data handling across web and mobile.
+              </span>
             </div>
           </div>
 
-          {/* Col 3: Product */}
-          <div className="space-y-3">
-            <div className="font-semibold text-slate-950 dark:text-white text-xs tracking-wide">
+          {/* Product (2 cols) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-foreground">
               Product
-            </div>
-            <ul className="space-y-2 text-slate-600 dark:text-slate-400">
+            </h3>
+            <ul className="space-y-2">
               <li>
                 <a
                   href="/features/billing-pos"
                   onClick={(e) => handleKnowledgeClick(e, 'features/billing-pos')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={linkClass}
                 >
                   Billing &amp; GST POS
                 </a>
@@ -103,7 +169,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/features/inventory-management"
                   onClick={(e) => handleKnowledgeClick(e, 'features/inventory-management')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={linkClass}
                 >
                   Inventory &amp; Stock
                 </a>
@@ -112,7 +178,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/features/customer-khata"
                   onClick={(e) => handleKnowledgeClick(e, 'features/customer-khata')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={linkClass}
                 >
                   Customer Khata CRM
                 </a>
@@ -121,16 +187,30 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/features/payments-reports"
                   onClick={(e) => handleKnowledgeClick(e, 'features/payments-reports')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={linkClass}
                 >
                   Payments &amp; Reports
                 </a>
               </li>
               <li>
+                <a href="/#pricing" className={linkClass}>
+                  Pricing Plans
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Resources & Support (2 cols) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-foreground">
+              Resources
+            </h3>
+            <ul className="space-y-2">
+              <li>
                 <a
                   href="/guides/store-management"
                   onClick={(e) => handleKnowledgeClick(e, 'guides/store-management')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={linkClass}
                 >
                   Store Management Guide
                 </a>
@@ -139,139 +219,25 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 <a
                   href="/faq"
                   onClick={(e) => handleKnowledgeClick(e, 'faq')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={linkClass}
                 >
                   Frequently Asked Questions
                 </a>
               </li>
               <li>
                 <a
-                  href="/#pricing"
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Pricing Plans
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#guide"
-                  onClick={(e) => {
-                    if (onOpenGuide) {
-                      e.preventDefault();
-                      onOpenGuide();
-                    }
-                  }}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Interactive Tour
-                </a>
-              </li>
-              {onOpenSignIn && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={onOpenSignIn}
-                    className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors text-left cursor-pointer py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                  >
-                    Sign In
-                  </button>
-                </li>
-              )}
-            </ul>
-          </div>
-
-          {/* Col 4: Legal */}
-          <div className="space-y-3">
-            <div className="font-semibold text-slate-950 dark:text-white text-xs">
-              Legal
-            </div>
-            <ul className="space-y-2 text-slate-600 dark:text-slate-400">
-              <li>
-                <a
-                  href={LEGAL_PAGE_ROUTES['privacy-policy'].path}
-                  onClick={(e) => handleLegalClick(e, 'privacy-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a
-                  href={LEGAL_PAGE_ROUTES['terms-of-service'].path}
-                  onClick={(e) => handleLegalClick(e, 'terms-of-service')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Terms of Service
-                </a>
-              </li>
-              <li>
-                <a
-                  href={LEGAL_PAGE_ROUTES['cancellation-refund-policy'].path}
-                  onClick={(e) => handleLegalClick(e, 'cancellation-refund-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Cancellation &amp; Refund Policy
-                </a>
-              </li>
-              <li>
-                <a
-                  href={LEGAL_PAGE_ROUTES['cookie-policy'].path}
-                  onClick={(e) => handleLegalClick(e, 'cookie-policy')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Cookie Policy
-                </a>
-              </li>
-              <li>
-                <a
-                  href={LEGAL_PAGE_ROUTES['data-privacy-rights'].path}
-                  onClick={(e) => handleLegalClick(e, 'data-privacy-rights')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Data &amp; Privacy Rights
-                </a>
-              </li>
-              <li>
-                <a
-                  href={LEGAL_PAGE_ROUTES['security'].path}
-                  onClick={(e) => handleLegalClick(e, 'security')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Security
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Col 5: Support */}
-          <div className="space-y-3">
-            <div className="font-semibold text-slate-950 dark:text-white text-xs">
-              Support
-            </div>
-            <ul className="space-y-2 text-slate-600 dark:text-slate-400">
-              <li>
-                <a
                   href={LEGAL_PAGE_ROUTES['support'].path}
                   onClick={(e) => handleLegalClick(e, 'support')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={linkClass}
                 >
-                  Help / Support
+                  Help &amp; Support
                 </a>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenContact}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors text-left cursor-pointer py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  Contact Support
-                </button>
               </li>
               <li>
                 <a
                   href={LEGAL_PAGE_ROUTES['grievance-redressal'].path}
                   onClick={(e) => handleLegalClick(e, 'grievance-redressal')}
-                  className="hover:text-slate-950 dark:hover:text-white hover:underline underline-offset-4 transition-colors inline-block py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={linkClass}
                 >
                   Grievance Redressal
                 </a>
@@ -281,40 +247,113 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   <button
                     type="button"
                     onClick={onOpenAiMetadata}
-                    className="text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 hover:underline underline-offset-4 font-medium transition-colors text-left cursor-pointer py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className={`${linkClass} text-left cursor-pointer text-foreground font-medium`}
                   >
-                    AI &amp; Crawler Spec
+                    <span>AI &amp; Crawler Spec</span>
+                    <ArrowUpRight aria-hidden="true" className="w-3 h-3" />
                   </button>
                 </li>
               )}
             </ul>
           </div>
 
-          {/* Col 6: Business Information (Dynamically rendered with clean fallbacks) */}
-          <div className="space-y-3">
-            <div className="font-semibold text-slate-950 dark:text-white text-xs">
-              Business Information
-            </div>
-            <ul className="space-y-2 text-slate-600 dark:text-slate-400">
-              <li className="font-semibold text-slate-900 dark:text-slate-200">
-                {hasBusinessName ? LEGAL_CONFIG.legalBusinessName : `${LEGAL_CONFIG.brandName} Technologies`}
-              </li>
-              <li className="leading-relaxed">
-                {hasBusinessAddress ? LEGAL_CONFIG.businessAddress : 'Cloud & Retail OS · India Operations'}
-              </li>
+          {/* Legal (2 cols) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-foreground">
+              Legal
+            </h3>
+            <ul className="space-y-2">
               <li>
                 <a
-                  href={`mailto:${hasSupportEmail ? LEGAL_CONFIG.supportEmail : 'support@ellic.com'}`}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors break-all"
+                  href={LEGAL_PAGE_ROUTES['privacy-policy'].path}
+                  onClick={(e) => handleLegalClick(e, 'privacy-policy')}
+                  className={linkClass}
                 >
-                  {hasSupportEmail ? LEGAL_CONFIG.supportEmail : 'support@ellic.com'}
+                  Privacy Policy
                 </a>
               </li>
               <li>
+                <a
+                  href={LEGAL_PAGE_ROUTES['terms-of-service'].path}
+                  onClick={(e) => handleLegalClick(e, 'terms-of-service')}
+                  className={linkClass}
+                >
+                  Terms of Service
+                </a>
+              </li>
+              <li>
+                <a
+                  href={LEGAL_PAGE_ROUTES['cancellation-refund-policy'].path}
+                  onClick={(e) => handleLegalClick(e, 'cancellation-refund-policy')}
+                  className={linkClass}
+                >
+                  Cancellation &amp; Refund
+                </a>
+              </li>
+              <li>
+                <a
+                  href={LEGAL_PAGE_ROUTES['cookie-policy'].path}
+                  onClick={(e) => handleLegalClick(e, 'cookie-policy')}
+                  className={linkClass}
+                >
+                  Cookie Policy
+                </a>
+              </li>
+              <li>
+                <a
+                  href={LEGAL_PAGE_ROUTES['data-privacy-rights'].path}
+                  onClick={(e) => handleLegalClick(e, 'data-privacy-rights')}
+                  className={linkClass}
+                >
+                  Data &amp; Privacy Rights
+                </a>
+              </li>
+              <li>
+                <a
+                  href={LEGAL_PAGE_ROUTES['security'].path}
+                  onClick={(e) => handleLegalClick(e, 'security')}
+                  className={linkClass}
+                >
+                  Security
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Business Details (2 cols) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-foreground">
+              Business
+            </h3>
+            <ul className="space-y-2.5">
+              <li className="font-semibold text-foreground">
+                {hasBusinessName
+                  ? LEGAL_CONFIG.legalBusinessName
+                  : `${LEGAL_CONFIG.brandName} Technologies`}
+              </li>
+              <li className="flex items-start gap-2 leading-relaxed">
+                <MapPin aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
+                <span>
+                  {hasBusinessAddress
+                    ? LEGAL_CONFIG.businessAddress
+                    : 'Cloud & Retail OS, India Operations'}
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Mail aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
+                <a
+                  href={`mailto:${displayEmail}`}
+                  className="hover:text-foreground transition-colors break-all"
+                >
+                  {displayEmail}
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <Phone aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                 {hasSupportPhone ? (
                   <a
                     href={`tel:${LEGAL_CONFIG.supportPhone}`}
-                    className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                    className="hover:text-foreground transition-colors"
                   >
                     {LEGAL_CONFIG.supportPhone}
                   </a>
@@ -322,64 +361,32 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   <button
                     type="button"
                     onClick={onOpenContact}
-                    className="hover:text-slate-950 dark:hover:text-white transition-colors text-left cursor-pointer flex items-center gap-1.5"
+                    className="hover:text-foreground transition-colors text-left cursor-pointer"
                   >
-                    <span>Contact Onboarding Desk</span>
+                    Contact Onboarding Desk
                   </button>
                 )}
               </li>
               {hasGstin && (
-                <li className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                <li className="text-[11px] font-mono text-muted-foreground pt-0.5">
                   GSTIN: {LEGAL_CONFIG.gstin}
                 </li>
               )}
             </ul>
           </div>
-
         </div>
 
-        {/* Bottom Copyright & Legal Links Row */}
-        <div className="pt-6 sm:pt-8 mt-8 sm:mt-12 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-xs text-slate-600 dark:text-slate-300 text-center sm:text-left">
-          <div>
-            © 2026 elic. All rights reserved.
-          </div>
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2 sm:gap-6">
-            <a
-              href={LEGAL_PAGE_ROUTES['privacy-policy'].path}
-              data-cursor="hover"
-              onClick={(e) => handleLegalClick(e, 'privacy-policy')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              Privacy Policy
-            </a>
-            <a
-              href={LEGAL_PAGE_ROUTES['terms-of-service'].path}
-              data-cursor="hover"
-              onClick={(e) => handleLegalClick(e, 'terms-of-service')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              Terms of Service
-            </a>
-            <a
-              href={LEGAL_PAGE_ROUTES['data-privacy-rights'].path}
-              data-cursor="hover"
-              onClick={(e) => handleLegalClick(e, 'data-privacy-rights')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              Data &amp; Privacy Rights
-            </a>
-            <a
-              href={LEGAL_PAGE_ROUTES['grievance-redressal'].path}
-              data-cursor="hover"
-              onClick={(e) => handleLegalClick(e, 'grievance-redressal')}
-              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              Grievance Redressal
-            </a>
+        {/* Bottom Copyright & Utility Bar */}
+        <div className="pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5">
+            <span>© 2026 elic. All rights reserved.</span>
+            <span className="hidden sm:inline text-border" aria-hidden="true">
+              |
+            </span>
             <a
               href="/llms.txt"
               data-cursor="hover"
-              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="hover:text-foreground transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               llms.txt
             </a>
@@ -387,15 +394,23 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
               type="button"
               data-cursor="hover"
               onClick={onOpenContact}
-              className="hover:text-slate-800 dark:hover:text-slate-200 hover:underline underline-offset-4 transition-colors cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="hover:text-foreground transition-colors cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Contact
             </button>
           </div>
-        </div>
 
+          <button
+            type="button"
+            onClick={handleBackToTop}
+            aria-label="Back to top"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card hover:bg-accent border border-border text-foreground text-[11px] font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>Back to top</span>
+            <ArrowUp aria-hidden="true" className="w-3 h-3" />
+          </button>
+        </div>
       </div>
     </footer>
   );
 };
-

@@ -154,22 +154,22 @@ export const CustomerJourneyMap: React.FC = () => {
     <div key="journey-map-ready" className="space-y-6 max-w-7xl mx-auto pb-16 ellix-fade-in">
       
       {/* 1. Main Header */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="p-6 rounded-xl bg-card border border-border shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-primary/20 text-primary-foreground border border-border flex items-center gap-1.5">
+              <Compass className="w-3.5 h-3.5 text-foreground" />
               <span>Customer Journey Architecture</span>
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">Research Grounded</span>
+            <span className="text-[10px] text-muted-foreground font-mono">Research Grounded</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
             Retailer Onboarding Journey Map
           </h1>
 
-          <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
-            Track new retail merchants advancing through <strong className="text-slate-200">Awareness</strong>, <strong className="text-slate-200">Evaluation</strong>, <strong className="text-slate-200">Onboarding</strong>, and <strong className="text-slate-200">Adoption</strong>. Inspect friction points, touchpoints, and live onboarding telemetry.
+          <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
+            Track new retail merchants advancing through <strong className="text-foreground">Awareness</strong>, <strong className="text-foreground">Evaluation</strong>, <strong className="text-foreground">Onboarding</strong>, and <strong className="text-foreground">Adoption</strong>. Inspect friction points, touchpoints, and live onboarding telemetry.
           </p>
         </div>
 
@@ -178,7 +178,7 @@ export const CustomerJourneyMap: React.FC = () => {
           <button
             id="btn-add-retailer"
             onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-600/25 active:scale-95 transition-all"
+            className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold flex items-center gap-2 shadow-sm active:scale-95 transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Enroll New Retailer</span>
@@ -187,10 +187,10 @@ export const CustomerJourneyMap: React.FC = () => {
           <button
             id="btn-export-dossier"
             onClick={handleExportData}
-            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-700/60 active:scale-95 transition-all"
+            className="px-4 py-2.5 rounded-xl bg-secondary hover:bg-accent text-foreground text-xs font-semibold flex items-center gap-2 border border-border active:scale-95 transition-all"
             title="Download JSON research report"
           >
-            <Download className="w-4 h-4 text-emerald-400" />
+            <Download className="w-4 h-4 text-foreground" />
             <span>Export Report</span>
           </button>
         </div>
@@ -198,8 +198,8 @@ export const CustomerJourneyMap: React.FC = () => {
 
       {/* Export Notification Toast */}
       {exportNotice && (
-        <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-2 shadow-lg">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="p-3 rounded-2xl bg-primary/20 border border-border text-primary-foreground text-xs font-semibold flex items-center gap-2 shadow-sm">
+          <CheckCircle2 className="w-4 h-4 text-foreground" />
           <span>{exportNotice}</span>
         </div>
       )}
@@ -208,15 +208,15 @@ export const CustomerJourneyMap: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         
         {/* View Switcher Pills */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-2xl">
+        <div className="flex items-center gap-1.5 p-1 bg-card border border-border rounded-2xl">
           <button
             id="tab-view-matrix"
             onClick={() => setActiveViewMode('matrix')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeViewMode === 'matrix'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
-            }`}
+ activeViewMode === 'matrix'
+ ? 'bg-primary text-primary-foreground shadow-md'
+ : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+ }`}
           >
             <Compass className="w-4 h-4" />
             <span>Journey Blueprint Matrix</span>
@@ -226,10 +226,10 @@ export const CustomerJourneyMap: React.FC = () => {
             id="tab-view-tracker"
             onClick={() => setActiveViewMode('tracker')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all relative ${
-              activeViewMode === 'tracker'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
-            }`}
+ activeViewMode === 'tracker'
+ ? 'bg-primary text-primary-foreground shadow-md'
+ : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+ }`}
           >
             <Kanban className="w-4 h-4" />
             <span>Onboarding Pipeline ({retailers.length})</span>
@@ -239,10 +239,10 @@ export const CustomerJourneyMap: React.FC = () => {
             id="tab-view-insights"
             onClick={() => setActiveViewMode('insights')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeViewMode === 'insights'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
-            }`}
+ activeViewMode === 'insights'
+ ? 'bg-primary text-primary-foreground shadow-md'
+ : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+ }`}
           >
             <BarChart3 className="w-4 h-4" />
             <span>Research & Friction Radar</span>
@@ -251,34 +251,34 @@ export const CustomerJourneyMap: React.FC = () => {
 
         {/* Search Input */}
         <div className="relative min-w-[240px]">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             id="input-journey-search"
             placeholder="Search stores, pain points, cities..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full text-xs pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full text-xs pl-9 pr-3 py-2 rounded-xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
       </div>
 
       {/* 3. Filter Controls (Applicable to Matrix & Tracker) */}
       {activeViewMode !== 'insights' && (
-        <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-wrap items-center gap-3 text-xs">
-          <div className="flex items-center gap-1.5 text-slate-400 font-bold uppercase text-[10px] tracking-wider shrink-0">
-            <Filter className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="p-3.5 rounded-2xl bg-card border border-border flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-1.5 text-muted-foreground font-bold uppercase text-[10px] tracking-wider shrink-0">
+            <Filter className="w-3.5 h-3.5 text-foreground" />
             <span>Filters:</span>
           </div>
 
           {/* Stage Filter */}
           <div className="flex items-center gap-1">
-            <span className="text-slate-400 text-[11px]">Stage:</span>
+            <span className="text-muted-foreground text-[11px]">Stage:</span>
             <select
               id="filter-stage-select"
               value={selectedStageId}
               onChange={e => setSelectedStageId(e.target.value as JourneyStageId | 'all')}
-              className="bg-slate-950 border border-slate-700/80 text-white rounded-lg px-2.5 py-1 text-xs font-medium"
+              className="bg-background border border-border text-foreground rounded-lg px-2.5 py-1 text-xs font-medium"
             >
               <option value="all">All 5 Stages</option>
               {stages.map(st => (
@@ -291,12 +291,12 @@ export const CustomerJourneyMap: React.FC = () => {
 
           {/* Segment Filter */}
           <div className="flex items-center gap-1">
-            <span className="text-slate-400 text-[11px]">Segment:</span>
+            <span className="text-muted-foreground text-[11px]">Segment:</span>
             <select
               id="filter-segment-select"
               value={segmentFilter}
               onChange={e => setSegmentFilter(e.target.value as RetailerSegment | 'all')}
-              className="bg-slate-950 border border-slate-700/80 text-white rounded-lg px-2.5 py-1 text-xs font-medium"
+              className="bg-background border border-border text-foreground rounded-lg px-2.5 py-1 text-xs font-medium"
             >
               <option value="all">All Retail Segments</option>
               <option value="kirana">Kirana / Independent</option>
@@ -309,12 +309,12 @@ export const CustomerJourneyMap: React.FC = () => {
 
           {/* Status Filter */}
           <div className="flex items-center gap-1">
-            <span className="text-slate-400 text-[11px]">Status:</span>
+            <span className="text-muted-foreground text-[11px]">Status:</span>
             <select
               id="filter-status-select"
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value as OnboardingStatus | 'all')}
-              className="bg-slate-950 border border-slate-700/80 text-white rounded-lg px-2.5 py-1 text-xs font-medium"
+              className="bg-background border border-border text-foreground rounded-lg px-2.5 py-1 text-xs font-medium"
             >
               <option value="all">All Health Statuses</option>
               <option value="on_track">On Track</option>
@@ -327,12 +327,12 @@ export const CustomerJourneyMap: React.FC = () => {
           {/* Severity Filter for Matrix */}
           {activeViewMode === 'matrix' && (
             <div className="flex items-center gap-1">
-              <span className="text-slate-400 text-[11px]">Pain Point Severity:</span>
+              <span className="text-muted-foreground text-[11px]">Pain Point Severity:</span>
               <select
                 id="filter-severity-select"
                 value={severityFilter}
                 onChange={e => setSeverityFilter(e.target.value as PainPointSeverity | 'all')}
-                className="bg-slate-950 border border-slate-700/80 text-white rounded-lg px-2.5 py-1 text-xs font-medium"
+                className="bg-background border border-border text-foreground rounded-lg px-2.5 py-1 text-xs font-medium"
               >
                 <option value="all">All Severities</option>
                 <option value="critical">Critical</option>
@@ -353,7 +353,7 @@ export const CustomerJourneyMap: React.FC = () => {
                 setSeverityFilter('all');
                 setSearchQuery('');
               }}
-              className="text-[11px] text-emerald-400 hover:text-emerald-300 underline font-medium ml-auto"
+              className="text-[11px] text-foreground hover:text-foreground underline font-medium ml-auto"
             >
               Reset Filters
             </button>

@@ -171,39 +171,26 @@ export function resolveAuthoritativeRole(
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-export function applySynchronousThemeTokens(): 'light' | 'dark' {
+export function applySynchronousThemeTokens(): 'dark' {
   if (typeof document === 'undefined') return 'dark';
-  let resolvedTheme: 'light' | 'dark' = 'dark';
-  try {
-    const saved = typeof window !== 'undefined' ? window.localStorage?.getItem('ellix_theme') : null;
-    if (saved === 'light') {
-      resolvedTheme = 'light';
-    }
-  } catch {
-    resolvedTheme = 'dark';
-  }
-
-  const isLight = resolvedTheme === 'light';
-  const bg = isLight ? '#F1F5F9' : '#070B14';
-  const fg = isLight ? '#0F172A' : '#F8FAFC';
   const root = document.documentElement;
   const body = document.body;
 
   for (const el of [root, body]) {
     if (!el) continue;
-    if (isLight) {
-      el.classList.remove('dark');
-      el.classList.add('light', 'theme-light');
-    } else {
-      el.classList.add('dark');
-      el.classList.remove('light', 'theme-light');
-    }
-    el.style.backgroundColor = bg;
-    el.style.color = fg;
+    el.classList.add('dark');
+    el.classList.remove('light', 'theme-light');
+    el.style.backgroundColor = '#09090B';
+    el.style.color = '#FAFAFA';
   }
-  root.dataset.theme = resolvedTheme;
-  root.style.colorScheme = resolvedTheme;
-  return resolvedTheme;
+  root.dataset.theme = 'dark';
+  root.style.colorScheme = 'dark';
+  try {
+    window.localStorage?.removeItem('ellix_theme');
+  } catch {
+    // ignore storage errors
+  }
+  return 'dark';
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -1047,22 +1034,22 @@ export const AuthLoadingScreen: React.FC<AuthLoadingScreenProps> = ({
         role="status"
         aria-live="polite"
         aria-busy="true"
-        className="ellix-auth-loading-compact ellix-ssr-skeleton-root w-full space-y-5 p-1 bg-[var(--ellix-bg-level-0,var(--ssr-bg,#070B14))] text-[var(--ellix-text-primary,var(--ssr-text,#F8FAFC))] font-['Plus_Jakarta_Sans',sans-serif]"
+        className="ellix-auth-loading-compact ellix-ssr-skeleton-root w-full space-y-5 p-1 bg-background text-foreground font-['Plus_Jakarta_Sans',sans-serif]"
       >
         <span className="sr-only">{label}</span>
-        <div className="p-5 sm:p-6 rounded-2xl border border-slate-800/80 bg-[#121826]/70 space-y-3">
-          <div className="h-5 w-48 rounded-lg bg-slate-800/80 animate-pulse ellix-ssr-skeleton" />
-          <div className="h-3.5 w-80 max-w-full rounded-lg bg-slate-800/70 animate-pulse" />
+        <div className="p-5 sm:p-6 rounded-xl border border-border bg-card space-y-3">
+          <div className="h-5 w-48 rounded-lg bg-muted animate-pulse ellix-ssr-skeleton" />
+          <div className="h-3.5 w-80 max-w-full rounded-lg bg-muted animate-pulse" />
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="p-4 rounded-2xl border border-slate-800/80 bg-[#121826]/70 space-y-2.5">
-              <div className="h-3 w-20 rounded bg-slate-800/70 animate-pulse" />
-              <div className="h-7 w-24 rounded-lg bg-slate-800/80 animate-pulse" />
+            <div key={i} className="p-4 rounded-xl border border-border bg-card space-y-2.5">
+              <div className="h-3 w-20 rounded bg-muted animate-pulse" />
+              <div className="h-7 w-24 rounded-lg bg-muted animate-pulse" />
             </div>
           ))}
         </div>
-        <div className="h-64 rounded-2xl border border-slate-800/80 bg-[#121826]/70 animate-pulse" />
+        <div className="h-64 rounded-xl border border-border bg-card animate-pulse" />
       </div>
     );
   }
@@ -1072,73 +1059,73 @@ export const AuthLoadingScreen: React.FC<AuthLoadingScreenProps> = ({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="ellix-auth-loading ellix-ssr-private ellix-ssr-skeleton w-full min-h-screen flex flex-row overflow-hidden bg-[var(--ellix-bg-level-0,var(--ssr-bg,#070B14))] text-[var(--ellix-text-primary,var(--ssr-text,#F8FAFC))] font-['Plus_Jakarta_Sans',sans-serif] text-left p-0"
+      className="ellix-auth-loading ellix-ssr-private ellix-ssr-skeleton w-full min-h-screen flex flex-row overflow-hidden bg-background text-foreground font-['Plus_Jakarta_Sans',sans-serif] text-left p-0"
     >
       <span className="sr-only">{label}</span>
       {/* Sidebar Shell Skeleton (Desktop) */}
-      <aside className="hidden md:flex w-64 shrink-0 flex-col justify-between border-r border-slate-800/80 bg-[#0B101B] p-4">
+      <aside className="hidden md:flex w-[240px] shrink-0 flex-col justify-between border-r border-sidebar-border bg-sidebar p-4">
         <div className="space-y-5">
           <div className="flex items-center gap-2.5 px-1">
             <span className="ellix-ssr-brand-mark" aria-hidden="true">E</span>
-            <div className="h-4 w-24 rounded-lg bg-slate-800/80 animate-pulse" />
+            <div className="h-4 w-24 rounded-lg bg-muted animate-pulse" />
           </div>
-          <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 space-y-2">
-            <div className="h-3.5 w-28 rounded bg-slate-800/80 animate-pulse" />
-            <div className="h-2.5 w-20 rounded bg-slate-800/60 animate-pulse" />
+          <div className="p-3 rounded-xl border border-sidebar-border bg-card space-y-2">
+            <div className="h-3.5 w-28 rounded bg-muted animate-pulse" />
+            <div className="h-2.5 w-20 rounded bg-muted animate-pulse" />
           </div>
           <div className="space-y-2 pt-2">
             {[1, 2, 3, 4, 5, 6, 7].map((idx) => (
-              <div key={idx} className="h-9 w-full rounded-xl bg-slate-900/70 border border-slate-800/50 animate-pulse" />
+              <div key={idx} className="h-9 w-full rounded-xl bg-muted/60 border border-sidebar-border animate-pulse" />
             ))}
           </div>
         </div>
-        <div className="h-14 w-full rounded-xl bg-slate-900/70 border border-slate-800/60 animate-pulse" />
+        <div className="h-14 w-full rounded-xl bg-muted/60 border border-sidebar-border animate-pulse" />
       </aside>
 
       {/* Main Content Area Skeleton */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Navbar Skeleton */}
-        <header className="h-14 sm:h-[58px] border-b border-slate-800/80 bg-[#0B101B]/90 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="h-14 border-b border-border bg-card px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="md:hidden w-8 h-8 rounded-lg bg-slate-800/80 animate-pulse" />
-            <div className="h-7 w-36 rounded-xl bg-slate-800/80 animate-pulse" />
+            <div className="md:hidden w-8 h-8 rounded-lg bg-muted animate-pulse" />
+            <div className="h-7 w-36 rounded-xl bg-muted animate-pulse" />
           </div>
           <div className="flex items-center gap-2">
-            <div className="h-8 w-20 rounded-lg bg-slate-800/70 animate-pulse hidden sm:block" />
-            <div className="h-8 w-8 rounded-lg bg-slate-800/70 animate-pulse" />
-            <div className="h-8 w-28 rounded-lg bg-slate-800/80 animate-pulse" />
+            <div className="h-8 w-20 rounded-lg bg-muted animate-pulse hidden sm:block" />
+            <div className="h-8 w-8 rounded-lg bg-muted animate-pulse" />
+            <div className="h-8 w-28 rounded-lg bg-muted animate-pulse" />
           </div>
         </header>
 
         {/* Dashboard Section Skeleton */}
         <div className="flex-1 p-4 sm:p-6 space-y-5 max-w-[1720px] w-full mx-auto">
-          <div className="p-5 sm:p-6 rounded-2xl border border-slate-800/80 bg-[#121826]/70 space-y-3">
+          <div className="p-5 sm:p-6 rounded-xl border border-border bg-card space-y-3">
             <div className="flex flex-wrap gap-2">
-              <div className="h-6 w-28 rounded-lg bg-slate-800/80 animate-pulse" />
-              <div className="h-6 w-36 rounded-lg bg-slate-800/70 animate-pulse" />
+              <div className="h-6 w-28 rounded-lg bg-muted animate-pulse" />
+              <div className="h-6 w-36 rounded-lg bg-muted animate-pulse" />
             </div>
-            <div className="h-8 w-64 max-w-full rounded-xl bg-slate-800/80 animate-pulse" />
-            <div className="h-4 w-96 max-w-full rounded-lg bg-slate-800/60 animate-pulse" />
+            <div className="h-8 w-64 max-w-full rounded-xl bg-muted animate-pulse" />
+            <div className="h-4 w-96 max-w-full rounded-lg bg-muted animate-pulse" />
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             {[1, 2, 3, 4].map((idx) => (
-              <div key={idx} className="p-4 rounded-2xl border border-slate-800/80 bg-[#121826]/70 space-y-3">
+              <div key={idx} className="p-4 rounded-xl border border-border bg-card space-y-3">
                 <div className="flex justify-between">
-                  <div className="w-8 h-8 rounded-full bg-slate-800/80 animate-pulse" />
-                  <div className="w-14 h-5 rounded-full bg-slate-800/70 animate-pulse" />
+                  <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
+                  <div className="w-14 h-5 rounded-full bg-muted animate-pulse" />
                 </div>
                 <div className="space-y-1.5">
-                  <div className="h-3 w-24 rounded bg-slate-800/70 animate-pulse" />
-                  <div className="h-7 w-28 rounded bg-slate-800/80 animate-pulse" />
+                  <div className="h-3 w-24 rounded bg-muted animate-pulse" />
+                  <div className="h-7 w-28 rounded bg-muted animate-pulse" />
                 </div>
               </div>
             ))}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-8 h-72 rounded-2xl border border-slate-800/80 bg-[#121826]/70 animate-pulse" />
-            <div className="lg:col-span-4 h-72 rounded-2xl border border-slate-800/80 bg-[#121826]/70 animate-pulse" />
+            <div className="lg:col-span-8 h-72 rounded-xl border border-border bg-card animate-pulse" />
+            <div className="lg:col-span-4 h-72 rounded-xl border border-border bg-card animate-pulse" />
           </div>
         </div>
       </div>

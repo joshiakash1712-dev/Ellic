@@ -188,22 +188,22 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
 
   const paymentMethodData = useMemo(() => {
     const colors: Record<string, string> = {
-      cash: '#10b981',
-      upi: '#6366f1',
-      card: '#3b82f6',
-      bank_transfer: '#8b5cf6',
+      cash: '#FAFAFA',
+      upi: '#A1A1AA',
+      card: '#71717A',
+      bank_transfer: '#52525B',
       credit: '#f43f5e',
       split: '#f59e0b'
     };
     return reportMetrics.paymentChannelData.map(ch => ({
       name: ch.label,
       value: Math.round(ch.amount),
-      color: colors[ch.method] || '#94a3b8'
+      color: colors[ch.method] || '#71717A'
     }));
   }, [reportMetrics.paymentChannelData]);
 
   const categoryDistribution = useMemo(() => {
-    const colors = ['#10b981', '#3b82f6', '#14b8a6', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'];
+    const colors = ['#FAFAFA', '#D4D4D8', '#A1A1AA', '#71717A', '#52525B', '#3F3F46', '#27272A'];
     return reportMetrics.categoryDistribution.map((c, idx) => ({
       name: c.category,
       value: Math.round(c.costValuation),
@@ -421,65 +421,65 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
     <div key="reports-ready" className="space-y-6 ellix-fade-in">
       
       {/* Top Banner & Multi-Format Export Command Center */}
-      <div className="p-5 sm:p-6 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+      <div className="p-5 sm:p-6 rounded-xl bg-card border border-border shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+            <span className="p-2 rounded-lg bg-primary/10 border border-border text-primary-foreground">
               <BarChart3 className="w-5 h-5" />
             </span>
-            <h2 className="text-xl font-black text-white tracking-tight">
+            <h2 className="text-xl font-black text-foreground tracking-tight">
               Reports & Business Intelligence
             </h2>
           </div>
-          <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
-            Generate and export verified financial statements, GSTR-1 compliant tax ledgers, profit & loss analytics, and inventory valuation ledgers for <span className="text-slate-200 font-semibold">{activeStore?.name || 'your store'}</span>.
+          <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
+            Generate and export verified financial statements, GSTR-1 compliant tax ledgers, profit & loss analytics, and inventory valuation ledgers for <span className="text-foreground font-semibold">{activeStore?.name || 'your store'}</span>.
           </p>
         </div>
 
         {/* Global Export Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
           {/* Quick PDF Dropdown / Button */}
-          <div className="flex items-center rounded-lg bg-slate-800 border border-slate-700/80 p-1">
+          <div className="flex items-center rounded-lg bg-secondary border border-border p-1">
             <button
               id="export-financial-pdf-btn"
               onClick={handleQuickExportFinancialPDF}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-slate-700/80 flex items-center gap-1.5 transition-all"
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-foreground hover:text-foreground hover:bg-accent flex items-center gap-1.5 transition-all"
               title="Download formatted Financial & Sales PDF with GSTR-1 ledger"
             >
-              <FileText className="w-3.5 h-3.5 text-emerald-400" />
+              <FileText className="w-3.5 h-3.5 text-foreground" />
               <span>Financial PDF</span>
             </button>
-            <span className="w-px h-4 bg-slate-700" />
+            <span className="w-px h-4 bg-accent" />
             <button
               id="export-inventory-pdf-btn"
               onClick={handleQuickExportInventoryPDF}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-slate-700/80 flex items-center gap-1.5 transition-all"
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-foreground hover:text-foreground hover:bg-accent flex items-center gap-1.5 transition-all"
               title="Download formatted Inventory Valuation & Stock Ledger PDF"
             >
-              <Package className="w-3.5 h-3.5 text-blue-400" />
+              <Package className="w-3.5 h-3.5 text-foreground" />
               <span>Inventory PDF</span>
             </button>
           </div>
 
           {/* Quick CSV Dropdown / Button */}
-          <div className="flex items-center rounded-lg bg-slate-800 border border-slate-700/80 p-1">
+          <div className="flex items-center rounded-lg bg-secondary border border-border p-1">
             <button
               id="export-financial-csv-btn"
               onClick={handleQuickExportFinancialCSV}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-slate-700/80 flex items-center gap-1.5 transition-all"
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-foreground hover:text-foreground hover:bg-accent flex items-center gap-1.5 transition-all"
               title="Download Excel / CSV spreadsheet with invoice transactions"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-foreground" />
               <span>Sales CSV</span>
             </button>
-            <span className="w-px h-4 bg-slate-700" />
+            <span className="w-px h-4 bg-accent" />
             <button
               id="export-inventory-csv-btn"
               onClick={handleQuickExportInventoryCSV}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-slate-700/80 flex items-center gap-1.5 transition-all"
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-foreground hover:text-foreground hover:bg-accent flex items-center gap-1.5 transition-all"
               title="Download Excel / CSV spreadsheet with stock levels and cost basis"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-blue-400" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-foreground" />
               <span>Stock CSV</span>
             </button>
           </div>
@@ -488,7 +488,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           <button
             id="open-custom-export-studio-btn"
             onClick={() => setIsExportModalOpen(true)}
-            className="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all shrink-0 active:scale-[0.98]"
+            className="px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-extrabold shadow-md flex items-center gap-2 transition-all shrink-0 active:scale-[0.98]"
           >
             <Download className="w-4 h-4" />
             <span>Export Studio</span>
@@ -498,17 +498,17 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
 
       {/* Dynamic Success Alert Banner */}
       {exportNotice && (
-        <div className="bg-emerald-500/10 border border-emerald-500/30 p-3.5 rounded-xl text-xs text-emerald-400 font-bold flex items-center justify-between shadow-lg">
+        <div className="bg-primary/10 border border-border p-3.5 rounded-xl text-xs text-primary-foreground font-bold flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-foreground" />
             <span>{exportNotice}</span>
           </div>
-          <span className="text-[10px] text-slate-400 font-mono">Ready in downloads</span>
+          <span className="text-[10px] text-muted-foreground font-mono">Ready in downloads</span>
         </div>
       )}
 
       {/* Period Filter & Navigation Tabs */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#121826] p-2 rounded-xl border border-slate-800 shadow-lg">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-2 rounded-xl border border-border shadow-sm">
         
         {/* Sub-module View Tabs */}
         <div className="flex flex-wrap sm:flex-nowrap gap-1.5 flex-1">
@@ -527,12 +527,12 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 id={`report-tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex-1 min-w-[120px] py-2.5 px-3 text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-all ${
-                  isActive
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/80'
-                }`}
+ isActive
+ ? 'bg-primary text-primary-foreground shadow-md'
+ : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+ }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-foreground' : 'text-muted-foreground'}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -541,7 +541,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
 
         {/* Date Period Filter Pills */}
         <div className="flex flex-col gap-2 shrink-0">
-          <div className="flex items-center gap-1 bg-[#0A0E1A] p-1 rounded-lg border border-slate-800 shrink-0 overflow-x-auto">
+          <div className="flex items-center gap-1 bg-background p-1 rounded-lg border border-border shrink-0 overflow-x-auto">
             {[
               { id: 'today', label: 'Today' },
               { id: 'yesterday', label: 'Yesterday' },
@@ -556,10 +556,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 key={p.id}
                 onClick={() => setSelectedPeriod(p.id as any)}
                 className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                  selectedPeriod === p.id
-                    ? 'bg-slate-800 text-emerald-400 font-bold border border-slate-700'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
+ selectedPeriod === p.id
+ ? 'bg-secondary text-foreground font-bold border border-border'
+ : 'text-muted-foreground hover:text-foreground'
+ }`}
               >
                 {p.label}
               </button>
@@ -568,9 +568,9 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
 
           {/* Selected Date Boundaries Display & Custom Inputs */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-            <div className="flex items-center gap-1.5 text-slate-300 font-medium">
-              <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Showing: <strong className="text-white">{dateRangeText}</strong></span>
+            <div className="flex items-center gap-1.5 text-muted-foreground font-medium">
+              <Calendar className="w-3.5 h-3.5 text-foreground" />
+              <span>Showing: <strong className="text-foreground">{dateRangeText}</strong></span>
             </div>
 
             {selectedPeriod === 'custom' && (
@@ -579,14 +579,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                   type="date"
                   value={customStartDate}
                   onChange={e => setCustomStartDate(e.target.value)}
-                  className="px-2 py-1 rounded-lg bg-[#0A0E1A] border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="px-2 py-1 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none focus:border-border"
                 />
-                <span className="text-slate-500">to</span>
+                <span className="text-muted-foreground">to</span>
                 <input
                   type="date"
                   value={customEndDate}
                   onChange={e => setCustomEndDate(e.target.value)}
-                  className="px-2 py-1 rounded-lg bg-[#0A0E1A] border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="px-2 py-1 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none focus:border-border"
                 />
               </div>
             )}
@@ -598,62 +598,62 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
       <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3.5 sm:gap-4 tabular-nums">
         
         {/* Total Billed Sales */}
-        <div className="p-4 rounded-xl glass-panel glass-panel-interactive shadow-lg space-y-1 relative overflow-hidden group transition-all">
-          <div className="absolute -top-10 -right-10 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none -z-10" />
-          <div className="flex items-center justify-between text-slate-300 text-xs font-semibold">
+        <div className="p-4 rounded-xl bg-card bg-card-interactive shadow-sm space-y-1 relative overflow-hidden group transition-all">
+          <div className="absolute -top-10 -right-10 w-24 h-24 bg-primary/10 rounded-full blur-xl pointer-events-none -z-10" />
+          <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold">
             <span>Total Billed Sales</span>
-            <DollarSign className="w-4 h-4 text-emerald-400" />
+            <DollarSign className="w-4 h-4 text-foreground" />
           </div>
-          <div className="text-2xl font-black text-white">
+          <div className="text-2xl font-black text-foreground">
             ₹{totalSalesRevenue.toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
+          <div className="text-[11px] text-foreground font-medium flex items-center gap-1">
             <TrendingUp className="w-3 h-3" />
             <span>{filteredInvoices.length} bills in selected range</span>
           </div>
         </div>
 
         {/* GST Tax Collected */}
-        <div className="p-4 rounded-xl glass-panel glass-panel-interactive shadow-lg space-y-1 relative overflow-hidden group transition-all">
-          <div className="absolute -top-10 -right-10 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl pointer-events-none -z-10" />
-          <div className="flex items-center justify-between text-slate-300 text-xs font-semibold">
+        <div className="p-4 rounded-xl bg-card bg-card-interactive shadow-sm space-y-1 relative overflow-hidden group transition-all">
+          <div className="absolute -top-10 -right-10 w-24 h-24 bg-secondary rounded-full blur-xl pointer-events-none -z-10" />
+          <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold">
             <span>Total GST Collected</span>
-            <Percent className="w-4 h-4 text-indigo-400" />
+            <Percent className="w-4 h-4 text-foreground" />
           </div>
-          <div className="text-2xl font-black text-indigo-300">
+          <div className="text-2xl font-black text-foreground">
             ₹{totalTaxCollected.toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-[11px] text-muted-foreground">
             CGST + SGST tax liability
           </div>
         </div>
 
         {/* Estimated Profit */}
-        <div className="p-4 rounded-xl glass-panel glass-panel-interactive shadow-lg space-y-1 relative overflow-hidden group transition-all">
+        <div className="p-4 rounded-xl bg-card bg-card-interactive shadow-sm space-y-1 relative overflow-hidden group transition-all">
           <div className="absolute -top-10 -right-10 w-24 h-24 bg-amber-500/10 rounded-full blur-xl pointer-events-none -z-10" />
-          <div className="flex items-center justify-between text-slate-300 text-xs font-semibold">
+          <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold">
             <span>Estimated Profit</span>
             <ArrowUpRight className="w-4 h-4 text-amber-400" />
           </div>
           <div className="text-2xl font-black text-amber-400">
             ₹{Math.round(grossProfit).toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-slate-400 font-medium">
+          <div className="text-[11px] text-muted-foreground font-medium">
             ~{grossMarginPercentage}% estimated product margin
           </div>
         </div>
 
         {/* Product Cost Basis */}
-        <div className="p-4 rounded-xl glass-panel glass-panel-interactive shadow-lg space-y-1 relative overflow-hidden group transition-all">
-          <div className="absolute -top-10 -right-10 w-24 h-24 bg-blue-500/10 rounded-full blur-xl pointer-events-none -z-10" />
-          <div className="flex items-center justify-between text-slate-300 text-xs font-semibold">
+        <div className="p-4 rounded-xl bg-card bg-card-interactive shadow-sm space-y-1 relative overflow-hidden group transition-all">
+          <div className="absolute -top-10 -right-10 w-24 h-24 bg-primary/10 rounded-full blur-xl pointer-events-none -z-10" />
+          <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold">
             <span>Product Cost Basis</span>
-            <Package className="w-4 h-4 text-blue-400" />
+            <Package className="w-4 h-4 text-foreground" />
           </div>
-          <div className="text-2xl font-black text-blue-400">
+          <div className="text-2xl font-black text-foreground">
             ₹{Math.round(totalCostValuation).toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-[11px] text-muted-foreground">
             {products.length} SKUs ({totalStockUnits.toLocaleString()} units)
           </div>
         </div>
@@ -668,18 +668,18 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
             {/* Payment Channel Breakdown */}
-            <div className="lg:col-span-6 p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
+            <div className="lg:col-span-6 p-5 rounded-xl bg-card border border-border shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-emerald-400" />
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-foreground" />
                     <span>Payment Channel Distribution</span>
                   </h3>
-                  <p className="text-[11px] text-slate-400">UPI, Card, Cash and Split settlement breakdown</p>
+                  <p className="text-[11px] text-muted-foreground">UPI, Card, Cash and Split settlement breakdown</p>
                 </div>
                 <button
                   onClick={handleQuickExportFinancialCSV}
-                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1 border border-slate-700"
+                  className="p-1.5 rounded-lg bg-secondary hover:bg-accent text-muted-foreground text-xs flex items-center gap-1 border border-border"
                   title="Export Payment Ledger"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -688,10 +688,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               </div>
 
               {filteredInvoices.length === 0 ? (
-                <div className="h-60 w-full rounded-xl bg-[#0A0E1A] border border-slate-800/80 flex flex-col items-center justify-center p-5 text-center space-y-2.5">
-                  <Wallet className="w-7 h-7 text-slate-600" />
-                  <div className="text-xs font-bold text-slate-200">No payment channel volume yet</div>
-                  <p className="text-[11px] text-slate-400 max-w-xs">
+                <div className="h-60 w-full rounded-xl bg-background border border-border flex flex-col items-center justify-center p-5 text-center space-y-2.5">
+                  <Wallet className="w-7 h-7 text-muted-foreground" />
+                  <div className="text-xs font-bold text-foreground">No payment channel volume yet</div>
+                  <p className="text-[11px] text-muted-foreground max-w-xs">
                     UPI, Card, Cash, and Split totals appear automatically once counter bills are settled.
                   </p>
                 </div>
@@ -702,14 +702,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 >
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={paymentMethodData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.4} />
-                      <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} />
-                      <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} tickFormatter={v => `₹${v >= 1000 ? Math.round(v / 1000) + 'k' : v}`} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.4} />
+                      <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} />
+                      <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={v => `₹${v >= 1000 ? Math.round(v / 1000) + 'k' : v}`} />
                       <Tooltip
-                        contentStyle={{ backgroundColor: '#121826', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
+                        contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', borderRadius: '12px', fontSize: '12px' }}
                         formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Billed Volume']}
                       />
-                      <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} isAnimationActive={false} />
+                      <Bar dataKey="value" fill="var(--primary)" radius={[8, 8, 0, 0]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </ScrollChartReveal>
@@ -717,18 +717,18 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
             </div>
 
             {/* Inventory Category Value Share */}
-            <div className="lg:col-span-6 p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4 flex flex-col justify-between">
+            <div className="lg:col-span-6 p-5 rounded-xl bg-card border border-border shadow-sm space-y-4 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-blue-400" />
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-foreground" />
                     <span>Inventory Capital Allocation</span>
                   </h3>
-                  <p className="text-[11px] text-slate-400">Valuation share locked across product categories</p>
+                  <p className="text-[11px] text-muted-foreground">Valuation share locked across product categories</p>
                 </div>
                 <button
                   onClick={handleQuickExportInventoryPDF}
-                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1 border border-slate-700"
+                  className="p-1.5 rounded-lg bg-secondary hover:bg-accent text-muted-foreground text-xs flex items-center gap-1 border border-border"
                   title="Export Inventory PDF"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -737,10 +737,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               </div>
 
               {categoryDistribution.length === 0 ? (
-                <div className="h-48 w-full rounded-xl bg-[#0A0E1A] border border-slate-800/80 flex flex-col items-center justify-center p-5 text-center space-y-2">
-                  <Layers className="w-7 h-7 text-slate-600" />
-                  <div className="text-xs font-bold text-slate-200">No inventory SKUs added yet</div>
-                  <p className="text-[11px] text-slate-400 max-w-xs">
+                <div className="h-48 w-full rounded-xl bg-background border border-border flex flex-col items-center justify-center p-5 text-center space-y-2">
+                  <Layers className="w-7 h-7 text-muted-foreground" />
+                  <div className="text-xs font-bold text-foreground">No inventory SKUs added yet</div>
+                  <p className="text-[11px] text-muted-foreground max-w-xs">
                     Add products to your inventory catalog to analyze capital allocation by category.
                   </p>
                 </div>
@@ -766,7 +766,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                         ))}
                       </Pie>
                       <Tooltip
-                        contentStyle={{ backgroundColor: '#121826', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
+                        contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', borderRadius: '12px', fontSize: '12px' }}
                         formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Stock Valuation']}
                       />
                     </PieChart>
@@ -774,11 +774,11 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 </ScrollChartReveal>
               )}
 
-              <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-slate-800 tabular-nums">
+              <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-border tabular-nums">
                 {categoryDistribution.slice(0, 4).map((cat, i) => (
                   <div key={i} className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                    <span className="text-slate-300 truncate">{cat.name}: <span className="font-bold text-white">₹{Math.round(cat.value/1000)}k</span></span>
+                    <span className="text-muted-foreground truncate">{cat.name}: <span className="font-bold text-foreground">₹{Math.round(cat.value/1000)}k</span></span>
                   </div>
                 ))}
               </div>
@@ -787,27 +787,27 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           </div>
 
           {/* Detailed Billed Invoices Table */}
-          <div className="p-4 sm:p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
+          <div className="p-4 sm:p-5 rounded-xl bg-card border border-border shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-foreground" />
                   <span>Recent POS Billing Invoices</span>
                 </h3>
-                <p className="text-xs text-slate-400">View, print, download PDF, or void bills with automatic stock restoration</p>
+                <p className="text-xs text-muted-foreground">View, print, download PDF, or void bills with automatic stock restoration</p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleQuickExportFinancialCSV}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center gap-1.5 transition-all"
+                  className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-accent text-foreground text-xs font-semibold border border-border flex items-center gap-1.5 transition-all"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-foreground" />
                   <span>Export Invoices CSV</span>
                 </button>
                 <button
                   onClick={handleQuickExportFinancialPDF}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-all"
+                  className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-md flex items-center gap-1.5 transition-all"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Print Financial PDF</span>
@@ -816,26 +816,26 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
             </div>
 
             {/* Search & Voided Toggle Bar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#0A0E1A] p-2.5 rounded-xl border border-slate-800">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-background p-2.5 rounded-xl border border-border">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="input-reports-invoice-search"
                   type="search"
                   value={invoiceSearchQuery}
                   onChange={e => setInvoiceSearchQuery(e.target.value)}
                   placeholder="Search invoices by bill number, customer name, or phone..."
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#121826] border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-card border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-border"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setShowVoidedInvoices(prev => !prev)}
                 className={`px-3 py-2 rounded-lg text-xs font-bold border transition-colors shrink-0 ${
-                  showVoidedInvoices
-                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-                    : 'bg-[#121826] border-slate-700 text-slate-300 hover:text-white'
-                }`}
+ showVoidedInvoices
+ ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+ : 'bg-card border-border text-muted-foreground hover:text-foreground'
+ }`}
               >
                 {showVoidedInvoices ? 'Hiding Voided: Off (Showing All)' : 'Show Voided Bills'}
               </button>
@@ -849,38 +849,38 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 return (
                   <div
                     key={inv.id}
-                    className={`p-3.5 rounded-xl border bg-[#0A0E1A] space-y-2.5 min-w-0 ${
-                      isVoided ? 'border-rose-500/35 opacity-80' : 'border-slate-800'
-                    }`}
+                    className={`p-3.5 rounded-xl border bg-background space-y-2.5 min-w-0 ${
+ isVoided ? 'border-rose-500/35 opacity-80' : 'border-border'
+ }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono font-bold text-white text-xs">{inv.invoiceNumber}</span>
+                          <span className="font-mono font-bold text-foreground text-xs">{inv.invoiceNumber}</span>
                           {isVoided && (
                             <span className="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-300">
                               VOIDED
                             </span>
                           )}
                           {inv.isGSTInvoice === false && (
-                            <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-semibold text-slate-300">
+                            <span className="px-1.5 py-0.5 rounded bg-secondary border border-border text-[10px] font-semibold text-muted-foreground">
                               Non-GST
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">{inv.date}</div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5">{inv.date}</div>
                       </div>
                       <div className="text-right tabular-nums">
-                        <div className={`text-sm font-black ${isVoided ? 'text-rose-400 line-through' : 'text-emerald-400'}`}>
+                        <div className={`text-sm font-black ${isVoided ? 'text-rose-400 line-through' : 'text-foreground'}`}>
                           ₹{inv.grandTotal.toLocaleString('en-IN')}
                         </div>
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">{inv.paymentMethod}</div>
+                        <div className="text-[10px] text-muted-foreground uppercase font-bold">{inv.paymentMethod}</div>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 pt-1 border-t border-slate-800/80">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground pt-1 border-t border-border">
                       <span className="font-semibold truncate">{inv.customerName || 'Walk-in Customer'}</span>
-                      <span className="text-slate-400 tabular-nums">
+                      <span className="text-muted-foreground tabular-nums">
                         {inv.items.length} items · Tax ₹{totalTax.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -889,15 +889,15 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                       <button
                         type="button"
                         onClick={() => setSelectedInvoiceForModal(inv)}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1"
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-secondary hover:bg-accent border border-border text-xs font-bold text-foreground flex items-center justify-center gap-1"
                       >
-                        <Eye className="w-3.5 h-3.5 text-emerald-400" />
+                        <Eye className="w-3.5 h-3.5 text-foreground" />
                         <span>View Bill</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadInvoicePDF(inv)}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1"
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-primary/20 hover:bg-primary/30 border border-border text-xs font-bold text-primary-foreground flex items-center justify-center gap-1"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>PDF</span>
@@ -918,7 +918,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                               <button
                                 type="button"
                                 onClick={() => setConfirmVoidId(null)}
-                                className="px-2 py-1 rounded bg-slate-800 text-slate-300 font-semibold"
+                                className="px-2 py-1 rounded bg-secondary text-muted-foreground font-semibold"
                               >
                                 Cancel
                               </button>
@@ -940,12 +940,12 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 );
               })}
               {displayedInvoices.length === 0 && (
-                <div className="py-10 text-center space-y-3 bg-[#0A0E1A] rounded-xl border border-slate-800 p-4">
-                  <Receipt className="w-8 h-8 text-emerald-400 mx-auto" />
-                  <div className="text-sm font-bold text-white">
+                <div className="py-10 text-center space-y-3 bg-background rounded-xl border border-border p-4">
+                  <Receipt className="w-8 h-8 text-foreground mx-auto" />
+                  <div className="text-sm font-bold text-foreground">
                     {invoiceSearchQuery ? 'No invoices match your search' : 'No sales yet'}
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted-foreground">
                     {invoiceSearchQuery
                       ? 'Clear your search query to view all recorded bills.'
                       : 'Your first bill will appear here as soon as you complete a sale in POS.'}
@@ -954,7 +954,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     <button
                       type="button"
                       onClick={() => setInvoiceSearchQuery('')}
-                      className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold"
+                      className="px-3.5 py-2 rounded-lg bg-secondary text-foreground text-xs font-bold"
                     >
                       Clear Search
                     </button>
@@ -962,7 +962,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     <button
                       type="button"
                       onClick={onNavigateToPOS}
-                      className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                      className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold"
                     >
                       Open POS Billing
                     </button>
@@ -973,9 +973,9 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
 
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
+              <table className="w-full text-left text-xs text-muted-foreground">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[11px] tracking-wider">
+                  <tr className="border-b border-border text-muted-foreground font-bold uppercase text-[11px] tracking-wider">
                     <th className="pb-3">Invoice #</th>
                     <th className="pb-3">Date & Time</th>
                     <th className="pb-3">Customer</th>
@@ -987,14 +987,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     <th className="pb-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-border tabular-nums">
                   {displayedInvoices.map((inv) => {
                     const totalTax = (inv.cgst || 0) + (inv.sgst || 0) + (inv.igst || 0);
                     const isVoided = inv.status === 'voided';
                     return (
                       <React.Fragment key={inv.id}>
-                        <tr className={`hover:bg-slate-800/40 transition-colors ${isVoided ? 'opacity-65' : ''}`}>
-                          <td className="py-3 font-mono font-bold text-white">
+                        <tr className={`hover:bg-secondary transition-colors ${isVoided ? 'opacity-65' : ''}`}>
+                          <td className="py-3 font-mono font-bold text-foreground">
                             <div className="flex items-center gap-1.5">
                               <span>{inv.invoiceNumber}</span>
                               {isVoided && (
@@ -1004,20 +1004,20 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                               )}
                             </div>
                           </td>
-                          <td className="py-3 text-slate-400">{inv.date}</td>
+                          <td className="py-3 text-muted-foreground">{inv.date}</td>
                           <td className="py-3">
-                            <span className="font-semibold text-slate-200">{inv.customerName || 'Walk-in Customer'}</span>
-                            {inv.customerPhone && <span className="block text-[10px] text-slate-500">{inv.customerPhone}</span>}
+                            <span className="font-semibold text-foreground">{inv.customerName || 'Walk-in Customer'}</span>
+                            {inv.customerPhone && <span className="block text-[10px] text-muted-foreground">{inv.customerPhone}</span>}
                           </td>
                           <td className="py-3">
-                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-slate-800 text-slate-300 border border-slate-700">
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-secondary text-muted-foreground border border-border">
                               {inv.paymentMethod}
                             </span>
                           </td>
-                          <td className="py-3 text-slate-300">{inv.items.length} items</td>
-                          <td className="py-3 text-slate-300">₹{inv.subtotal.toLocaleString('en-IN')}</td>
-                          <td className="py-3 text-slate-400">₹{totalTax.toLocaleString('en-IN')}</td>
-                          <td className={`py-3 text-right font-black ${isVoided ? 'text-rose-400 line-through' : 'text-emerald-400'}`}>
+                          <td className="py-3 text-muted-foreground">{inv.items.length} items</td>
+                          <td className="py-3 text-muted-foreground">₹{inv.subtotal.toLocaleString('en-IN')}</td>
+                          <td className="py-3 text-muted-foreground">₹{totalTax.toLocaleString('en-IN')}</td>
+                          <td className={`py-3 text-right font-black ${isVoided ? 'text-rose-400 line-through' : 'text-foreground'}`}>
                             ₹{inv.grandTotal.toLocaleString('en-IN')}
                           </td>
                           <td className="py-3 text-right whitespace-nowrap">
@@ -1025,16 +1025,16 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                               <button
                                 type="button"
                                 onClick={() => setSelectedInvoiceForModal(inv)}
-                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                                className="px-2.5 py-1 rounded-lg bg-secondary hover:bg-accent text-foreground border border-border text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
                                 title="View, Print or Share Bill"
                               >
-                                <Eye className="w-3 h-3 text-emerald-400" />
+                                <Eye className="w-3 h-3 text-foreground" />
                                 <span>View</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDownloadInvoicePDF(inv)}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                                className="px-2.5 py-1 rounded-lg bg-primary/20 hover:bg-primary/30 text-primary-foreground border border-border text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
                                 title="Download Invoice PDF"
                               >
                                 <Download className="w-3 h-3" />
@@ -1073,7 +1073,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                                   <button
                                     type="button"
                                     onClick={() => setConfirmVoidId(null)}
-                                    className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs"
+                                    className="px-3 py-1 rounded-lg bg-secondary hover:bg-accent text-muted-foreground font-semibold text-xs"
                                   >
                                     Cancel
                                   </button>
@@ -1089,14 +1089,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     <tr>
                       <td colSpan={9} className="py-12 text-center">
                         <div className="max-w-xs mx-auto space-y-3">
-                          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+                          <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary-foreground flex items-center justify-center mx-auto border border-border">
                             <Receipt className="w-6 h-6" />
                           </div>
                           <div>
-                            <div className="text-sm font-bold text-white">
+                            <div className="text-sm font-bold text-foreground">
                               {invoiceSearchQuery ? 'No matching invoices' : 'No sales yet'}
                             </div>
-                            <div className="text-xs text-slate-400 mt-1">
+                            <div className="text-xs text-muted-foreground mt-1">
                               {invoiceSearchQuery
                                 ? 'Clear your search query to show bills in this period.'
                                 : 'Your first bill will appear here after a completed sale.'}
@@ -1106,7 +1106,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                             <button
                               type="button"
                               onClick={() => setInvoiceSearchQuery('')}
-                              className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                              className="px-4 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground text-xs font-bold inline-flex items-center gap-1.5"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                               <span>Clear Search</span>
@@ -1114,7 +1114,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                           ) : onNavigateToPOS ? (
                             <button
                               onClick={onNavigateToPOS}
-                              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
+                              className="px-4 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-all shadow-md active:scale-95"
                             >
                               Open POS
                             </button>
@@ -1141,28 +1141,28 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
         <div className="space-y-6">
           
           {/* Header Action & Summary info */}
-          <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="p-5 rounded-xl bg-card border border-border shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
+              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-foreground" />
                 <span>GSTR-1 Tax Return Compliance Statement</span>
               </h3>
-              <p className="text-xs text-slate-400">
-                GSTIN: <span className="font-mono text-slate-200 font-bold">{activeStore?.gstin || 'UNREGISTERED'}</span> • Ready for GST portal filing & CA audit
+              <p className="text-xs text-muted-foreground">
+                GSTIN: <span className="font-mono text-foreground font-bold">{activeStore?.gstin || 'UNREGISTERED'}</span> • Ready for GST portal filing & CA audit
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={handleQuickExportFinancialCSV}
-                className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                <FileSpreadsheet className="w-4 h-4 text-foreground" />
                 <span>Export GSTR-1 CSV</span>
               </button>
               <button
                 onClick={handleQuickExportFinancialPDF}
-                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-md flex items-center gap-1.5 transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>Download GSTR-1 PDF</span>
@@ -1171,14 +1171,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           </div>
 
           {/* GST Slabs Table */}
-          <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
-            <h4 className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+          <div className="p-5 rounded-xl bg-card border border-border shadow-sm space-y-4">
+            <h4 className="text-xs uppercase font-bold text-muted-foreground tracking-wider">
               Output Tax Liability Breakdown by Slab
             </h4>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
+              <table className="w-full text-left text-xs text-muted-foreground">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[11px] tracking-wider">
+                  <tr className="border-b border-border text-muted-foreground font-bold uppercase text-[11px] tracking-wider">
                     <th className="pb-3">GST Tax Rate Slab</th>
                     <th className="pb-3">Taxable Turnover (₹)</th>
                     <th className="pb-3">CGST (₹)</th>
@@ -1187,15 +1187,15 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     <th className="pb-3 text-right">Total Tax Liability (₹)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono tabular-nums">
+                <tbody className="divide-y divide-border font-mono tabular-nums">
                   {gstSlabReport.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-slate-800/30">
-                      <td className="py-3 font-bold text-white font-sans">{row.taxRate}</td>
+                    <tr key={idx} className="hover:bg-secondary">
+                      <td className="py-3 font-bold text-foreground font-sans">{row.taxRate}</td>
                       <td className="py-3">₹{row.taxable.toLocaleString('en-IN')}</td>
                       <td className="py-3">₹{row.cgst.toLocaleString('en-IN')}</td>
                       <td className="py-3">₹{row.sgst.toLocaleString('en-IN')}</td>
-                      <td className="py-3 text-slate-500">₹{row.igst.toLocaleString('en-IN')}</td>
-                      <td className="py-3 text-right font-bold text-emerald-400">₹{row.totalTax.toLocaleString('en-IN')}</td>
+                      <td className="py-3 text-muted-foreground">₹{row.igst.toLocaleString('en-IN')}</td>
+                      <td className="py-3 text-right font-bold text-foreground">₹{row.totalTax.toLocaleString('en-IN')}</td>
                     </tr>
                   ))}
                   {(() => {
@@ -1243,13 +1243,13 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     const totalGstLiability = Number((totalCgst + totalSgst + totalIgst).toFixed(2));
 
                     return (
-                      <tr className="bg-[#0A0E1A]/60 font-bold text-white border-t-2 border-slate-700">
+                      <tr className="bg-background font-bold text-foreground border-t-2 border-border">
                         <td className="py-3.5 font-sans">TOTAL SUMMARY</td>
                         <td className="py-3.5">₹{netTaxableTurnover.toLocaleString('en-IN')}</td>
                         <td className="py-3.5">₹{totalCgst.toLocaleString('en-IN')}</td>
                         <td className="py-3.5">₹{totalSgst.toLocaleString('en-IN')}</td>
-                        <td className="py-3.5 text-slate-500">₹{totalIgst.toLocaleString('en-IN')}</td>
-                        <td className="py-3.5 text-right font-black text-emerald-400">
+                        <td className="py-3.5 text-muted-foreground">₹{totalIgst.toLocaleString('en-IN')}</td>
+                        <td className="py-3.5 text-right font-black text-foreground">
                           ₹{totalGstLiability.toLocaleString('en-IN')}
                         </td>
                       </tr>
@@ -1261,8 +1261,8 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           </div>
 
           {/* Tax Slabs Chart */}
-          <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
-            <h4 className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+          <div className="p-5 rounded-xl bg-card border border-border shadow-sm space-y-4">
+            <h4 className="text-xs uppercase font-bold text-muted-foreground tracking-wider">
               Taxable Value Distribution vs Tax Liability
             </h4>
             <ScrollChartReveal
@@ -1271,16 +1271,16 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
             >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={gstSlabReport}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
-                  <XAxis dataKey="taxRate" stroke="#64748b" fontSize={11} tickLine={false} />
-                  <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} tickFormatter={v => `₹${v/1000}k`} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
+                  <XAxis dataKey="taxRate" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} />
+                  <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={v => `₹${v/1000}k`} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#121826', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
+                    contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', borderRadius: '12px', fontSize: '12px' }}
                     formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Value']}
                   />
                   <Legend />
-                  <Bar dataKey="taxable" name="Taxable Value (₹)" fill="#3b82f6" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="totalTax" name="Total GST (₹)" fill="#10b981" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="taxable" name="Taxable Value (₹)" fill="var(--muted-foreground)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="totalTax" name="Total GST (₹)" fill="var(--primary)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </ScrollChartReveal>
@@ -1293,13 +1293,13 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
       {activeTab === 'profit' && (
         <div className="space-y-6">
           
-          <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="p-5 rounded-xl bg-card border border-border shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
                 <DollarSign className="w-5 h-5 text-amber-400" />
                 <span>Profit & Loss Statement (P&L Estimation)</span>
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Revenue vs Cost of Goods Sold (COGS) margin calculations
               </p>
             </div>
@@ -1307,14 +1307,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
             <div className="flex items-center gap-2">
               <button
                 onClick={handleQuickExportFinancialCSV}
-                className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                <FileSpreadsheet className="w-4 h-4 text-foreground" />
                 <span>Export P&L CSV</span>
               </button>
               <button
                 onClick={handleQuickExportFinancialPDF}
-                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-md flex items-center gap-1.5 transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>Download P&L PDF</span>
@@ -1324,23 +1324,23 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
 
           {/* P&L Financial Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
-            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-2">
-              <span className="text-xs font-bold uppercase text-slate-400">1. Net Taxable Revenue</span>
-              <div className="text-2xl font-black text-white">₹{Math.round(netTaxableSales).toLocaleString('en-IN')}</div>
-              <p className="text-[11px] text-slate-400">Net billed sales after discounts, excluding GST</p>
+            <div className="p-5 rounded-xl bg-card border border-border shadow-sm space-y-2">
+              <span className="text-xs font-bold uppercase text-muted-foreground">1. Net Taxable Revenue</span>
+              <div className="text-2xl font-black text-foreground">₹{Math.round(netTaxableSales).toLocaleString('en-IN')}</div>
+              <p className="text-[11px] text-muted-foreground">Net billed sales after discounts, excluding GST</p>
             </div>
 
-            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-2">
-              <span className="text-xs font-bold uppercase text-slate-400">2. Cost of Goods Sold (COGS)</span>
+            <div className="p-5 rounded-xl bg-card border border-border shadow-sm space-y-2">
+              <span className="text-xs font-bold uppercase text-muted-foreground">2. Cost of Goods Sold (COGS)</span>
               <div className="text-2xl font-black text-rose-400">₹{Math.round(estimatedCOGS).toLocaleString('en-IN')}</div>
-              <p className="text-[11px] text-slate-400">Exact purchase cost basis of sold SKUs</p>
+              <p className="text-[11px] text-muted-foreground">Exact purchase cost basis of sold SKUs</p>
             </div>
 
-            <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-2">
-              <span className="text-xs font-bold uppercase text-slate-400">3. Net Gross Profit</span>
-              <div className="text-2xl font-black text-emerald-400">₹{Math.round(grossProfit).toLocaleString('en-IN')}</div>
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
-                <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+            <div className="p-5 rounded-xl bg-card border border-border shadow-sm space-y-2">
+              <span className="text-xs font-bold uppercase text-muted-foreground">3. Net Gross Profit</span>
+              <div className="text-2xl font-black text-foreground">₹{Math.round(grossProfit).toLocaleString('en-IN')}</div>
+              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+                <span className="px-2 py-0.5 rounded-lg bg-primary/10 border border-border">
                   {grossMarginPercentage}% Gross Margin
                 </span>
               </div>
@@ -1348,34 +1348,34 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           </div>
 
           {/* P&L Ledger Breakdown */}
-          <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
-            <h4 className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+          <div className="p-5 rounded-xl bg-card border border-border shadow-sm space-y-4">
+            <h4 className="text-xs uppercase font-bold text-muted-foreground tracking-wider">
               Income & Expense Statement Ledger
             </h4>
-            <div className="divide-y divide-slate-800/80 text-xs tabular-nums">
-              <div className="py-3 flex items-center justify-between text-slate-300">
-                <span className="font-semibold text-white">Gross Billed Merchandise Sales (Incl. GST)</span>
-                <span className="font-mono font-bold text-white">₹{totalSalesRevenue.toLocaleString('en-IN')}</span>
+            <div className="divide-y divide-border text-xs tabular-nums">
+              <div className="py-3 flex items-center justify-between text-muted-foreground">
+                <span className="font-semibold text-foreground">Gross Billed Merchandise Sales (Incl. GST)</span>
+                <span className="font-mono font-bold text-foreground">₹{totalSalesRevenue.toLocaleString('en-IN')}</span>
               </div>
-              <div className="py-3 flex items-center justify-between text-slate-400">
+              <div className="py-3 flex items-center justify-between text-muted-foreground">
                 <span>Promotional Discounts & Offers Applied</span>
                 <span className="font-mono text-rose-400">- ₹{totalDiscounts.toLocaleString('en-IN')}</span>
               </div>
-              <div className="py-3 flex items-center justify-between text-slate-400">
+              <div className="py-3 flex items-center justify-between text-muted-foreground">
                 <span>Less: GST Output Liability (Collected for Govt)</span>
-                <span className="font-mono text-slate-400">- ₹{totalTaxCollected.toLocaleString('en-IN')}</span>
+                <span className="font-mono text-muted-foreground">- ₹{totalTaxCollected.toLocaleString('en-IN')}</span>
               </div>
-              <div className="py-3 flex items-center justify-between text-slate-300 font-semibold bg-[#0A0E1A]/40 px-2 rounded-lg">
-                <span className="text-slate-200">Net Operational Revenue (Subtotal ₹{totalSubtotal.toLocaleString('en-IN')} - Discounts)</span>
-                <span className="font-mono text-white">₹{Math.round(netTaxableSales).toLocaleString('en-IN')}</span>
+              <div className="py-3 flex items-center justify-between text-muted-foreground font-semibold bg-background px-2 rounded-lg">
+                <span className="text-foreground">Net Operational Revenue (Subtotal ₹{totalSubtotal.toLocaleString('en-IN')} - Discounts)</span>
+                <span className="font-mono text-foreground">₹{Math.round(netTaxableSales).toLocaleString('en-IN')}</span>
               </div>
-              <div className="py-3 flex items-center justify-between text-slate-400">
+              <div className="py-3 flex items-center justify-between text-muted-foreground">
                 <span>Less: Cost of Wholesale Goods (COGS)</span>
                 <span className="font-mono text-rose-400">- ₹{Math.round(estimatedCOGS).toLocaleString('en-IN')}</span>
               </div>
-              <div className="py-3.5 flex items-center justify-between text-sm font-black bg-emerald-950/30 border border-emerald-500/20 px-3 rounded-xl">
-                <span className="text-emerald-300">Net Gross Profit</span>
-                <span className="font-mono text-emerald-400">₹{Math.round(grossProfit).toLocaleString('en-IN')}</span>
+              <div className="py-3.5 flex items-center justify-between text-sm font-black bg-secondary border border-border px-3 rounded-xl">
+                <span className="text-foreground">Net Gross Profit</span>
+                <span className="font-mono text-foreground">₹{Math.round(grossProfit).toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
@@ -1388,14 +1388,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
         <div className="space-y-6">
           
           {/* Inventory Valuation Header & Filter Controls */}
-          <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="p-5 rounded-xl bg-card border border-border shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Package className="w-5 h-5 text-blue-400" />
+              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                <Package className="w-5 h-5 text-foreground" />
                 <span>Inventory Valuation & Stock Health Ledger</span>
               </h3>
-              <p className="text-xs text-slate-400 tabular-nums">
-                Total Cost Valuation: <span className="font-bold text-white">₹{Math.round(totalCostValuation).toLocaleString('en-IN')}</span> • Potential Retail Realization: <span className="font-bold text-emerald-400">₹{Math.round(totalRetailValuation).toLocaleString('en-IN')}</span>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                Total Cost Valuation: <span className="font-bold text-foreground">₹{Math.round(totalCostValuation).toLocaleString('en-IN')}</span> • Potential Retail Realization: <span className="font-bold text-foreground">₹{Math.round(totalRetailValuation).toLocaleString('en-IN')}</span>
               </p>
             </div>
 
@@ -1403,15 +1403,15 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               <button
                 id="export-inventory-val-csv-btn"
                 onClick={handleQuickExportInventoryCSV}
-                className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
-                <FileSpreadsheet className="w-4 h-4 text-blue-400" />
+                <FileSpreadsheet className="w-4 h-4 text-foreground" />
                 <span>Export Stock CSV</span>
               </button>
               <button
                 id="export-inventory-val-pdf-btn"
                 onClick={handleQuickExportInventoryPDF}
-                className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/20 flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-md flex items-center gap-1.5 transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>Export Stock PDF</span>
@@ -1420,25 +1420,25 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           </div>
 
           {/* Search & Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#121826] p-3 rounded-xl border border-slate-800 shadow-lg">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border shadow-sm">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search products by name, brand, SKU or barcode..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#0A0E1A] border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                className="w-full pl-9 pr-3 py-2 rounded-lg bg-background border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-border"
               />
             </div>
 
             {/* Category Dropdown */}
             <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+              <Filter className="w-4 h-4 text-muted-foreground shrink-0" />
               <select
                 value={inventoryCategoryFilter}
                 onChange={e => setInventoryCategoryFilter(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-[#0A0E1A] border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-blue-500 font-semibold"
+                className="px-3 py-2 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none focus:border-border font-semibold"
               >
                 {categories.map(c => (
                   <option key={c} value={c}>{c === 'All' ? 'All Categories' : c}</option>
@@ -1456,7 +1456,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                   <h5 className="text-xs font-bold text-amber-300">
                     {lowStockProducts.length} Product(s) Below Minimum Threshold
                   </h5>
-                  <p className="text-[11px] text-slate-300">
+                  <p className="text-[11px] text-muted-foreground">
                     Restock orders recommended to prevent stock-outs during peak billing hours.
                   </p>
                 </div>
@@ -1468,7 +1468,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                   setInventoryCategoryFilter('All');
                   exportInventoryPDF(lowStockProducts, activeStore, { onlyLowStock: true });
                 }}
-                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1 shrink-0"
+                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-foreground text-xs font-extrabold flex items-center gap-1 shrink-0"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Low Stock List</span>
@@ -1477,20 +1477,20 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
           )}
 
           {/* Inventory Valuation Ledger Table */}
-          <div className="p-5 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-4">
+          <div className="p-5 rounded-xl bg-card border border-border shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+              <h4 className="text-xs uppercase font-bold text-muted-foreground tracking-wider">
                 Product Valuation & Unit Stock Ledger ({filteredProducts.length} Items)
               </h4>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-muted-foreground">
                 Showing {filteredProducts.length} of {products.length} catalog items
               </span>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
+              <table className="w-full text-left text-xs text-muted-foreground">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[11px] tracking-wider">
+                  <tr className="border-b border-border text-muted-foreground font-bold uppercase text-[11px] tracking-wider">
                     <th className="pb-3">Product / SKU</th>
                     <th className="pb-3">Category</th>
                     <th className="pb-3">Stock Units</th>
@@ -1501,29 +1501,29 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     <th className="pb-3 text-right">Stock Health</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono tabular-nums">
+                <tbody className="divide-y divide-border font-mono tabular-nums">
                   {filteredProducts.map(p => {
                     const costVal = p.purchasePrice * p.stock;
                     const retailVal = p.sellingPrice * p.stock;
 
                     return (
-                      <tr key={p.id} className="hover:bg-slate-800/30 font-sans">
+                      <tr key={p.id} className="hover:bg-secondary font-sans">
                         <td className="py-3">
-                          <div className="font-bold text-white">{p.name}</div>
-                          <div className="text-[10px] text-slate-500 font-mono">
+                          <div className="font-bold text-foreground">{p.name}</div>
+                          <div className="text-[10px] text-muted-foreground font-mono">
                             {p.barcode ? `SKU: ${p.barcode}` : `ID: ${p.id}`} {p.brand && `• ${p.brand}`}
                           </div>
                         </td>
-                        <td className="py-3 text-slate-300">{p.category}</td>
-                        <td className="py-3 font-mono font-semibold text-white">
-                          {p.stock} <span className="text-[10px] text-slate-500 font-normal">{p.unit}</span>
+                        <td className="py-3 text-muted-foreground">{p.category}</td>
+                        <td className="py-3 font-mono font-semibold text-foreground">
+                          {p.stock} <span className="text-[10px] text-muted-foreground font-normal">{p.unit}</span>
                         </td>
-                        <td className="py-3 font-mono text-slate-300">₹{p.purchasePrice.toFixed(2)}</td>
-                        <td className="py-3 font-mono text-slate-300">₹{p.sellingPrice.toFixed(2)}</td>
-                        <td className="py-3 font-mono font-semibold text-blue-400">
+                        <td className="py-3 font-mono text-muted-foreground">₹{p.purchasePrice.toFixed(2)}</td>
+                        <td className="py-3 font-mono text-muted-foreground">₹{p.sellingPrice.toFixed(2)}</td>
+                        <td className="py-3 font-mono font-semibold text-foreground">
                           ₹{Math.round(costVal).toLocaleString('en-IN')}
                         </td>
-                        <td className="py-3 font-mono font-semibold text-emerald-400">
+                        <td className="py-3 font-mono font-semibold text-foreground">
                           ₹{Math.round(retailVal).toLocaleString('en-IN')}
                         </td>
                         <td className="py-3 text-right font-sans">
@@ -1544,27 +1544,27 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
       {/* CUSTOM EXPORT STUDIO DIALOG MODAL */}
       {/* ========================================================================= */}
       {isExportModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0A0E1A]/80 backdrop-blur-md">
-          <div className="relative w-full max-w-xl rounded-2xl bg-[#161D2C] border border-slate-800 p-5 sm:p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md">
+          <div className="relative w-full max-w-xl rounded-2xl bg-card border border-border p-5 sm:p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+            <div className="flex items-center justify-between pb-4 border-b border-border">
               <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                <span className="p-2 rounded-lg bg-primary/10 border border-border text-primary-foreground">
                   <Download className="w-5 h-5" />
                 </span>
                 <div>
-                  <h3 className="text-base font-black text-white">
+                  <h3 className="text-base font-black text-foreground">
                     Export Studio & Document Generator
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted-foreground">
                     Generate customized financial reports and inventory audit files
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsExportModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1575,7 +1575,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               
               {/* 1. Report Scope Selection */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-300 block">1. Select Report Dataset</label>
+                <label className="font-bold text-muted-foreground block">1. Select Report Dataset</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {[
                     { id: 'financial', label: 'Financial & POS Sales', desc: 'Itemized receipts & revenues' },
@@ -1588,16 +1588,16 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                       type="button"
                       onClick={() => setExportModalScope(scope.id as any)}
                       className={`p-3 rounded-xl text-left border transition-all ${
-                        exportModalScope === scope.id
-                          ? 'bg-emerald-500/15 border-emerald-500/50 text-white shadow-sm'
-                          : 'bg-[#0A0E1A]/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                      }`}
+ exportModalScope === scope.id
+ ? 'bg-primary/15 border-border text-primary-foreground shadow-sm'
+ : 'bg-background border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+ }`}
                     >
                       <div className="font-bold text-xs flex items-center justify-between">
                         <span>{scope.label}</span>
-                        {exportModalScope === scope.id && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
+                        {exportModalScope === scope.id && <CheckCircle2 className="w-3.5 h-3.5 text-foreground" />}
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">{scope.desc}</div>
+                      <div className="text-[10px] text-muted-foreground mt-0.5">{scope.desc}</div>
                     </button>
                   ))}
                 </div>
@@ -1605,21 +1605,21 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
 
               {/* 2. File Format Selection */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-300 block">2. Output File Format</label>
+                <label className="font-bold text-muted-foreground block">2. Output File Format</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setExportModalFormat('pdf')}
                     className={`p-3 rounded-xl border flex items-center gap-3 transition-all ${
-                      exportModalFormat === 'pdf'
-                        ? 'bg-emerald-500/15 border-emerald-500/50 text-white'
-                        : 'bg-[#0A0E1A]/60 border-slate-800 text-slate-400 hover:border-slate-700'
-                    }`}
+ exportModalFormat === 'pdf'
+ ? 'bg-primary/15 border-border text-primary-foreground'
+ : 'bg-background border-border text-muted-foreground hover:border-foreground/30'
+ }`}
                   >
-                    <FileText className={`w-5 h-5 ${exportModalFormat === 'pdf' ? 'text-emerald-400' : 'text-slate-500'}`} />
+                    <FileText className={`w-5 h-5 ${exportModalFormat === 'pdf' ? 'text-foreground' : 'text-muted-foreground'}`} />
                     <div className="text-left">
                       <div className="font-bold text-xs">PDF Document</div>
-                      <div className="text-[10px] text-slate-400">Formal letterhead with metrics & tables</div>
+                      <div className="text-[10px] text-muted-foreground">Formal letterhead with metrics & tables</div>
                     </div>
                   </button>
 
@@ -1627,15 +1627,15 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                     type="button"
                     onClick={() => setExportModalFormat('csv')}
                     className={`p-3 rounded-xl border flex items-center gap-3 transition-all ${
-                      exportModalFormat === 'csv'
-                        ? 'bg-emerald-500/15 border-emerald-500/50 text-white'
-                        : 'bg-[#0A0E1A]/60 border-slate-800 text-slate-400 hover:border-slate-700'
-                    }`}
+ exportModalFormat === 'csv'
+ ? 'bg-primary/15 border-border text-primary-foreground'
+ : 'bg-background border-border text-muted-foreground hover:border-foreground/30'
+ }`}
                   >
-                    <FileSpreadsheet className={`w-5 h-5 ${exportModalFormat === 'csv' ? 'text-emerald-400' : 'text-slate-500'}`} />
+                    <FileSpreadsheet className={`w-5 h-5 ${exportModalFormat === 'csv' ? 'text-foreground' : 'text-muted-foreground'}`} />
                     <div className="text-left">
                       <div className="font-bold text-xs">CSV / Excel File</div>
-                      <div className="text-[10px] text-slate-400">Raw rows compatible with Excel & Tally</div>
+                      <div className="text-[10px] text-muted-foreground">Raw rows compatible with Excel & Tally</div>
                     </div>
                   </button>
                 </div>
@@ -1644,11 +1644,11 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               {/* 3. Scope Filters (Date or Category) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-400 text-[11px]">Time Range</label>
+                  <label className="font-bold text-muted-foreground text-[11px]">Time Range</label>
                   <select
                     value={exportModalPeriod}
                     onChange={e => setExportModalPeriod(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0A0E1A] border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none focus:border-border"
                   >
                     <option value="All Time">All Time Records</option>
                     <option value="Current Month">Current Month ({new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })})</option>
@@ -1658,11 +1658,11 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-400 text-[11px]">Category Scope</label>
+                  <label className="font-bold text-muted-foreground text-[11px]">Category Scope</label>
                   <select
                     value={exportModalCategory}
                     onChange={e => setExportModalCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0A0E1A] border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none focus:border-border"
                   >
                     <option value="All Categories">All Categories</option>
                     {categories.filter(c => c !== 'All').map(cat => (
@@ -1673,14 +1673,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
               </div>
 
               {/* Target File Summary Card */}
-              <div className="p-3 rounded-xl bg-[#0A0E1A] border border-slate-800 flex items-center justify-between text-xs tabular-nums">
+              <div className="p-3 rounded-xl bg-background border border-border flex items-center justify-between text-xs tabular-nums">
                 <div className="space-y-0.5">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Store / Outlet</span>
-                  <div className="font-bold text-white">{activeStore?.name || 'Store'} ({activeStore?.gstin || 'UNREGISTERED'})</div>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground">Store / Outlet</span>
+                  <div className="font-bold text-foreground">{activeStore?.name || 'Store'} ({activeStore?.gstin || 'UNREGISTERED'})</div>
                 </div>
                 <div className="text-right space-y-0.5">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Records to Compile</span>
-                  <div className="font-mono font-bold text-emerald-400">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground">Records to Compile</span>
+                  <div className="font-mono font-bold text-foreground">
                     {exportModalScope === 'inventory' ? `${products.length} SKUs` : `${invoices.length} Invoices`}
                   </div>
                 </div>
@@ -1689,11 +1689,11 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={() => setIsExportModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
+                className="px-4 py-2 rounded-lg bg-secondary hover:bg-accent text-muted-foreground font-bold text-xs transition-colors"
               >
                 Cancel
               </button>
@@ -1703,7 +1703,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ onNavigateTo
                 type="button"
                 disabled={isExporting}
                 onClick={handleExecuteModalExport}
-                className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-xs shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-[0.98]"
+                className="px-5 py-2 rounded-lg bg-primary hover:bg-primary disabled:opacity-50 text-primary-foreground font-extrabold text-xs shadow-md flex items-center gap-2 transition-all active:scale-[0.98]"
               >
                 {isExporting ? (
                   <>

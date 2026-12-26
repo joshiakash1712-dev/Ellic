@@ -282,7 +282,7 @@ describe('Core Stock & Invoicing Workflow Verification', () => {
     expect(navbar).toContain('md:hidden flex items-center gap-1.5');
 
     const settingsModal = read('src/components/common/SettingsModal.tsx');
-    expect(settingsModal).toContain('Theme & Language');
+    expect(settingsModal).toContain('Language & Display');
     expect(settingsModal).toContain('Profile & Account');
     expect(settingsModal).toContain('Keyboard Shortcuts');
     expect(settingsModal).toContain('LanguageSwitcher');
@@ -303,8 +303,7 @@ describe('Core Stock & Invoicing Workflow Verification', () => {
     const indexCss = read('src/index.css');
     expect(indexCss).toContain('#invoice-print-area');
     expect(indexCss).toContain('#barcode-print-area');
-    expect(indexCss).toContain('.bg-\\[\\#0E1726\\],');
-    expect(indexCss).toContain('.bg-\\[\\#070B14\\],');
-    expect(indexCss).toContain('#keyboard-shortcuts-modal-overlay');
+    expect(indexCss).not.toContain('html.light');
+    expect(indexCss).not.toContain('html.theme-light');
   });
 });

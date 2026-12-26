@@ -83,8 +83,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     invoices,
     suppliers,
     employees,
+    restockOrders,
+    wholesalerProducts,
+    connections,
     businessApplications,
-    theme,
     setIsSettingsModalOpen
   } = useStore();
 
@@ -201,9 +203,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const wholesalerItems: NavItem[] = [
-    { id: 'wholesaler_portal', label: 'Orders & Quotes', shortLabel: 'Orders', icon: <Zap className="w-5 h-5" /> },
-    { id: 'wholesaler_catalog', label: 'Bulk Catalog', shortLabel: 'Catalog', icon: <Package className="w-5 h-5" /> },
-    { id: 'wholesaler_retailers', label: 'Connected Retailers', shortLabel: 'Retailers', icon: <Building2 className="w-5 h-5" /> }
+    { id: 'wholesaler_portal', label: 'Orders & Quotes', shortLabel: 'Orders', icon: <Zap className="w-5 h-5" />, count: restockOrders.length },
+    { id: 'wholesaler_catalog', label: 'Bulk Catalog', shortLabel: 'Catalog', icon: <Package className="w-5 h-5" />, count: wholesalerProducts.length },
+    { id: 'wholesaler_retailers', label: 'Connected Retailers', shortLabel: 'Retailers', icon: <Building2 className="w-5 h-5" />, count: connections.length },
+    { id: 'wholesaler_sla', label: 'Performance SLA', shortLabel: 'SLA', icon: <Activity className="w-5 h-5" /> }
   ];
 
   const pendingAppsCount = businessApplications?.filter(a => a.status === 'pending').length || 0;
@@ -326,13 +329,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         tabIndex={-1}
         role="navigation"
         aria-label="Sidebar Navigation"
-        className="hidden md:flex w-[240px] shrink-0 h-[100dvh] max-h-[100dvh] glass-panel border-r border-slate-800 text-slate-300 p-2.5 flex-col min-h-0 relative overflow-hidden outline-none select-none z-30"
+        className="hidden md:flex w-[240px] shrink-0 h-[100dvh] max-h-[100dvh] bg-sidebar border-r border-sidebar-border text-sidebar-foreground p-2.5 flex-col min-h-0 relative overflow-hidden outline-none select-none z-30"
       >
         
         {/* ============================================================= */}
         {/* REGION 1: BRANDING & STORE SELECTOR (Fixed Header, shrink-0)   */}
         {/* ============================================================= */}
-        <div className="shrink-0 flex flex-col space-y-1.5 pb-2 border-b border-slate-800/80">
+        <div className="shrink-0 flex flex-col space-y-1.5 pb-2 border-b border-sidebar-border">
           {/* Ellic Brand Wordmark Header (only shown once in desktop sidebar) */}
           <div className="flex items-center justify-between shrink-0 px-0.5 py-0.5">
             {onNavigateToWebsite ? (
@@ -348,7 +351,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <EllixConnectLogo size="sm" alt="Ellic" />
             )}
             {isDemoMode && (
-              <span className="text-[10px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+              <span className="text-[10px] font-mono text-emerald-500 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
                 Demo
               </span>
             )}
@@ -356,29 +359,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Active Store / Executive Admin Profile Pill */}
           {activeModule === 'admin' ? (
-            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#161D2C] border border-sky-500/30 shrink-0">
-              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-black text-xs shrink-0">
-                <ShieldAlert className="w-3.5 h-3.5 text-white" />
+            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-card border border-border shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-black text-xs shrink-0">
+                <ShieldAlert className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-white truncate">
+                <div className="text-xs font-bold text-foreground truncate">
                   {isSuperAdmin ? 'Superadmin Hub' : 'Platform Operations'}
                 </div>
-                <div className="text-[10px] text-sky-400 font-semibold truncate flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+                <div className="text-[10px] text-muted-foreground font-semibold truncate flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                   <span>Root Governance · {stores.length} Outlets</span>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#161D2C] border border-slate-800 shrink-0">
-              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-card border border-border shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0">
                 {activeStore?.name?.slice(0, 2).toUpperCase() || '--'}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-white truncate">{activeStore?.name || 'No Store Assigned'}</div>
-                <div className="text-[10px] text-sky-400 font-semibold truncate flex items-center gap-1.5 mt-0.5">
-                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${activeStore ? 'bg-sky-400' : 'bg-slate-500'}`} />
+                <div className="text-xs font-bold text-foreground truncate">{activeStore?.name || 'No Store Assigned'}</div>
+                <div className="text-[10px] text-muted-foreground font-semibold truncate flex items-center gap-1.5 mt-0.5">
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${activeStore ? 'bg-emerald-500' : 'bg-muted-foreground'}`} />
                   <span>
                     {activeStore
                       ? `${isCrew ? 'Assigned Store' : 'Active Store'} · ${activeStore.city || 'India'}`
@@ -392,7 +395,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Primary Workspace Switcher (Desktop Sidebar) */}
           {modulesList.length > 1 && (
             <div
-              className="grid gap-1 p-0.5 rounded-lg bg-[#0A0E1A] border border-slate-800 shrink-0"
+              className="grid gap-1 p-0.5 rounded-lg bg-background border border-border shrink-0"
               style={{ gridTemplateColumns: `repeat(${Math.min(modulesList.length, 4)}, minmax(0, 1fr))` }}
             >
               {modulesList.map(mod => {
@@ -403,8 +406,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => setActiveModule(mod.id)}
                     className={`min-h-[30px] flex items-center justify-center gap-1 py-1 px-1 rounded-md text-[10px] font-bold transition-all truncate ${
                       isActive
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                        ? 'bg-primary text-primary-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                     }`}
                   >
                     {mod.icon}
@@ -421,9 +424,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* ============================================================= */}
         <nav
           aria-label={`${activeModule} navigation links`}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-1.5 space-y-0.5 pr-1 focus:outline-none [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.3)_transparent] hover:[scrollbar-color:rgba(148,163,184,0.5)_transparent]"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-1.5 space-y-0.5 pr-1 focus:outline-none [scrollbar-width:thin] [scrollbar-color:rgba(161,161,170,0.3)_transparent] hover:[scrollbar-color:rgba(161,161,170,0.5)_transparent]"
         >
-          <div className="px-2 py-0.5 text-[10px] lg:text-[11px] uppercase font-bold tracking-wider text-slate-400 sticky top-0 bg-[#0E1726]/95 backdrop-blur-sm z-10">
+          <div className="px-2 py-0.5 text-[10px] lg:text-[11px] uppercase font-bold tracking-wider text-muted-foreground sticky top-0 bg-sidebar/95 backdrop-blur-sm z-10">
             {activeModule.toUpperCase()} NAVIGATION
           </div>
 
@@ -440,10 +443,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onKeyDown={(e) => handleNavKeyDown(e, index, items)}
                 aria-current={isActive ? 'page' : undefined}
                 aria-selected={isActive}
-                className={`w-full min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                className={`w-full min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-xs font-bold'
-                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                    ? 'bg-primary text-primary-foreground shadow-xs font-bold'
+                    : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -452,13 +455,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
 
                 {item.badge && (
-                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-sky-400/20 text-sky-300 border border-sky-400/30 shrink-0">
+                  <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border shrink-0 ${
+                    isActive
+                      ? 'bg-primary-foreground/15 text-primary-foreground border-primary-foreground/25'
+                      : 'bg-secondary text-secondary-foreground border-border'
+                  }`}>
                     {item.badge}
                   </span>
                 )}
                 {item.count !== undefined && (
                   <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md tabular-nums shrink-0 ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
+                    isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-secondary text-muted-foreground'
                   }`}>
                     {item.count}
                   </span>
@@ -471,7 +478,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* ============================================================= */}
         {/* REGION 3: STORE SETUP CHECKLIST & COMPACT UTILITY FOOTER      */}
         {/* ============================================================= */}
-        <div className="shrink-0 pt-2 border-t border-slate-800/80 space-y-2">
+        <div className="shrink-0 pt-2 border-t border-sidebar-border space-y-2">
           {/* Honest Inventory Stock Status (Only shown when catalog has items) */}
           {activeModule === 'retailer' && products.length > 0 && (
             <button
@@ -480,7 +487,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`w-full p-2 rounded-xl border text-left transition-all group flex items-center justify-between ${
                 lowStockCount > 0
                   ? 'bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/30 hover:border-amber-500/50'
-                  : 'bg-slate-900/50 hover:bg-slate-800/80 border-slate-800'
+                  : 'bg-card hover:bg-accent border-border'
               }`}
               title={lowStockCount > 0 ? 'View items requiring replenishment' : 'All catalog items stocked'}
             >
@@ -489,7 +496,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className={`p-1 rounded-md shrink-0 ${
                     lowStockCount > 0
                       ? 'bg-amber-500/20 text-amber-400'
-                      : 'bg-emerald-500/15 text-emerald-400'
+                      : 'bg-emerald-500/15 text-emerald-500'
                   }`}
                 >
                   {lowStockCount > 0 ? (
@@ -501,14 +508,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="min-w-0">
                   <div
                     className={`text-[11px] font-bold truncate ${
-                      lowStockCount > 0 ? 'text-amber-300' : 'text-slate-200'
+                      lowStockCount > 0 ? 'text-amber-300' : 'text-foreground'
                     }`}
                   >
                     {lowStockCount > 0
                       ? `${lowStockCount} Need Restock`
                       : `${products.length} SKUs Stocked`}
                   </div>
-                  <div className="text-[10px] text-slate-400 truncate">
+                  <div className="text-[10px] text-muted-foreground truncate">
                     {lowStockCount > 0
                       ? outOfStockCount > 0
                         ? `${outOfStockCount} out of stock · review`
@@ -517,7 +524,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             </button>
           )}
 
@@ -525,19 +532,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {activeModule === 'retailer' && !isCrew && !checklistDismissed && (
             <div
               id="sidebar-store-setup-checklist"
-              className="p-2.5 rounded-xl bg-[#121826] border border-slate-800 space-y-2"
+              className="p-2.5 rounded-xl bg-card border border-border space-y-2"
             >
               <div className="flex items-center justify-between gap-1.5">
-                <div className="text-[11px] font-bold text-white flex items-center gap-1.5 min-w-0">
+                <div className="text-[11px] font-bold text-foreground flex items-center gap-1.5 min-w-0">
                   <span className="truncate">Store Setup</span>
-                  <span className="text-[10px] font-mono text-sky-400 tabular-nums shrink-0">
+                  <span className="text-[10px] font-mono text-muted-foreground tabular-nums shrink-0">
                     {completedStepsCount}/3
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleDismissChecklist}
-                  className="p-0.5 rounded text-slate-500 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+                  className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
                   title="Dismiss setup checklist"
                   aria-label="Dismiss setup checklist"
                 >
@@ -545,9 +552,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
               </div>
 
-              <div className="w-full h-1 rounded-full bg-slate-800 overflow-hidden">
+              <div className="w-full h-1 rounded-full bg-secondary overflow-hidden">
                 <div
-                  className="h-full bg-blue-500 transition-all duration-300"
+                  className="h-full bg-primary transition-all duration-300"
                   style={{ width: `${setupProgressPct}%` }}
                 />
               </div>
@@ -573,25 +580,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }}
                       className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] text-left transition-colors ${
                         isCurrent
-                          ? 'bg-slate-800/90 text-white font-semibold'
-                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                          ? 'bg-accent text-foreground font-semibold'
+                          : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <span
                           className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
                             step.done
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                              : 'bg-slate-800 text-slate-400 border border-slate-700'
+                              ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/40'
+                              : 'bg-secondary text-muted-foreground border border-border'
                           }`}
                         >
                           {step.done ? <CheckCircle2 className="w-3 h-3" /> : step.num}
                         </span>
-                        <span className={`truncate ${step.done ? 'line-through text-slate-400' : ''}`}>
+                        <span className={`truncate ${step.done ? 'line-through text-muted-foreground' : ''}`}>
                           {step.title}
                         </span>
                       </span>
-                      <ChevronRight className="w-3 h-3 text-slate-500 shrink-0" />
+                      <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />
                     </button>
                   );
                 })}
@@ -604,7 +611,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               id="btn-sidebar-sign-in"
               onClick={() => openAuthModal('login')}
-              className="w-full min-h-[34px] py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all"
+              className="w-full min-h-[34px] py-1.5 px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold flex items-center justify-center gap-2 transition-all"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Sign In</span>
@@ -619,12 +626,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={onNavigateToWebsite}
                 className={`flex-1 min-h-[34px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                   isDemoMode
-                    ? 'bg-rose-600/15 hover:bg-rose-600 border-rose-500/30 text-rose-300 hover:text-white'
-                    : 'bg-slate-900/50 hover:bg-slate-800/80 border-slate-800 text-slate-300 hover:text-white'
+                    ? 'bg-rose-600/15 hover:bg-rose-600 border-rose-500/30 text-rose-400 hover:text-white'
+                    : 'bg-card hover:bg-accent border-border text-foreground'
                 }`}
                 title={isDemoMode ? 'Exit Demo' : 'Return to Website'}
               >
-                {isDemoMode ? <LogOut className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5 text-sky-400" />}
+                {isDemoMode ? <LogOut className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5 text-muted-foreground" />}
                 <span>{isDemoMode ? 'Exit Demo' : 'Website'}</span>
               </button>
             )}
@@ -632,16 +639,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               id="btn-sidebar-settings"
               onClick={() => setIsSettingsModalOpen(true)}
-              className="flex-1 min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/80 hover:border-slate-700/80 transition-all"
-              title="Open Settings (Profile, Theme, Language & Shortcuts)"
+              className="flex-1 min-h-[34px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-foreground bg-card hover:bg-accent border border-border transition-all"
+              title="Open Settings (Profile, Language & Shortcuts)"
             >
-              <span className="flex items-center gap-1.5">
-                <Settings className="w-3.5 h-3.5 text-sky-400" />
-                <span>Settings</span>
-              </span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60">
-                {theme === 'dark' ? 'Dark' : 'Light'}
-              </span>
+              <Settings className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Settings</span>
             </button>
           </div>
         </div>
@@ -666,7 +668,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={onCloseMobileDrawer}
-              className="fixed inset-0 bg-slate-950/80"
+              className="fixed inset-0 bg-black/70"
               aria-hidden="true"
             />
 
@@ -687,15 +689,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onCloseMobileDrawer();
                 }
               }}
-              className="relative w-[310px] max-w-[85vw] glass-panel border-r border-slate-800 text-slate-100 shadow-2xl flex flex-col justify-between z-10 overflow-y-auto touch-pan-y"
+              className="relative w-[310px] max-w-[85vw] bg-sidebar border-r border-sidebar-border text-sidebar-foreground shadow-2xl flex flex-col justify-between z-10 overflow-y-auto touch-pan-y"
             >
               {/* Swipe Left Handle Affordance on drawer edge */}
-              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 w-1 h-12 rounded-full bg-slate-700/60 pointer-events-none" />
+              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 w-1 h-12 rounded-full bg-border pointer-events-none" />
 
               <div className="p-4 space-y-4">
                 
                 {/* Drawer Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div className="flex items-center justify-between pb-3 border-b border-sidebar-border">
                   <div className="flex items-center gap-2">
                     <EllixConnectLogo size="sm" alt="Ellic Android Business OS" />
                   </div>
@@ -703,7 +705,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     id="btn-close-drawer"
                     onClick={onCloseMobileDrawer}
-                    className="min-w-[48px] min-h-[48px] p-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 active:scale-95 transition-all flex items-center justify-center"
+                    className="min-w-[48px] min-h-[48px] p-3 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all flex items-center justify-center"
                     aria-label="Close navigation drawer"
                   >
                     <X className="w-5 h-5" />
@@ -712,32 +714,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 {/* Active Store & Role Summary Card */}
                 {activeModule === 'admin' ? (
-                  <div className="p-3.5 rounded-xl bg-[#161D2C] border border-sky-500/30 space-y-2">
+                  <div className="p-3.5 rounded-xl bg-card border border-border space-y-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-black text-xs shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-black text-xs shrink-0">
                         <ShieldAlert className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-white truncate">
+                        <div className="text-xs font-bold text-foreground truncate">
                           {isSuperAdmin ? 'Superadmin Control Hub' : 'Platform Operations'}
                         </div>
-                        <div className="text-[10px] text-sky-400 font-semibold truncate flex items-center gap-1 mt-0.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+                        <div className="text-[10px] text-muted-foreground font-semibold truncate flex items-center gap-1 mt-0.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                           <span>Root Governance · {stores.length} Outlets</span>
                         </div>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl bg-[#161D2C] border border-slate-800 shadow-md space-y-2">
+                  <div className="p-3 rounded-xl bg-card border border-border shadow-md space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-sky-400 font-extrabold text-xs shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-extrabold text-xs shrink-0">
                           {activeStore?.name?.slice(0, 2).toUpperCase() || '--'}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-white truncate">{activeStore?.name || 'No Store Assigned'}</div>
-                          <div className="text-[10px] text-slate-400 truncate">
+                          <div className="text-xs font-bold text-foreground truncate">{activeStore?.name || 'No Store Assigned'}</div>
+                          <div className="text-[10px] text-muted-foreground truncate">
                             {activeStore ? `${activeStore.city || 'India'} • ${activeRole.replace('_', ' ')}` : activeRole.replace('_', ' ')}
                           </div>
                         </div>
@@ -749,19 +751,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <div>
                         <button
                           onClick={() => setShowStorePickerInDrawer(!showStorePickerInDrawer)}
-                          className="w-full min-h-[48px] mt-1 py-2.5 px-3 rounded-lg bg-[#121826] hover:bg-slate-800 text-slate-300 text-[11px] font-semibold flex items-center justify-between border border-slate-700/60"
+                          className="w-full min-h-[48px] mt-1 py-2.5 px-3 rounded-lg bg-secondary hover:bg-accent text-foreground text-[11px] font-semibold flex items-center justify-between border border-border"
                         >
                           <span className="flex items-center gap-1.5">
-                            <Building2 className="w-3.5 h-3.5 text-sky-400" />
+                            <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
                             <span>Switch Active Store</span>
                           </span>
                           <ChevronRight className={`w-4 h-4 transition-transform ${showStorePickerInDrawer ? 'rotate-90' : ''}`} />
                         </button>
 
                         {showStorePickerInDrawer && (
-                          <div className="mt-2 space-y-1.5 pt-1 border-t border-slate-700/40">
+                          <div className="mt-2 space-y-1.5 pt-1 border-t border-border">
                             {allowedStores.length === 0 ? (
-                              <div className="px-3 py-2 text-[11px] text-slate-400">
+                              <div className="px-3 py-2 text-[11px] text-muted-foreground">
                                 No authorized stores available.
                               </div>
                             ) : (
@@ -774,12 +776,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                   }}
                                   className={`w-full min-h-[48px] text-left px-3 py-2.5 rounded-lg text-[11px] flex items-center justify-between transition-colors ${
                                     activeStore?.id === st.id
-                                      ? 'bg-blue-500/20 text-sky-300 font-bold border border-blue-500/30'
-                                      : 'text-slate-300 hover:bg-slate-700/40'
+                                      ? 'bg-accent text-foreground font-bold border border-border'
+                                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                                   }`}
                                 >
                                   <span className="truncate">{st.name}</span>
-                                  {activeStore?.id === st.id && <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />}
+                                  {activeStore?.id === st.id && <CheckCircle2 className="w-4 h-4 text-foreground shrink-0" />}
                                 </button>
                               ))
                             )}
@@ -793,11 +795,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {/* Module Switcher Tabs (Android Segmented Button) */}
                 {!isCrew && modulesList.length > 1 && (
                   <div className="space-y-1.5">
-                    <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-1">
+                    <div className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground px-1">
                       System Mode
                     </div>
                     <div
-                      className="grid gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800"
+                      className="grid gap-1 bg-background p-1 rounded-xl border border-border"
                       style={{ gridTemplateColumns: `repeat(${modulesList.length}, minmax(0, 1fr))` }}
                     >
                       {modulesList.map(mod => (
@@ -808,8 +810,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           }}
                           className={`min-h-[48px] min-w-[48px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-[11px] font-bold transition-all ${
                             activeModule === mod.id
-                              ? 'bg-blue-600 text-white shadow-md'
-                              : 'text-slate-400 hover:text-slate-200'
+                              ? 'bg-primary text-primary-foreground shadow-md'
+                              : 'text-muted-foreground hover:text-foreground'
                           }`}
                         >
                           {mod.icon}
@@ -822,7 +824,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 {/* Main Drawer Links */}
                 <div className="space-y-1.5 pt-2">
-                  <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-1">
+                  <div className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground px-1">
                     {activeModule.toUpperCase()} VIEWS
                   </div>
 
@@ -841,12 +843,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }}
                         className={`w-full min-h-[48px] flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-colors ${
                           isActive
-                            ? 'bg-blue-600 text-white font-bold shadow-xs'
-                            : 'text-slate-300 hover:bg-slate-800/80 active:bg-slate-800'
+                            ? 'bg-primary text-primary-foreground font-bold shadow-xs'
+                            : 'text-sidebar-foreground/80 hover:bg-sidebar-accent active:bg-sidebar-accent'
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className={`p-2 rounded-lg ${isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                          <div className={`p-2 rounded-lg ${isActive ? 'bg-primary-foreground/15 text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>
                             {item.icon}
                           </div>
                           <span className="text-xs">{item.label}</span>
@@ -854,7 +856,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                         {item.count !== undefined && (
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
+                            isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-secondary text-muted-foreground'
                           }`}>
                             {item.count}
                           </span>
@@ -867,15 +869,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
 
               {/* Drawer Bottom Utility & Store Setup Checklist */}
-              <div className="p-4 border-t border-slate-800 bg-slate-950/60 space-y-3">
+              <div className="p-4 border-t border-sidebar-border bg-background/60 space-y-3">
                 {activeModule === 'retailer' && !isCrew && !checklistDismissed && (
-                  <div className="p-3 rounded-xl bg-[#121826] border border-slate-800 space-y-2">
+                  <div className="p-3 rounded-xl bg-card border border-border space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-white">Store Setup · {completedStepsCount}/3</span>
+                      <span className="text-xs font-bold text-foreground">Store Setup · {completedStepsCount}/3</span>
                       <button
                         type="button"
                         onClick={handleDismissChecklist}
-                        className="p-1 rounded text-slate-400 hover:text-white"
+                        className="p-1 rounded text-muted-foreground hover:text-foreground"
                         aria-label="Dismiss setup checklist"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -893,23 +895,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             onSelectView(step.targetView);
                             onCloseMobileDrawer();
                           }}
-                          className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800/80 transition-colors"
+                          className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-foreground hover:bg-accent transition-colors"
                         >
                           <span className="flex items-center gap-2 min-w-0">
                             <span
                               className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
                                 step.done
-                                  ? 'bg-emerald-500/20 text-emerald-400'
-                                  : 'bg-slate-800 text-slate-400'
+                                  ? 'bg-emerald-500/20 text-emerald-500'
+                                  : 'bg-secondary text-muted-foreground'
                               }`}
                             >
                               {step.done ? <CheckCircle2 className="w-3 h-3" /> : step.num}
                             </span>
-                            <span className={`truncate ${step.done ? 'line-through text-slate-400' : ''}`}>
+                            <span className={`truncate ${step.done ? 'line-through text-muted-foreground' : ''}`}>
                               {step.title}
                             </span>
                           </span>
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                         </button>
                       ))}
                     </div>
@@ -923,15 +925,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onCloseMobileDrawer();
                     setIsSettingsModalOpen(true);
                   }}
-                  className="w-full min-h-[46px] py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-200 hover:text-white flex items-center justify-between active:scale-[0.98] transition-all shadow-sm"
+                  className="w-full min-h-[46px] py-2.5 px-3.5 rounded-xl bg-card border border-border text-xs font-semibold text-foreground flex items-center justify-between active:scale-[0.98] transition-all shadow-sm"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Settings className="w-4 h-4 text-sky-400" />
-                    <span>Settings (Profile, Theme, Language)</span>
+                    <Settings className="w-4 h-4 text-muted-foreground" />
+                    <span>Settings (Profile &amp; Language)</span>
                   </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60">
-                    {theme === 'dark' ? 'Dark' : 'Light'}
-                  </span>
                 </button>
 
                 {/* Mobile Drawer Website / Exit Demo Return Button */}
@@ -945,25 +944,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className={`w-full min-h-[46px] py-2.5 px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between active:scale-[0.98] transition-all shadow-sm ${
                       isDemoMode
                         ? 'bg-rose-600 hover:bg-rose-500 border-rose-500 text-white font-bold'
-                        : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:text-white'
+                        : 'bg-card border-border text-foreground hover:bg-accent'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       {isDemoMode ? (
                         <LogOut className="w-4 h-4 text-white" />
                       ) : (
-                        <Globe className="w-4 h-4 text-sky-400" />
+                        <Globe className="w-4 h-4 text-muted-foreground" />
                       )}
                       <span>{isDemoMode ? 'Exit Demo' : 'Website'}</span>
                     </div>
-                    <span className={`text-[10px] font-semibold ${isDemoMode ? 'text-rose-100' : 'text-sky-400'}`}>
+                    <span className={`text-[10px] font-semibold ${isDemoMode ? 'text-rose-100' : 'text-muted-foreground'}`}>
                       {isDemoMode ? 'Back →' : 'Open →'}
                     </span>
                   </button>
                 )}
 
-                <div className="text-[10px] font-mono text-slate-500 flex items-center justify-between">
-                  <span className="flex items-center gap-1 text-slate-400">
+                <div className="text-[10px] font-mono text-muted-foreground flex items-center justify-between">
+                  <span className="flex items-center gap-1">
                     <span>←</span> Swipe left to close
                   </span>
                   <span>v2.4.0</span>

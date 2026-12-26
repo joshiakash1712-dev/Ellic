@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { collection, doc, getDocs, limit, query, updateDoc, where } from 'firebase/firestore';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
+import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
 import {
   Building2,
   CheckCircle2,
@@ -94,34 +96,42 @@ export const AdminClients: React.FC = () => {
   const [inviteDept, setInviteDept] = useState('Operations & Onboarding');
   const [isSubmittingInvite, setIsSubmittingInvite] = useState(false);
 
-  // Fetch admin team on tab switch
+  // Fetch admin team on tab switch via Firebase Client SDK (gated by isEllixAdmin() in firestore.rules)
   React.useEffect(() => {
     if (activeSubTab === 'admins' && isSuperAdmin && authUser) {
       const fetchTeam = async () => {
         setIsLoadingTeam(true);
         try {
-          const token = await authUser.getIdToken();
-          if (!token || token.split('.').length !== 3) {
-            return;
-          }
-          const res = await fetch('/api/admin/team', {
-            headers: {
-              'Authorization': `Bearer ${token}`
-            }
+          const teamQuery = query(
+            collection(db, 'users'),
+            where('role', 'in', ['ellix_admin', 'super_admin', 'admin', 'platform_admin']),
+            limit(50)
+          );
+          const snapshot = await getDocs(teamQuery);
+          const team: AdminMember[] = snapshot.docs.map((snap) => {
+            const data = snap.data();
+            return {
+              uid: snap.id,
+              name: data.displayName || data.name || 'Admin Member',
+              email: data.email || '',
+              role: normalizeCanonicalRole(data.role) === 'super_admin' ? 'super_admin' : 'ellix_admin',
+              status: data.status === 'revoked' ? 'revoked' : 'active',
+              department: data.department || 'Operations',
+              createdAt: data.createdAt || new Date().toISOString()
+            };
           });
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data.team) && data.team.length > 0) {
-              setAdminTeam(data.team);
-            }
+          if (team.length > 0) {
+            setAdminTeam(team);
           }
         } catch (e) {
-          console.warn('Could not load remote admin team list:', e);
+          handleFirestoreError(e, OperationType.LIST, 'users');
         } finally {
           setIsLoadingTeam(false);
         }
       };
-      fetchTeam();
+      fetchTeam().catch((e) => {
+        console.warn('Could not load remote admin team list:', e);
+      });
     }
   }, [activeSubTab, isSuperAdmin, authUser]);
 
@@ -152,6 +162,11 @@ export const AdminClients: React.FC = () => {
 
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 503) {
+          throw new Error(
+            'Creating new Auth accounts by email requires Firebase Admin SDK (unavailable on Starter Tier). Have the user sign in with Google first, then promote their role from Users & RBAC.'
+          );
+        }
         throw new Error(data.error || 'Failed to provision Ellic Admin');
       }
 
@@ -172,33 +187,38 @@ export const AdminClients: React.FC = () => {
   };
 
   const handleRevokeAdmin = async (uid: string, name: string) => {
+    if (authUser && uid === authUser.uid) {
+      setFeedbackMsg({ type: 'error', text: 'Cannot revoke your own active Super Admin account.' });
+      return;
+    }
+    const targetMember = adminTeam.find(m => m.uid === uid);
+    if (targetMember?.role === 'super_admin') {
+      setFeedbackMsg({ type: 'error', text: 'Cannot revoke Super Admin root account.' });
+      return;
+    }
     if (!window.confirm(`Are you sure you want to revoke Ellic Admin authority for ${name}?`)) {
       return;
     }
     try {
-      let token = '';
-      if (authUser) {
-        token = await authUser.getIdToken();
-      }
-      const res = await fetch('/api/admin/team/revoke', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ uid })
+      await updateDoc(doc(db, 'users', uid), {
+        role: 'customer',
+        status: 'revoked',
+        active: false,
+        isActive: false,
+        disabled: true,
+        revokedAt: new Date().toISOString(),
+        revokedBy: userProfile?.email || authUser?.uid || 'super_admin'
       });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Failed to revoke admin authority');
-      }
 
       setAdminTeam(prev => prev.map(m => m.uid === uid ? { ...m, status: 'revoked' } : m));
       setFeedbackMsg({ type: 'success', text: `Admin authority revoked for ${name}.` });
       setTimeout(() => setFeedbackMsg(null), 4000);
     } catch (err: any) {
-      setFeedbackMsg({ type: 'error', text: err?.message || 'Failed to revoke admin access.' });
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${uid}`);
+      } catch {
+        setFeedbackMsg({ type: 'error', text: err?.message || 'Failed to revoke admin access.' });
+      }
     }
   };
 
@@ -626,7 +646,7 @@ export const AdminClients: React.FC = () => {
               {[1, 2, 3].map((row) => (
                 <div
                   key={row}
-                  className="p-4 rounded-xl border border-slate-800 bg-[#0A0E1A] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-xl border border-border bg-background flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
                     <Skeleton variant="rounded" className="w-10 h-10 rounded-lg shrink-0" />

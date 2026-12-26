@@ -3,41 +3,41 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
 import {
   Users,
-  UserCheck,
-  UserPlus,
   TrendingUp,
-  Shield,
   ShieldCheck,
-  Building2,
-  Lock,
-  ArrowRight,
-  Sparkles,
   CheckCircle2,
   Layers,
-  Activity,
-  UserX,
-  Clock,
   ChevronDown,
   ChevronUp,
-  DollarSign,
-  Maximize2,
   Globe,
   Star,
   RefreshCw,
-  AlertCircle,
   Store as StoreIcon
 } from 'lucide-react';
 import {
-  ResponsiveContainer,
   AreaChart,
   Area,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
-  Tooltip,
   CartesianGrid
 } from 'recharts';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle
+} from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig
+} from '@/components/ui/chart';
 import { AdminTab } from './AdminPanel';
 import {
   getValidInvoices,
@@ -49,9 +49,7 @@ import {
 interface RoleInfo {
   label: string;
   count: number;
-  color: string;
-  border: string;
-  bg: string;
+  barColor: string;
 }
 
 interface AdminOverviewSummaryProps {
@@ -59,9 +57,53 @@ interface AdminOverviewSummaryProps {
   onOpenAddUser?: () => void;
 }
 
+const ADMIN_CHART_CONFIG = {
+  visitors: {
+    label: 'Daily Unique Visits',
+    theme: {
+      light: '#18181b',
+      dark: '#fafafa'
+    }
+  },
+  signups: {
+    label: 'New Customers',
+    theme: {
+      light: '#71717a',
+      dark: '#a1a1aa'
+    }
+  },
+  conversions: {
+    label: 'Paid Store Clients',
+    theme: {
+      light: '#18181b',
+      dark: '#fafafa'
+    }
+  },
+  networkRevenue: {
+    label: 'Network Gross Revenue',
+    theme: {
+      light: '#18181b',
+      dark: '#fafafa'
+    }
+  },
+  franchiseStores: {
+    label: 'Active Franchises',
+    theme: {
+      light: '#18181b',
+      dark: '#fafafa'
+    }
+  },
+  totalAccounts: {
+    label: 'Staff & Admins',
+    theme: {
+      light: '#18181b',
+      dark: '#fafafa'
+    }
+  }
+} satisfies ChartConfig;
+
 export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
-  onNavigateTab,
-  onOpenAddUser
+  onNavigateTab
 }) => {
   const {
     employees,
@@ -123,71 +165,17 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
     const suspendedUsers = totalUsers - activeUsers;
     const activePercentage = totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 100;
 
-    // Role breakdown
+    // Role breakdown (pure monochrome neutral scale)
     const roleMap: Record<string, RoleInfo> = {
-      customer: {
-        label: 'Platform Customer',
-        count: 0,
-        color: 'text-emerald-400',
-        border: 'border-emerald-500/30',
-        bg: 'bg-emerald-500/10'
-      },
-      client: {
-        label: 'Paid Store Client',
-        count: 0,
-        color: 'text-sky-400',
-        border: 'border-sky-500/30',
-        bg: 'bg-sky-500/10'
-      },
-      cashier: {
-        label: 'POS Cashier',
-        count: 0,
-        color: 'text-blue-400',
-        border: 'border-blue-500/30',
-        bg: 'bg-blue-500/10'
-      },
-      manager: {
-        label: 'Store Manager',
-        count: 0,
-        color: 'text-purple-400',
-        border: 'border-purple-500/30',
-        bg: 'bg-purple-500/10'
-      },
-      inventory_manager: {
-        label: 'Inventory Specialist',
-        count: 0,
-        color: 'text-amber-400',
-        border: 'border-amber-500/30',
-        bg: 'bg-amber-500/10'
-      },
-      wholesaler_admin: {
-        label: 'Wholesale Admin',
-        count: 0,
-        color: 'text-teal-400',
-        border: 'border-teal-500/30',
-        bg: 'bg-teal-500/10'
-      },
-      owner: {
-        label: 'Franchise Owner',
-        count: 0,
-        color: 'text-indigo-400',
-        border: 'border-indigo-500/30',
-        bg: 'bg-indigo-500/10'
-      },
-      ellix_admin: {
-        label: 'Platform Admin',
-        count: 0,
-        color: 'text-rose-400',
-        border: 'border-rose-500/30',
-        bg: 'bg-rose-500/10'
-      },
-      super_admin: {
-        label: 'Sole Super Admin',
-        count: 0,
-        color: 'text-sky-300',
-        border: 'border-sky-400/40',
-        bg: 'bg-sky-500/20'
-      }
+      customer: { label: 'Platform Customer', count: 0, barColor: 'bg-zinc-300 dark:bg-zinc-700' },
+      client: { label: 'Paid Store Client', count: 0, barColor: 'bg-zinc-500 dark:bg-zinc-500' },
+      cashier: { label: 'POS Cashier', count: 0, barColor: 'bg-zinc-400 dark:bg-zinc-600' },
+      manager: { label: 'Store Manager', count: 0, barColor: 'bg-zinc-600 dark:bg-zinc-400' },
+      inventory_manager: { label: 'Inventory Specialist', count: 0, barColor: 'bg-zinc-700 dark:bg-zinc-300' },
+      wholesaler_admin: { label: 'Wholesale Admin', count: 0, barColor: 'bg-zinc-500 dark:bg-zinc-400' },
+      owner: { label: 'Franchise Owner', count: 0, barColor: 'bg-zinc-800 dark:bg-zinc-200' },
+      ellix_admin: { label: 'Platform Admin', count: 0, barColor: 'bg-zinc-900 dark:bg-zinc-100' },
+      super_admin: { label: 'Sole Super Admin', count: 0, barColor: 'bg-zinc-950 dark:bg-white' }
     };
 
     employees.forEach(emp => {
@@ -198,9 +186,7 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
         roleMap[roleKey] = {
           label: roleKey.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
           count: 1,
-          color: 'text-indigo-400',
-          border: 'border-indigo-500/30',
-          bg: 'bg-indigo-500/10'
+          barColor: 'bg-zinc-600 dark:bg-zinc-400'
         };
       }
     });
@@ -249,281 +235,225 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
     };
   }, [employees, stores, customers, visitorStats, growthTrajectoryData]);
 
+  const activeChartTitle =
+    growthView === 'visitors'
+      ? '14-Day Platform Visitors Traffic'
+      : growthView === 'conversions'
+      ? 'Customer Signups & Client Conversions'
+      : growthView === 'network_sales'
+      ? 'Network Gross Revenue'
+      : growthView === 'stores'
+      ? 'Franchise Fleet Growth'
+      : 'Staff & Admin Accounts';
+
   return (
-    <div
-      id="admin-overview-summary"
-      className="p-5 sm:p-6 rounded-xl bg-[#121826] border border-slate-800 shadow-lg space-y-6 relative overflow-hidden tabular-nums"
-    >
-      {/* Subtle Background Accent Gradient */}
-      <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 rounded-full bg-sky-500/5 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-1/3 -mb-12 w-80 h-80 rounded-full bg-sky-500/5 blur-3xl pointer-events-none" />
-
+    <div id="admin-overview-summary" className="flex flex-col gap-6 tabular-nums min-w-0">
       {/* 1. Live Platform Telemetry Bar */}
-      <div className="p-4 rounded-xl bg-gradient-to-r from-blue-950/60 via-[#0A0E1A] to-[#121826] border border-sky-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="relative flex items-center justify-center">
-            <div className="w-3 h-3 rounded-full bg-emerald-500 relative z-10" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-mono font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
-                ellico.ai.studio
-              </span>
-              <span className="text-xs font-extrabold text-white">Live Platform Visitor Telemetry</span>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">
-                {metrics.activeVisitors} Active Now
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Tracking session traffic, customer signups, and client conversions across all platform domains.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 self-end sm:self-auto">
-          <div className="text-right hidden md:block">
-            <span className="text-[10px] text-slate-400 block font-mono">Last Ingress Sync</span>
-            <span className="text-[11px] font-mono text-slate-300 font-bold">
-              {(visitorStats as any)?.lastUpdated ? new Date((visitorStats as any).lastUpdated).toLocaleTimeString() : 'Synced'}
-            </span>
-          </div>
-          <button
-            onClick={handleRefreshClick}
-            disabled={isRefreshingTelemetry}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 flex items-center gap-1.5 transition-colors disabled:opacity-50"
-            title="Fetch real-time platform telemetry"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-sky-400 ${isRefreshingTelemetry ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Top-Level Core KPI Cards (Live Visitors, Paid Clients, Registered Customers, Reviews, Store Fleet) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 relative z-10">
-
-        {/* Metric 1: Real-time Visitors */}
-        <motion.div
-          whileHover={{ translateY: -2 }}
-          transition={{ duration: 0.2 }}
-          id="metric-card-active-visitors"
-          className="p-4 rounded-xl bg-[#0A0E1A] border border-sky-500/30 hover:border-sky-500/60 transition-all shadow-md flex flex-col justify-between relative overflow-hidden"
-        >
-          <div className="flex items-start justify-between">
-            <div className="p-2 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400">
-              <Globe className="w-4 h-4" />
-            </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>{metrics.activeVisitors} Live</span>
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-white">
-                {metrics.totalVisitors.toLocaleString()}
-              </span>
-              <span className="text-[10px] font-semibold text-slate-400">total visits</span>
-            </div>
-            <span className="text-xs font-bold text-slate-300 block mt-0.5">ellico.ai.studio Visitors</span>
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-              <span className="text-emerald-400 font-bold">+{metrics.todayVisitors} today</span>
-              <span className="text-slate-500">Global</span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Metric 2: Paid Clients & Store Access */}
-        <motion.div
-          whileHover={{ translateY: -2 }}
-          transition={{ duration: 0.2 }}
-          id="metric-card-paid-clients"
-          onClick={() => onNavigateTab('stores')}
-          className="p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 hover:border-slate-700 transition-all cursor-pointer group shadow-md flex flex-col justify-between relative overflow-hidden"
-        >
-          <div className="flex items-start justify-between">
-            <div className="p-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 group-hover:scale-105 transition-transform">
-              <StoreIcon className="w-4 h-4" />
-            </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30">
-              {metrics.paidClientsCount} Paid
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-white">
-                {stores.length}
-              </span>
-              <span className="text-[10px] font-semibold text-slate-400">Store Outlets</span>
-            </div>
-            <span className="text-xs font-bold text-slate-300 block mt-0.5">Clients &amp; Stores</span>
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-              <span className="text-sky-400 font-semibold">{metrics.onlineStoresCount} Online</span>
-              <span className="text-amber-400 font-bold">{metrics.pausedStoresCount} Paused</span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Metric 3: Registered Customers */}
-        <motion.div
-          whileHover={{ translateY: -2 }}
-          transition={{ duration: 0.2 }}
-          id="metric-card-registered-customers"
-          onClick={() => onNavigateTab('users')}
-          className="p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 hover:border-slate-700 transition-all cursor-pointer group shadow-md flex flex-col justify-between relative overflow-hidden"
-        >
-          <div className="flex items-start justify-between">
-            <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 group-hover:scale-105 transition-transform">
-              <Users className="w-4 h-4" />
-            </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              {metrics.conversionRate}% Conv
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-emerald-400">
-                {metrics.registeredCustomersCount}
-              </span>
-              <span className="text-[10px] font-semibold text-slate-400">Registered</span>
-            </div>
-            <span className="text-xs font-bold text-slate-300 block mt-0.5">Customers &amp; Shoppers</span>
-            <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-              <span className="text-emerald-400 font-semibold flex items-center gap-0.5">
-                <CheckCircle2 className="w-3 h-3" /> Verified profiles
-              </span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Metric 4: Reviews & Rating */}
-        <motion.div
-          whileHover={{ translateY: -2 }}
-          transition={{ duration: 0.2 }}
-          id="metric-card-reviews-rating"
-          className="p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 hover:border-slate-700 transition-all shadow-md flex flex-col justify-between relative overflow-hidden"
-        >
-          <div className="flex items-start justify-between">
-            <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400">
-              <Star className="w-4 h-4 fill-amber-400" />
-            </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              {metrics.averageRatingVal >= 4 ? 'Positive' : 'Tracking'}
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-amber-400">
-                {metrics.averageRatingVal}
-              </span>
-              <span className="text-[10px] font-semibold text-slate-400">/ 5.0 Rating</span>
-            </div>
-            <span className="text-xs font-bold text-slate-300 block mt-0.5">Verified Reviews</span>
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-              <span className="text-slate-300 font-semibold">{metrics.totalReviewsCount} Reviews</span>
-              <span className="text-amber-400 font-bold">Store Avg</span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Metric 5: Team Roster & RBAC */}
-        <motion.div
-          whileHover={{ translateY: -2 }}
-          transition={{ duration: 0.2 }}
-          id="metric-card-roles-assigned"
-          onClick={() => onNavigateTab('users')}
-          className="p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 hover:border-slate-700 transition-all cursor-pointer group shadow-md flex flex-col justify-between relative overflow-hidden"
-        >
-          <div className="flex items-start justify-between">
-            <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400 group-hover:scale-105 transition-transform">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              {metrics.rolesAssignedCount} Roles
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-purple-300">{metrics.totalUsers}</span>
-              <span className="text-[10px] font-semibold text-slate-400">Managed Users</span>
-            </div>
-            <span className="text-xs font-bold text-slate-300 block mt-0.5">Staff & Admin Roster</span>
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-              <span className="text-sky-400 font-semibold">{metrics.activeUsers} Active</span>
-              <span className="text-purple-400 font-bold">{metrics.twoFaPercentage}% 2FA</span>
-            </div>
-          </div>
-        </motion.div>
-
-      </div>
-
-      {/* 3. Interactive Growth Trajectory & Daily Traffic Curves */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-4 relative z-10">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-200">
-                  {growthView === 'visitors'
-                    ? '14-Day Platform Visitors Traffic (ellico.ai.studio)'
-                    : growthView === 'conversions'
-                    ? 'Customer Signups & Client Conversions'
-                    : 'Enterprise Network Performance'}
-                </span>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                  {metrics.conversionRate > 0 ? `${metrics.conversionRate}% Conversion` : metrics.growthPercent}
-                </span>
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="mt-1.5 size-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-semibold text-foreground">Live Platform Visitor Telemetry</span>
+                <Badge variant="outline" className="font-mono text-[10px]">
+                  ellico.ai.studio
+                </Badge>
+                <Badge variant="secondary" className="text-[10px]">
+                  {metrics.activeVisitors} Active Now
+                </Badge>
               </div>
-              <p className="text-[11px] text-slate-400">
-                Continuous real-time telemetry from visitor ingress to paid store subscriptions.
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Tracking session traffic, customer signups, and client conversions across all platform domains.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto flex-wrap">
-            {/* View Switcher Pills */}
-            <div className="flex items-center gap-1 bg-[#121826] p-1 rounded-xl border border-slate-800">
+          <div className="flex items-center gap-3 self-end sm:self-center shrink-0">
+            <div className="hidden md:block text-right">
+              <span className="block text-[10px] font-medium text-muted-foreground">Last Ingress Sync</span>
+              <span className="text-xs font-mono font-medium text-foreground">
+                {(visitorStats as any)?.lastUpdated
+                  ? new Date((visitorStats as any).lastUpdated).toLocaleTimeString()
+                  : 'Synced'}
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRefreshClick}
+              disabled={isRefreshingTelemetry}
+              title="Fetch real-time platform telemetry"
+            >
+              <RefreshCw className={`size-3.5 ${isRefreshingTelemetry ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 2. Core Platform KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Card id="metric-card-active-visitors" className="flex flex-col justify-between transition-colors hover:border-primary/40">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Platform Visitors</CardTitle>
+            <Globe className="size-4 text-muted-foreground" aria-hidden />
+          </CardHeader>
+          <CardContent className="p-4 pt-0 space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-2xl font-semibold text-foreground">{metrics.totalVisitors.toLocaleString()}</p>
+              <Badge variant="secondary" className="text-[10px]">
+                {metrics.activeVisitors} Live
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              +{metrics.todayVisitors} today · Global
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card
+          id="metric-card-paid-clients"
+          onClick={() => onNavigateTab('stores')}
+          className="cursor-pointer flex flex-col justify-between transition-colors hover:border-primary/40"
+        >
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Clients &amp; Stores</CardTitle>
+            <StoreIcon className="size-4 text-muted-foreground" aria-hidden />
+          </CardHeader>
+          <CardContent className="p-4 pt-0 space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-2xl font-semibold text-foreground">{stores.length}</p>
+              <Badge variant="secondary" className="text-[10px]">
+                {metrics.paidClientsCount} Paid
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {metrics.onlineStoresCount} online · {metrics.pausedStoresCount} paused
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card
+          id="metric-card-registered-customers"
+          onClick={() => onNavigateTab('users')}
+          className="cursor-pointer flex flex-col justify-between transition-colors hover:border-primary/40"
+        >
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Customers</CardTitle>
+            <Users className="size-4 text-muted-foreground" aria-hidden />
+          </CardHeader>
+          <CardContent className="p-4 pt-0 space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-2xl font-semibold text-foreground">{metrics.registeredCustomersCount}</p>
+              <Badge variant="secondary" className="text-[10px]">
+                {metrics.conversionRate}% Conv
+              </Badge>
+            </div>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <CheckCircle2 className="size-3 text-emerald-500" aria-hidden />
+              <span>Verified profiles</span>
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card id="metric-card-reviews-rating" className="flex flex-col justify-between transition-colors hover:border-primary/40">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Verified Reviews</CardTitle>
+            <Star className="size-4 text-amber-500 fill-amber-500" aria-hidden />
+          </CardHeader>
+          <CardContent className="p-4 pt-0 space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-2xl font-semibold text-foreground">{metrics.averageRatingVal}</p>
+              <Badge variant="outline" className="text-[10px]">
+                {metrics.averageRatingVal >= 4 ? 'Positive' : 'Tracking'}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {metrics.totalReviewsCount} reviews · / 5.0 avg
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card
+          id="metric-card-roles-assigned"
+          onClick={() => onNavigateTab('users')}
+          className="cursor-pointer flex flex-col justify-between transition-colors hover:border-primary/40"
+        >
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Staff &amp; RBAC</CardTitle>
+            <ShieldCheck className="size-4 text-muted-foreground" aria-hidden />
+          </CardHeader>
+          <CardContent className="p-4 pt-0 space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-2xl font-semibold text-foreground">{metrics.totalUsers}</p>
+              <Badge variant="secondary" className="text-[10px]">
+                {metrics.rolesAssignedCount} Roles
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {metrics.activeUsers} active · {metrics.twoFaPercentage}% 2FA
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 3. Centerpiece Chart Card (app-1 ChartContainer style) */}
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <TrendingUp className="size-4 text-primary" aria-hidden />
+              <CardTitle>{activeChartTitle}</CardTitle>
+              <Badge variant="secondary" className="text-[10px]">
+                {metrics.conversionRate > 0 ? `${metrics.conversionRate}% Conversion` : metrics.growthPercent}
+              </Badge>
+            </div>
+            <CardDescription>
+              Continuous real-time telemetry from visitor ingress to paid store subscriptions
+            </CardDescription>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-secondary/50 p-1 overflow-x-auto max-w-full">
               {[
                 { id: 'visitors', label: 'Daily Visitors' },
-                { id: 'conversions', label: 'Conversions & Signups' },
-                { id: 'network_sales', label: 'Network Revenue' },
-                { id: 'stores', label: 'Franchise Fleet' },
-                { id: 'accounts', label: 'Staff Accounts' }
-              ].map(v => (
-                <button
-                  key={v.id}
-                  onClick={() => setGrowthView(v.id as any)}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                    growthView === v.id
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {v.label}
-                </button>
-              ))}
+                { id: 'conversions', label: 'Conversions' },
+                { id: 'network_sales', label: 'Revenue' },
+                { id: 'stores', label: 'Fleet' },
+                { id: 'accounts', label: 'Staff' }
+              ].map(v => {
+                const isActive = growthView === v.id;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setGrowthView(v.id as any)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md whitespace-nowrap transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-primary text-primary-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Collapse / Expand Button */}
-            <button
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-8"
               onClick={() => setIsGrowthExpanded(!isGrowthExpanded)}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
               title={isGrowthExpanded ? 'Collapse Graph' : 'Expand Graph'}
+              aria-label={isGrowthExpanded ? 'Collapse Graph' : 'Expand Graph'}
             >
-              {isGrowthExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            </button>
+              {isGrowthExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </Button>
           </div>
-        </div>
+        </CardHeader>
 
-        {/* Expandable Chart Canvas */}
         <AnimatePresence>
           {isGrowthExpanded && (
             <motion.div
@@ -531,178 +461,205 @@ export const AdminOverviewSummary: React.FC<AdminOverviewSummaryProps> = ({
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25 }}
-              className="space-y-3 pt-2"
+              className="overflow-hidden"
             >
-              <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+              <CardContent className="space-y-4">
+                <ChartContainer config={ADMIN_CHART_CONFIG} className="h-64 w-full aspect-auto">
                   {growthView === 'visitors' ? (
-                    <AreaChart data={visitorStats?.dailyTrends || []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <AreaChart data={visitorStats?.dailyTrends || []} margin={{ left: 4, right: 4, top: 8 }}>
                       <defs>
-                        <linearGradient id="visitorTrafficGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
+                        <linearGradient id="adminVisitorsFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--color-visitors)" stopOpacity={0.28} />
+                          <stop offset="100%" stopColor="var(--color-visitors)" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                      <XAxis dataKey="date" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#161D2C', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                        formatter={(val: any) => [`${val} Visitors`, 'Daily Unique Visits']}
+                      <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                      <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
+                      <YAxis tickLine={false} axisLine={false} width={36} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Area
+                        type="monotone"
+                        dataKey="visitors"
+                        stroke="var(--color-visitors)"
+                        strokeWidth={2}
+                        fill="url(#adminVisitorsFill)"
                       />
-                      <Area type="monotone" dataKey="visitors" stroke="#38bdf8" strokeWidth={2.5} fill="url(#visitorTrafficGrad)" />
                     </AreaChart>
                   ) : growthView === 'conversions' ? (
-                    <AreaChart data={visitorStats?.dailyTrends || []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <AreaChart data={visitorStats?.dailyTrends || []} margin={{ left: 4, right: 4, top: 8 }}>
                       <defs>
-                        <linearGradient id="signupsGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                        </linearGradient>
-                        <linearGradient id="conversionsGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
+                        <linearGradient id="adminConversionsFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--color-conversions)" stopOpacity={0.25} />
+                          <stop offset="100%" stopColor="var(--color-conversions)" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                      <XAxis dataKey="date" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#161D2C', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
+                      <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                      <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
+                      <YAxis tickLine={false} axisLine={false} width={36} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Area
+                        type="monotone"
+                        dataKey="signups"
+                        stroke="var(--color-signups)"
+                        strokeDasharray="4 4"
+                        fill="none"
+                        strokeWidth={2}
                       />
-                      <Area type="monotone" dataKey="signups" stroke="#10b981" strokeWidth={2} fill="url(#signupsGrad)" name="New Customers" />
-                      <Area type="monotone" dataKey="conversions" stroke="#6366f1" strokeWidth={2} fill="url(#conversionsGrad)" name="Paid Store Clients" />
+                      <Area
+                        type="monotone"
+                        dataKey="conversions"
+                        stroke="var(--color-conversions)"
+                        strokeWidth={2}
+                        fill="url(#adminConversionsFill)"
+                      />
                     </AreaChart>
                   ) : growthView === 'network_sales' ? (
-                    <AreaChart data={growthTrajectoryData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <AreaChart data={growthTrajectoryData} margin={{ left: 4, right: 4, top: 8 }}>
                       <defs>
-                        <linearGradient id="adminRevenueGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#2563EB" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#2563EB" stopOpacity={0.0} />
+                        <linearGradient id="adminRevenueFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--color-networkRevenue)" stopOpacity={0.25} />
+                          <stop offset="100%" stopColor="var(--color-networkRevenue)" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                      <XAxis dataKey="month" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={v => `₹${v / 1000}k`} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#161D2C', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                        formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Network Gross Revenue']}
+                      <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                      <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+                      <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={v => `₹${v / 1000}k`} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Area
+                        type="monotone"
+                        dataKey="networkRevenue"
+                        stroke="var(--color-networkRevenue)"
+                        strokeWidth={2}
+                        fill="url(#adminRevenueFill)"
                       />
-                      <Area type="monotone" dataKey="networkRevenue" stroke="#2563EB" strokeWidth={2.5} fill="url(#adminRevenueGrad)" />
                     </AreaChart>
                   ) : growthView === 'stores' ? (
-                    <AreaChart data={growthTrajectoryData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <AreaChart data={growthTrajectoryData} margin={{ left: 4, right: 4, top: 8 }}>
                       <defs>
-                        <linearGradient id="adminStoresGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0284C7" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#0284C7" stopOpacity={0.0} />
+                        <linearGradient id="adminStoresFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--color-franchiseStores)" stopOpacity={0.25} />
+                          <stop offset="100%" stopColor="var(--color-franchiseStores)" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                      <XAxis dataKey="month" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#161D2C', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                        formatter={(val: any) => [`${val} Outlets`, 'Active Franchises']}
+                      <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                      <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+                      <YAxis tickLine={false} axisLine={false} width={36} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Area
+                        type="monotone"
+                        dataKey="franchiseStores"
+                        stroke="var(--color-franchiseStores)"
+                        strokeWidth={2}
+                        fill="url(#adminStoresFill)"
                       />
-                      <Area type="monotone" dataKey="franchiseStores" stroke="#0284C7" strokeWidth={2.5} fill="url(#adminStoresGrad)" />
                     </AreaChart>
                   ) : (
-                    <AreaChart data={growthTrajectoryData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <AreaChart data={growthTrajectoryData} margin={{ left: 4, right: 4, top: 8 }}>
                       <defs>
-                        <linearGradient id="adminAccountsGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
+                        <linearGradient id="adminAccountsFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--color-totalAccounts)" stopOpacity={0.25} />
+                          <stop offset="100%" stopColor="var(--color-totalAccounts)" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                      <XAxis dataKey="month" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#161D2C', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                        formatter={(val: any) => [`${val} Accounts`, 'Staff & Admins']}
+                      <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                      <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+                      <YAxis tickLine={false} axisLine={false} width={36} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Area
+                        type="monotone"
+                        dataKey="totalAccounts"
+                        stroke="var(--color-totalAccounts)"
+                        strokeWidth={2}
+                        fill="url(#adminAccountsFill)"
                       />
-                      <Area type="monotone" dataKey="totalAccounts" stroke="#3b82f6" strokeWidth={2.5} fill="url(#adminAccountsGrad)" />
                     </AreaChart>
                   )}
-                </ResponsiveContainer>
-              </div>
+                </ChartContainer>
 
-              {/* Quick Growth Mini-Ledger */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 pt-1 border-t border-slate-800 text-center">
-                {(growthView === 'visitors' || growthView === 'conversions' ? (visitorStats?.dailyTrends?.slice(-7) || []) : growthTrajectoryData).map((d: any, i: number) => (
-                  <div key={i} className="p-1.5 rounded-lg bg-[#121826] border border-slate-800 text-[11px]">
-                    <span className="text-slate-400 block truncate font-medium">
-                      {d.date || d.month?.split(' ')[0]}
-                    </span>
-                    <span className="font-bold text-white block">
-                      {d.visitors ? `${d.visitors} visits` : growthView === 'network_sales' ? `₹${(d.networkRevenue/1000).toFixed(0)}k` : growthView === 'stores' ? `${d.franchiseStores} hubs` : `${d.totalAccounts} users`}
-                    </span>
-                    <span className="text-[10px] text-sky-400 font-bold block">
-                      {d.signups ? `+${d.signups} signups` : `+${d.growthMoM}%`}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 border-t border-border pt-4 text-center">
+                  {(growthView === 'visitors' || growthView === 'conversions'
+                    ? (visitorStats?.dailyTrends?.slice(-7) || [])
+                    : growthTrajectoryData
+                  ).map((d: any, i: number) => (
+                    <div key={i} className="rounded-lg border border-border bg-secondary/40 px-2.5 py-2 text-xs">
+                      <span className="block truncate text-[11px] font-medium text-muted-foreground">
+                        {d.date || d.month?.split(' ')[0]}
+                      </span>
+                      <span className="block font-semibold text-foreground">
+                        {d.visitors
+                          ? `${d.visitors} visits`
+                          : growthView === 'network_sales'
+                          ? `₹${(d.networkRevenue / 1000).toFixed(0)}k`
+                          : growthView === 'stores'
+                          ? `${d.franchiseStores} hubs`
+                          : `${d.totalAccounts} users`}
+                      </span>
+                      <span className="block text-[10px] font-medium text-primary">
+                        {d.signups ? `+${d.signups} signups` : `${d.growthMoM >= 0 ? '+' : ''}${d.growthMoM}%`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </Card>
 
-      {/* 4. Detailed Role Assignment Distribution Breakdown Bar */}
-      <div className="p-4 rounded-xl bg-[#0A0E1A] border border-slate-800 space-y-3 relative z-10">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      {/* 4. Role Assignment Breakdown */}
+      <Card>
+        <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between pb-3">
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-sky-400" />
-            <span className="text-xs font-bold text-slate-200">Role Assignment Breakdown</span>
-            <span className="text-[10px] text-slate-400">({metrics.rolesAssignedCount} active roles across {metrics.totalUsers} accounts)</span>
+            <Layers className="size-4 text-primary" aria-hidden />
+            <CardTitle className="text-sm font-semibold">Role Assignment Breakdown</CardTitle>
+            <span className="text-xs text-muted-foreground">
+              ({metrics.rolesAssignedCount} active roles across {metrics.totalUsers} accounts)
+            </span>
           </div>
-          <span className="text-[11px] text-slate-400">Click any role to inspect permissions</span>
-        </div>
+          <CardDescription className="text-xs">
+            Click any role to inspect permissions
+          </CardDescription>
+        </CardHeader>
 
-        {/* Visual Multi-Segment Distribution Bar */}
-        <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden flex shadow-inner">
-          {(Object.entries(metrics.roleMap) as [string, RoleInfo][]).map(([roleKey, r]) => {
-            if (r.count === 0) return null;
-            const pct = Math.max(5, (r.count / (metrics.totalUsers || 1)) * 100);
-            const colorClass =
-              roleKey === 'cashier'
-                ? 'bg-blue-500'
-                : roleKey === 'manager'
-                ? 'bg-purple-500'
-                : roleKey === 'inventory_manager'
-                ? 'bg-amber-500'
-                : roleKey === 'wholesaler_admin'
-                ? 'bg-teal-500'
-                : 'bg-sky-500';
+        <CardContent className="space-y-4">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-secondary">
+            {(Object.entries(metrics.roleMap) as [string, RoleInfo][]).map(([roleKey, r]) => {
+              if (r.count === 0) return null;
+              const pct = Math.max(5, (r.count / (metrics.totalUsers || 1)) * 100);
+              return (
+                <div
+                  key={roleKey}
+                  style={{ width: `${pct}%` }}
+                  className={`${r.barColor} h-full border-r border-background last:border-r-0 transition-all`}
+                  title={`${r.label}: ${r.count} users (${Math.round((r.count / metrics.totalUsers) * 100)}%)`}
+                />
+              );
+            })}
+          </div>
 
-            return (
-              <div
+          <div className="flex flex-wrap gap-2">
+            {(Object.entries(metrics.roleMap) as [string, RoleInfo][]).map(([roleKey, r]) => (
+              <button
                 key={roleKey}
-                style={{ width: `${pct}%` }}
-                className={`${colorClass} h-full transition-all border-r border-slate-900/60 last:border-r-0`}
-                title={`${r.label}: ${r.count} users (${Math.round((r.count / metrics.totalUsers) * 100)}%)`}
-              />
-            );
-          })}
-        </div>
-
-        {/* Interactive Role Badges / Pills */}
-        <div className="flex flex-wrap gap-2 pt-1">
-          {(Object.entries(metrics.roleMap) as [string, RoleInfo][]).map(([roleKey, r]) => (
-            <button
-              key={roleKey}
-              onClick={() => onNavigateTab('users')}
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-all hover:scale-105 ${r.bg} ${r.border} ${r.color}`}
-            >
-              <span className="font-bold">{r.label}</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-[#121826] text-[10px] font-extrabold text-white border border-slate-700/60">
-                {r.count} {r.count === 1 ? 'user' : 'users'}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
+                type="button"
+                onClick={() => onNavigateTab('users')}
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-secondary/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary cursor-pointer"
+              >
+                <span className={`size-2 rounded-full ${r.barColor}`} aria-hidden />
+                <span>{r.label}</span>
+                <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-semibold">
+                  {r.count}
+                </Badge>
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

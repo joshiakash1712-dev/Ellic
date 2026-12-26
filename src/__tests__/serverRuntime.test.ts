@@ -1,6 +1,10 @@
-﻿import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import express from 'express';
 import http from 'node:http';
+import { spawn } from 'node:child_process';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Vitest clears mock call history between beforeAll and the test body, so the
 // counters live outside the mocks and are incremented by the mock bodies.
@@ -73,4 +77,91 @@ describe('Ellix Connect - Cloud Functions Runtime Guard', () => {
     expect(res.status).toBe(200);
     expect((await res.json()).status).toBe('ok');
   });
+});
+
+async function getFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close(() => resolve(port));
+    });
+    srv.on('error', reject);
+  });
+}
+
+describe('Ellix Connect - Cloud Run Direct Execution', () => {
+  it('starts the HTTP server and serves /api/health when K_SERVICE is set without Cloud Functions flags', async () => {
+    const port = await getFreePort();
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      NODE_ENV: 'production',
+      K_SERVICE: 'ellix-connect-cloudrun',
+      K_REVISION: 'ellix-connect-00001',
+      PORT: String(port),
+      VITEST: '',
+    };
+    delete env.FUNCTIONS_EMULATOR;
+    delete env.FUNCTION_TARGET;
+    delete env.FUNCTION_NAME;
+    delete env.FUNCTION_SIGNATURE_TYPE;
+
+    const child = spawn(process.execPath, ['server.ts'], {
+      cwd: repoRoot,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    let stdout = '';
+    let stderr = '';
+    let exitedEarly = false;
+    let exitCode: number | null = null;
+
+    child.stdout?.on('data', (chunk) => {
+      stdout += chunk.toString();
+    });
+    child.stderr?.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+    child.once('exit', (code) => {
+      exitedEarly = true;
+      exitCode = code;
+    });
+
+    try {
+      const deadline = Date.now() + 20_000;
+      let healthOk = false;
+      while (Date.now() < deadline) {
+        if (exitedEarly) {
+          throw new Error(`node server.ts exited early with code ${exitCode}\nstdout: ${stdout}\nstderr: ${stderr}`);
+        }
+        try {
+          const res = await fetch(`http://127.0.0.1:${port}/api/health`);
+          if (res.status === 200) {
+            const body = await res.json();
+            expect(body.status).toBe('ok');
+            healthOk = true;
+            break;
+          }
+        } catch {
+          // Server is still booting.
+        }
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      expect(healthOk, `Timed out waiting for /api/health\nstdout: ${stdout}\nstderr: ${stderr}`).toBe(true);
+    } finally {
+      if (!exitedEarly) {
+        await new Promise<void>((resolve) => {
+          child.once('exit', () => resolve());
+          child.kill('SIGTERM');
+          setTimeout(() => {
+            child.kill('SIGKILL');
+            resolve();
+          }, 5_000).unref();
+        });
+      }
+    }
+  }, 30_000);
 });

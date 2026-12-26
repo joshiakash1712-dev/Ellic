@@ -188,7 +188,7 @@ cp .env.example .env
 | `APP_URL` | Optional | Public canonical URL of the deployment (e.g., `https://<your-project>.web.app`). |
 | `FIREBASE_PROJECT_ID` | Optional | Overrides the Firebase project ID from `firebase-applet-config.json`. |
 | `FIRESTORE_DATABASE_ID` | Optional | Overrides the Firestore database ID from `firebase-applet-config.json`. |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Optional | Path to a service account JSON key; only needed when the Admin SDK runs outside Google Cloud. |
+| `ENABLE_ADMIN_FIRESTORE` | Optional | Set to `true` only on upgraded/user-owned GCP projects with IAM access (`roles/datastore.user`). Leave unset/`false` on AI Studio Starter Tier projects (all Firestore reads/writes use the Firebase Client SDK with `firestore.rules`). |
 | `RAZORPAY_KEY_ID` | Optional | Razorpay API Key ID for live subscription order creation. |
 | `RAZORPAY_KEY_SECRET` | Optional | Razorpay API Key Secret for order creation & payment verification. |
 | `RAZORPAY_WEBHOOK_SECRET` | Optional | Secret for verifying `x-razorpay-signature` via HMAC-SHA256. |
@@ -272,7 +272,7 @@ Hosting rewrites `/api/**`, `/healthz`, `/health`, `/.well-known/**` to the `api
 
 ## Security, Privacy & Compliance Scope
 
-- **Authentication & Access Control**: Managed via Google Firebase Authentication with server-side ID token verification (`adminAuth.verifyIdToken`) on protected API endpoints.
+- **Authentication & Access Control**: Managed via Google Firebase Authentication with stateless server-side ID token verification (`adminAuth.verifyIdToken`) on protected API endpoints; on Starter Tier projects, Firestore authorization and tenant isolation are enforced directly via the Firebase Client SDK and `firestore.rules`.
 - **Database Isolation**: Enforced via `firestore.rules` so authenticated users can only access stores and records belonging to their authorized tenant/role.
 - **Tax & GST Scope**: Ellix Connect calculates itemized CGST, SGST, and IGST breakdowns based on merchant-configured product tax rates and exports reference schedules. Merchants remain responsible for verifying tax rates and completing statutory filings on official government portals.
 - **Vulnerability Reporting**: Please review [SECURITY.md](./SECURITY.md) for responsible disclosure instructions.

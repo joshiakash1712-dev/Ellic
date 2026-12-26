@@ -10,7 +10,7 @@ export const DashboardSkeleton: React.FC = () => {
       aria-label="Loading Dashboard Data"
     >
       {/* 1. Hero Store Status & Quick Actions (Exact match to RetailerDashboard hero) */}
-      <div className="p-4 sm:p-5 lg:p-6 rounded-2xl glass-panel shadow-xl flex flex-col justify-between gap-4 sm:gap-5 relative overflow-hidden border border-slate-800 w-full min-w-0">
+      <div className="p-4 sm:p-5 lg:p-6 rounded-xl bg-card flex flex-col justify-between gap-4 sm:gap-5 relative overflow-hidden border border-border w-full min-w-0">
         <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4 sm:gap-5 z-10 w-full min-w-0">
           <div className="space-y-2.5 w-full min-w-0 flex-1">
             {/* Status Badges Row */}
@@ -40,7 +40,7 @@ export const DashboardSkeleton: React.FC = () => {
         {[1, 2, 3, 4].map((idx) => (
           <div
             key={idx}
-            className="p-4 rounded-2xl glass-panel shadow-lg flex flex-col justify-between gap-3 relative overflow-hidden"
+            className="p-4 rounded-xl bg-card border border-border flex flex-col justify-between gap-3 relative overflow-hidden"
           >
             <div className="flex items-center justify-between">
               <Skeleton variant="circular" className="w-8 h-8" />
@@ -60,7 +60,7 @@ export const DashboardSkeleton: React.FC = () => {
         {[1, 2, 3, 4, 5].map((idx) => (
           <div
             key={idx}
-            className={`p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2 ${
+            className={`p-3 rounded-xl bg-card border border-border flex items-center justify-between gap-2 ${
               idx === 5 ? 'col-span-2 md:col-span-1' : ''
             }`}
           >
@@ -79,7 +79,7 @@ export const DashboardSkeleton: React.FC = () => {
         {/* Left Column: Weekly Sales Chart & Live Activity Feed */}
         <div className="lg:col-span-8 space-y-5">
           {/* Revenue Velocity Chart Card */}
-          <div className="p-5 sm:p-6 rounded-2xl glass-panel shadow-xl space-y-5">
+          <div className="p-5 sm:p-6 rounded-xl bg-card border border-border space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="space-y-1.5">
                 <Skeleton className="h-5 w-44" />
@@ -92,11 +92,11 @@ export const DashboardSkeleton: React.FC = () => {
             </div>
 
             {/* Simulated Chart Bars */}
-            <div className="h-56 w-full pt-6 flex items-end justify-between gap-3 sm:gap-6 px-4 pb-2 border-b border-slate-200/60 dark:border-slate-800/60">
+            <div className="h-56 w-full pt-6 flex items-end justify-between gap-3 sm:gap-6 px-4 pb-2 border-b border-border">
               {[45, 70, 30, 85, 60, 95, 75].map((h, i) => (
                 <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
                   <div
-                    className="w-full max-w-[38px] bg-slate-200/80 dark:bg-slate-800/70 rounded-t-lg animate-pulse"
+                    className="w-full max-w-[38px] bg-muted rounded-t-lg animate-pulse"
                     style={{ height: `${h}%` }}
                   />
                   <Skeleton className="h-2.5 w-6" />
@@ -111,7 +111,7 @@ export const DashboardSkeleton: React.FC = () => {
           </div>
 
           {/* Live Recent Transactions Feed */}
-          <div className="p-5 sm:p-6 rounded-2xl glass-panel shadow-xl space-y-4">
+          <div className="p-5 sm:p-6 rounded-xl bg-card border border-border space-y-4">
             <div className="flex items-center justify-between">
               <Skeleton className="h-5 w-36" />
               <Skeleton className="h-4 w-20" />
@@ -120,7 +120,7 @@ export const DashboardSkeleton: React.FC = () => {
               {[1, 2, 3].map((item) => (
                 <div
                   key={item}
-                  className="p-3.5 rounded-xl bg-slate-100/60 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800/50 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-xl bg-background border border-border flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
                     <Skeleton variant="rounded" className="w-9 h-9 rounded-lg shrink-0" />
@@ -142,7 +142,7 @@ export const DashboardSkeleton: React.FC = () => {
         {/* Right Column: Top Selling Products & Inventory Health */}
         <div className="lg:col-span-4 space-y-5">
           {/* Top Selling Products Card */}
-          <div className="p-5 sm:p-6 rounded-2xl glass-panel shadow-xl space-y-4">
+          <div className="p-5 sm:p-6 rounded-xl bg-card border border-border space-y-4">
             <div className="flex items-center justify-between">
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-3.5 w-16" />
@@ -164,17 +164,17 @@ export const DashboardSkeleton: React.FC = () => {
           </div>
 
           {/* Inventory Health Snapshot */}
-          <div className="p-5 sm:p-6 rounded-2xl glass-panel shadow-xl space-y-4">
+          <div className="p-5 sm:p-6 rounded-xl bg-card border border-border space-y-4">
             <Skeleton className="h-5 w-36" />
             <div className="flex items-center justify-center py-4">
               <Skeleton variant="circular" className="w-28 h-28" />
             </div>
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/40 dark:border-slate-800/40">
-              <div className="p-2 rounded-lg bg-slate-100/50 dark:bg-slate-900/40 space-y-1">
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
+              <div className="p-2 rounded-lg bg-background border border-border space-y-1">
                 <Skeleton className="h-3 w-16" />
                 <Skeleton className="h-4 w-12" />
               </div>
-              <div className="p-2 rounded-lg bg-slate-100/50 dark:bg-slate-900/40 space-y-1">
+              <div className="p-2 rounded-lg bg-background border border-border space-y-1">
                 <Skeleton className="h-3 w-16" />
                 <Skeleton className="h-4 w-12" />
               </div>

@@ -1,0 +1,207 @@
+Raycast
+https://21st.dev/community/sites/www.raycast.com
+
+Rebuild the Raycast website (https://www.raycast.com/) in my React project from these 18 captured sections, top to bottom. Match the captured look exactly: layout, spacing, fonts, colors, images, responsiveness and motion. Only adapt them to my brand if I ask.
+
+Each section's ZIP is its complete source. For every section:
+
+1. Download the ZIP of each section and copy its whole src/section/ folder into my project as src/sections/<folder>/. Copy every file in it (.jsx, .js, .css, .json, .svg, .html, images). Skip the rest of the ZIP: it is the Vite scaffold the capture was built in.
+2. Render the sections in this order, each inside a wrapper with its own class:
+```jsx
+import HeroAndDownload from "./sections/hero-and-download/App.jsx"
+import "./sections/hero-and-download/style.css"
+import LauncherFeature from "./sections/launcher-feature/App.jsx"
+import "./sections/launcher-feature/style.css"
+import ProductBenefits from "./sections/product-benefits/App.jsx"
+import "./sections/product-benefits/style.css"
+import ExtensionMarketplace from "./sections/extension-marketplace/App.jsx"
+import "./sections/extension-marketplace/style.css"
+import AiAssistant from "./sections/ai-assistant/App.jsx"
+import "./sections/ai-assistant/style.css"
+import ProfessionalTestimonials from "./sections/professional-testimonials/App.jsx"
+import "./sections/professional-testimonials/style.css"
+import WorkflowAutomation from "./sections/workflow-automation/App.jsx"
+import "./sections/workflow-automation/style.css"
+import AdditionalCapabilitiesAnd from "./sections/additional-capabilities-and/App.jsx"
+import "./sections/additional-capabilities-and/style.css"
+import CommunityChannels from "./sections/community-channels/App.jsx"
+import "./sections/community-channels/style.css"
+import VideosAndYoutube from "./sections/videos-and-youtube/App.jsx"
+import "./sections/videos-and-youtube/style.css"
+import ExtensionApiIntroduction from "./sections/extension-api-introduction/App.jsx"
+import "./sections/extension-api-introduction/style.css"
+import CrossPlatformExtensions from "./sections/cross-platform-extensions/App.jsx"
+import "./sections/cross-platform-extensions/style.css"
+import BuiltInUi from "./sections/built-in-ui/App.jsx"
+import "./sections/built-in-ui/style.css"
+import DeveloperTooling from "./sections/developer-tooling/App.jsx"
+import "./sections/developer-tooling/style.css"
+import PublishExtensions from "./sections/publish-extensions/App.jsx"
+import "./sections/publish-extensions/style.css"
+import FinalDownloadInvitation from "./sections/final-download-invitation/App.jsx"
+import "./sections/final-download-invitation/style.css"
+import FooterNavigation from "./sections/footer-navigation/App.jsx"
+import "./sections/footer-navigation/style.css"
+import NewsletterSubscription from "./sections/newsletter-subscription/App.jsx"
+import "./sections/newsletter-subscription/style.css"
+
+export default () => (
+  <>
+    <div className="hero-and-download-root"><HeroAndDownload /></div>
+    <div className="launcher-feature-root"><LauncherFeature /></div>
+    <div className="product-benefits-root"><ProductBenefits /></div>
+    <div className="extension-marketplace-root"><ExtensionMarketplace /></div>
+    <div className="ai-assistant-root"><AiAssistant /></div>
+    <div className="professional-testimonials-root"><ProfessionalTestimonials /></div>
+    <div className="workflow-automation-root"><WorkflowAutomation /></div>
+    <div className="additional-capabilities-and-root"><AdditionalCapabilitiesAnd /></div>
+    <div className="community-channels-root"><CommunityChannels /></div>
+    <div className="videos-and-youtube-root"><VideosAndYoutube /></div>
+    <div className="extension-api-introduction-root"><ExtensionApiIntroduction /></div>
+    <div className="cross-platform-extensions-root"><CrossPlatformExtensions /></div>
+    <div className="built-in-ui-root"><BuiltInUi /></div>
+    <div className="developer-tooling-root"><DeveloperTooling /></div>
+    <div className="publish-extensions-root"><PublishExtensions /></div>
+    <div className="final-download-invitation-root"><FinalDownloadInvitation /></div>
+    <div className="footer-navigation-root"><FooterNavigation /></div>
+    <div className="newsletter-subscription-root"><NewsletterSubscription /></div>
+  </>
+)
+```
+3. Install the npm packages the section files import that my project lacks.
+4. Scope every section's CSS. This is required: each stylesheet sets global body, html and * rules and reuses class names (.primary, .hidden) that collide across sections. In each section's CSS files, wrap everything except @font-face and @keyframes in `@scope (.<folder>-root) { ... }`, change html, body and :root selectors to :scope, prefix @keyframes names (and their uses) with the folder name, and give each wrapper `isolation: isolate` so layers with a negative z-index stay above its background.
+5. If my project uses Tailwind or another CSS reset, it strips browser defaults the section relies on (list markers, heading sizes, margins, img max-width). Restore them inside the wrapper, for example `:where(.<folder>-root) :where(ol, ul) { list-style: revert; margin: revert; padding: revert }`.
+6. `?raw` imports (import markup from "./hero.html?raw") only work in Vite. Elsewhere, turn each such file into a JS module that exports its contents as a string, or use the bundler's raw loader.
+7. In a TypeScript project, enable "allowJs" (or rename the .jsx files to .tsx). In Next.js, add "use client" to the section components and load them with next/dynamic and ssr: false if they touch window or document.
+8. Open the page and compare each section with its screenshot side by side; fix every difference.
+
+## 1. Hero and download
+
+Folder: src/sections/hero-and-download/, wrapper class: hero-and-download-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/01-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=a1113c8ed5182544546f488c16124cf24110578cb0ac3646c024994125cbf367&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-hero-and-download.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/01-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/01-section/preview.html
+
+## 2. Launcher feature demonstration
+
+Folder: src/sections/launcher-feature/, wrapper class: launcher-feature-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/02-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=dba1f2eb8f8518af441c8b0595914d268310e87845dd5d3e9a079a9c380e1a6b&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-launcher-feature-demonstration.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/02-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/02-section/preview.html
+
+## 3. Product benefits
+
+Folder: src/sections/product-benefits/, wrapper class: product-benefits-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/03-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=55dac2a32860d6e5962c9d0fabde7bc7e0babc08652ef1f808c292586f0acad1&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-product-benefits.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/03-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/03-section/preview.html
+
+## 4. Extension marketplace
+
+Folder: src/sections/extension-marketplace/, wrapper class: extension-marketplace-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/04-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=c3cb59ad3d3e50af810a0683378bcd89f38ea767879c53c06d5d86b47d984be9&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-extension-marketplace.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/04-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/04-section/preview.html
+
+## 5. AI assistant
+
+Folder: src/sections/ai-assistant/, wrapper class: ai-assistant-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/05-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=bef691e6df97aca4bda9691b4b71a038aa0e04bd366b788fca9b43aaad01b945&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-ai-assistant.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/05-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/05-section/preview.html
+
+## 6. Professional testimonials
+
+Folder: src/sections/professional-testimonials/, wrapper class: professional-testimonials-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/06-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=a6fcfb88937bd0aed94ff5cdefd7ec873c29f2a4b9d5dac99b536905381f90cf&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-professional-testimonials.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/06-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/06-section/preview.html
+
+## 7. Workflow automation
+
+Folder: src/sections/workflow-automation/, wrapper class: workflow-automation-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/07-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=00d579c9a9a48a2ccfebe546950d8fdb5cb73cbe0b46d605d4c9d87aff56cb25&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-workflow-automation.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/07-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/07-section/preview.html
+
+## 8. Additional capabilities and Notes
+
+Folder: src/sections/additional-capabilities-and/, wrapper class: additional-capabilities-and-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/08-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=4bb25a6d3b11df123fe2f634846b34d831d00a16b2f9cb63a0c036b329fa5261&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-additional-capabilities-and-notes.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/08-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/08-section/preview.html
+
+## 9. Community channels
+
+Folder: src/sections/community-channels/, wrapper class: community-channels-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/09-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=4ef5b9d00f6e75771db3e68df7c0cb54df4feb8fe82860246b55d7e556cd3a40&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-community-channels.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/09-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/09-section/preview.html
+
+## 10. Videos and YouTube
+
+Folder: src/sections/videos-and-youtube/, wrapper class: videos-and-youtube-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/10-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=338bcaf70d54fc1f64f82888edbd26c42245153267d841383791b0607b3369e4&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-videos-and-youtube.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/10-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/10-section/preview.html
+
+## 11. Extension API introduction
+
+Folder: src/sections/extension-api-introduction/, wrapper class: extension-api-introduction-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/11-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=09cbf242c301c3b84d66b503bd57005b8e35b77363c6d85e9d75a88cad87e8e0&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-extension-api-introduction.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/11-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/11-section/preview.html
+
+## 12. Cross-platform extensions
+
+Folder: src/sections/cross-platform-extensions/, wrapper class: cross-platform-extensions-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/12-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=8106f3a3310cb5f723c76469066376de1279311ab82e26d5c7f4cb492b4a6151&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-cross-platform-extensions.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/12-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/12-section/preview.html
+
+## 13. Built-in UI
+
+Folder: src/sections/built-in-ui/, wrapper class: built-in-ui-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/13-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=9a2adae571ec9272dd24a66f5cc4e289592a318bcbbc661771c4ae2fbccb4de3&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-built-in-ui.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/13-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/13-section/preview.html
+
+## 14. Developer tooling
+
+Folder: src/sections/developer-tooling/, wrapper class: developer-tooling-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/14-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=a821ea0b2e46d50c5d9afa1e5db4e10dce690bb298a6c552d2f8eb5d6670dd70&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-developer-tooling.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/14-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/14-section/preview.html
+
+## 15. Publish extensions
+
+Folder: src/sections/publish-extensions/, wrapper class: publish-extensions-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/15-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=ade93b37a2c5d4609ab02189689ae7f34fb6723aaa416ddd42ffb00992713552&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-publish-extensions.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/15-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/15-section/preview.html
+
+## 16. Final download invitation
+
+Folder: src/sections/final-download-invitation/, wrapper class: final-download-invitation-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/16-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=42b0fd525709b0b94bc712c7c83def6007bec3f53fc79ec3223b4d8b3e82122d&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-final-download-invitation.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/16-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/16-section/preview.html
+
+## 17. Footer navigation
+
+Folder: src/sections/footer-navigation/, wrapper class: footer-navigation-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/17-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=ee1fc52c1775ca18a0c33a8a6e62c3a5e468956e50603c08f67fb8651edc3826&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-footer-navigation.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/17-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/17-section/preview.html
+
+## 18. Newsletter subscription
+
+Folder: src/sections/newsletter-subscription/, wrapper class: newsletter-subscription-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/18-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T185605Z&X-Amz-Expires=3600&X-Amz-Signature=cf0dc378493627b718732fcc185c9c7386a85b65f520b3ed8984a9053209e3c3&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22raycast-newsletter-subscription.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/18-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/233c93917daaf6772e4a416123f4244f94494f426774cb40363cc1e269aebcef/18-section/preview.html
+
+The source links open for 1 hour. If one has expired, ask me to copy this prompt again (or call get_site_section again); it costs nothing more. If you cannot download these URLs, ask me to attach the ZIPs. Do not invent missing source or assets.
+
+# Personal taste
+Personal · v1

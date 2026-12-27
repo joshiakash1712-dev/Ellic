@@ -182,7 +182,7 @@ interface StoreContextType {
   rejectBusinessApplication: (id: string, notes?: string) => void;
   cancelSubscriptionAndDeleteData: (confirmationStoreName: string) => Promise<boolean>;
   paySubscriptionBill: () => void;
-  renewSubscription: () => Promise<void>;
+  renewSubscription: (options?: { planId?: string; billingCycle?: 'monthly' | 'annual' }) => Promise<void>;
   addWholesaler: (wholesaler: Omit<Wholesaler, 'id'>) => Wholesaler;
   updateWholesaler: (id: string, updates: Partial<Wholesaler>) => void;
   deleteWholesaler: (id: string) => void;
@@ -3208,7 +3208,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
   };
 
   // Subscription Billing: Server-Authoritative Gateway Integration & Secure Purge
-  const renewSubscription = async (): Promise<void> => {
+  const renewSubscription = async (options?: { planId?: string; billingCycle?: 'monthly' | 'annual' }): Promise<void> => {
     if (!activeStore) {
       throw new Error('No authorized store selected.');
     }
@@ -3227,6 +3227,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       }
     }
 
+    const rawName = String(subscription.name || '').toLowerCase();
+    const inferredPlanId = rawName.includes('starter')
+      ? 'starter'
+      : rawName.includes('enterprise') || rawName.includes('wholesal') || rawName.includes('multi')
+        ? 'enterprise'
+        : 'growth';
+    const selectedPlanId = options?.planId || inferredPlanId;
+    const selectedCycle: 'monthly' | 'annual' = options?.billingCycle === 'annual' ? 'annual' : 'monthly';
+
     const response = await fetch('/api/subscription/create-checkout', {
       method: 'POST',
       headers: {
@@ -3236,8 +3245,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode; isDemoMode?: b
       body: JSON.stringify({
         clientId,
         storeId,
-        planId: subscription.name || 'growth',
-        billingCycle: 'monthly'
+        planId: selectedPlanId,
+        billingCycle: selectedCycle
       })
     });
 

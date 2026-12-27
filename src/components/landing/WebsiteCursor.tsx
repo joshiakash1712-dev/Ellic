@@ -111,28 +111,28 @@ export const WebsiteCursor: React.FC = () => {
 
   // Determine size, color & scale based on cursor mode
   let auraSize = 34;
-  let auraBorder = 'border-sky-500/40 dark:border-sky-400/50';
-  let auraBg = 'bg-sky-500/5 dark:bg-sky-400/10';
-  let auraShadow = 'shadow-[0_0_12px_rgba(37, 99, 235,0.12)]';
+  let auraBorder = 'border-white/30';
+  let auraBg = 'bg-white/[0.04]';
+  let auraShadow = 'shadow-[0_0_12px_rgba(255,255,255,0.08)]';
   let auraScale = 1;
 
   if (cursorMode === 'hover') {
     auraSize = 58;
-    auraBorder = 'border-sky-400 dark:border-sky-300';
-    auraBg = 'bg-sky-400/15 dark:bg-sky-400/20';
-    auraShadow = 'shadow-[0_0_24px_rgba(56, 189, 248,0.35)]';
+    auraBorder = 'border-white/60';
+    auraBg = 'bg-white/[0.08]';
+    auraShadow = 'shadow-[0_0_24px_rgba(255,255,255,0.16)]';
     auraScale = 1.05;
   } else if (cursorMode === 'card') {
     auraSize = 68;
-    auraBorder = 'border-sky-400/60 dark:border-sky-400/60';
-    auraBg = 'bg-sky-500/8 dark:bg-sky-400/12';
-    auraShadow = 'shadow-[0_0_28px_rgba(20,184,166,0.25)]';
+    auraBorder = 'border-white/40';
+    auraBg = 'bg-white/[0.06]';
+    auraShadow = 'shadow-[0_0_28px_rgba(255,255,255,0.12)]';
     auraScale = 1.02;
   } else if (cursorMode === 'clicking') {
     auraSize = 26;
-    auraBorder = 'border-sky-300 dark:border-sky-200';
-    auraBg = 'bg-sky-500/30 dark:bg-sky-400/40';
-    auraShadow = 'shadow-[0_0_16px_rgba(37, 99, 235,0.5)]';
+    auraBorder = 'border-white/80';
+    auraBg = 'bg-white/20';
+    auraShadow = 'shadow-[0_0_16px_rgba(255,255,255,0.28)]';
     auraScale = 0.9;
   }
 
@@ -144,7 +144,7 @@ export const WebsiteCursor: React.FC = () => {
     >
       {/* 1. Precision Center Dot (Tracks directly without lag) */}
       <motion.div
-        className="fixed top-0 left-0 w-2.5 h-2.5 -ml-[5px] -mt-[5px] rounded-full bg-gradient-to-tr from-blue-600 via-sky-400 to-sky-200 shadow-[0_0_10px_rgba(37, 99, 235,0.9)] ring-1 ring-white/70"
+        className="fixed top-0 left-0 w-2.5 h-2.5 -ml-[5px] -mt-[5px] rounded-full bg-[#e7e7e7] shadow-[0_0_10px_rgba(255,255,255,0.55)] ring-1 ring-white/80"
         style={{
           x: mouseX,
           y: mouseY,
@@ -181,7 +181,7 @@ export const WebsiteCursor: React.FC = () => {
       >
         {/* Subtle inner ambient focus ring when hovering clickable item */}
         {cursorMode === 'hover' && (
-          <div className="w-full h-full rounded-full opacity-30 border border-sky-400 animate-pulse" />
+          <div className="w-full h-full rounded-full opacity-30 border border-white/60 animate-pulse" />
         )}
       </motion.div>
     </div>

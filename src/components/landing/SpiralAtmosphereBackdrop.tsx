@@ -119,8 +119,8 @@ export const SpiralAtmosphereBackdrop: React.FC<SpiralAtmosphereBackdropProps> =
       className="absolute inset-0 pointer-events-none"
       style={{
         background: isDark
-          ? 'radial-gradient(ellipse 68% 58% at 50% 52%, rgba(37, 99, 235, 0.16) 0%, rgba(14, 23, 38, 0.72) 55%, #070B14 100%)'
-          : 'radial-gradient(ellipse 68% 58% at 50% 52%, rgba(37, 99, 235, 0.08) 0%, rgba(226, 232, 240, 0.45) 55%, #F8FAFC 100%)',
+          ? 'radial-gradient(ellipse 68% 58% at 50% 52%, rgba(255, 255, 255, 0.06) 0%, rgba(12, 13, 14, 0.78) 55%, #070B14 100%)'
+          : 'radial-gradient(ellipse 68% 58% at 50% 52%, rgba(15, 23, 42, 0.05) 0%, rgba(226, 232, 240, 0.45) 55%, #F8FAFC 100%)',
       }}
     />
   );
@@ -144,8 +144,8 @@ export const SpiralAtmosphereBackdrop: React.FC<SpiralAtmosphereBackdropProps> =
         className={`absolute inset-0 pointer-events-none ${isDark ? 'opacity-20' : 'opacity-65'}`}
         style={{
           backgroundImage: isDark
-            ? 'linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px)'
-            : 'linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px)',
+            ? 'linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px)'
+            : 'linear-gradient(to right, rgba(15, 23, 42, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, 0.06) 1px, transparent 1px)',
           backgroundSize: '2.75rem 2.75rem',
           maskImage: 'radial-gradient(ellipse 76% 74% at 50% 54%, #000 45%, transparent 100%)',
           WebkitMaskImage: 'radial-gradient(ellipse 76% 74% at 50% 54%, #000 45%, transparent 100%)',
@@ -189,10 +189,10 @@ export const SpiralAtmosphereBackdrop: React.FC<SpiralAtmosphereBackdropProps> =
                 size={0.78}
                 length={1.25}
                 density={0.45}
-                opacity={0.82}
-                hue={54}
-                saturation={0.85}
-                brightness={0.72}
+                opacity={0.55}
+                hue={0}
+                saturation={0}
+                brightness={0.68}
                 style={{
                   pointerEvents: 'none',
                   background: 'transparent',

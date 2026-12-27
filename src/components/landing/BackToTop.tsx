@@ -46,7 +46,7 @@ export const BackToTop: React.FC = () => {
           animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 10 }}
           transition={{ duration: 0.2 }}
-          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-slate-800 dark:text-white hover:text-blue-600 dark:hover:text-sky-400 shadow-lg hover:shadow-xl active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-all flex items-center justify-center group cursor-pointer border border-slate-300 dark:border-slate-700 bg-white hover:bg-slate-50 dark:bg-[#0E1726] dark:hover:bg-slate-800"
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-zinc-200 hover:text-white shadow-xl active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 transition-all flex items-center justify-center group cursor-pointer border border-white/[0.12] bg-[#0c0d0e]/90 backdrop-blur-md hover:bg-[#18181b]"
           data-cursor="hover"
         >
           <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5 group-hover:-translate-y-0.5 transition-transform" />

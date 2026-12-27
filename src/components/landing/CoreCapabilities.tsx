@@ -117,21 +117,21 @@ export const CoreCapabilities: React.FC = () => {
   return (
     <section
       id="features"
-      className="py-14 sm:py-20 lg:py-24 scroll-mt-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800/80 transition-colors duration-200"
+      className="py-14 sm:py-20 lg:py-24 scroll-mt-20 bg-[#07080a] border-b border-white/[0.08]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
         {/* Section Heading */}
         <div className="max-w-3xl mx-auto text-center space-y-3">
-          <div className="text-xs font-semibold tracking-wide text-blue-700 dark:text-sky-400">
+          <div className="text-xs font-semibold tracking-wide text-zinc-400">
             Unified Retail OS
           </div>
           <h2
             style={{ textWrap: 'balance' }}
-            className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-slate-950 dark:text-white leading-tight"
+            className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#FAFAFA] leading-tight"
           >
             Six tools unified into one calm platform.
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-zinc-400 max-w-2xl mx-auto leading-relaxed">
             Replace fragmented billing software, stock spreadsheets, and paper ledgers in one unified store workspace.
           </p>
         </div>
@@ -144,22 +144,22 @@ export const CoreCapabilities: React.FC = () => {
               <article
                 key={mod.id}
                 data-capability-card={mod.id}
-                className="website-card-hover rounded-2xl bg-[#F8FAFC] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 dark:hover:border-sky-500/40 p-6 flex flex-col justify-between gap-5 transition-colors duration-150"
+                className="website-card-hover rounded-2xl bg-[#0c0d0e] border border-white/[0.08] hover:border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] p-6 flex flex-col justify-between gap-5 transition-colors duration-150"
               >
                 <div className="space-y-4">
                   {/* Top Row: Icon + Number */}
                   <div className="flex items-center justify-between gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-sky-500/30 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.08] text-zinc-200 flex items-center justify-center shrink-0">
                       <ModIcon aria-hidden="true" strokeWidth={1.75} className="w-5 h-5" />
                     </div>
                     <div className="flex items-center gap-2 text-xs font-mono">
-                      <span className="font-semibold text-blue-700 dark:text-sky-400">
+                      <span className="font-semibold text-zinc-300">
                         {mod.badge}
                       </span>
-                      <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">
+                      <span className="text-zinc-600" aria-hidden="true">
                         /
                       </span>
-                      <span className="font-bold text-slate-500 dark:text-slate-300 tabular-nums">
+                      <span className="font-bold text-zinc-500 tabular-nums">
                         {mod.number}
                       </span>
                     </div>
@@ -167,10 +167,10 @@ export const CoreCapabilities: React.FC = () => {
 
                   {/* Title & Summary */}
                   <div>
-                    <h3 className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                    <h3 className="text-lg font-bold tracking-tight text-[#FAFAFA]">
                       {mod.title}
                     </h3>
-                    <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <p className="mt-1.5 text-sm text-zinc-400 leading-relaxed">
                       {mod.description}
                     </p>
                   </div>
@@ -180,12 +180,12 @@ export const CoreCapabilities: React.FC = () => {
                     {mod.points.map((point, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200"
+                        className="flex items-start gap-2 text-xs sm:text-sm text-zinc-300"
                       >
                         <CheckCircle2
                           aria-hidden="true"
                           strokeWidth={1.75}
-                          className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5"
+                          className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5"
                         />
                         <span className="leading-snug">{point}</span>
                       </li>
@@ -194,9 +194,9 @@ export const CoreCapabilities: React.FC = () => {
                 </div>
 
                 {/* Crisp Bottom Capability Footer */}
-                <div className="pt-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <div className="pt-3.5 border-t border-white/[0.08] flex items-center justify-between gap-2 text-xs font-medium text-zinc-400">
                   <span>{mod.capabilityNote}</span>
-                  <span className="font-mono font-semibold text-blue-700 dark:text-sky-400 shrink-0">
+                  <span className="font-mono font-semibold text-zinc-200 shrink-0">
                     Included
                   </span>
                 </div>

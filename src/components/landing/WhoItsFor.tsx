@@ -123,7 +123,7 @@ export const WhoItsFor: React.FC = () => {
   return (
     <section
       id="who-its-for"
-      className="relative py-14 sm:py-20 lg:py-24 scroll-mt-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800/80 transition-colors duration-200"
+      className="relative py-14 sm:py-20 lg:py-24 scroll-mt-20 bg-[#07080a] border-b border-white/[0.08]"
     >
       <span
         id="solutions"
@@ -134,16 +134,16 @@ export const WhoItsFor: React.FC = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         {/* Section Heading */}
         <div className="max-w-3xl mx-auto text-center space-y-3">
-          <div className="text-xs font-semibold tracking-wide text-blue-700 dark:text-sky-400">
+          <div className="text-xs font-semibold tracking-wide text-zinc-400">
             Built For Every Store Format
           </div>
           <h2
             style={{ textWrap: 'balance' }}
-            className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-slate-950 dark:text-white leading-tight"
+            className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#FAFAFA] leading-tight"
           >
             Tailored for your specific retail floor.
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-zinc-400 max-w-2xl mx-auto leading-relaxed">
             Pre-configured retail presets adjust units, variants, batch tracking, and billing shortcuts to match your trade.
           </p>
         </div>
@@ -152,7 +152,7 @@ export const WhoItsFor: React.FC = () => {
         <div
           role="tablist"
           aria-label="Select retail store category"
-          className="flex flex-wrap items-center justify-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-4"
+          className="flex flex-wrap items-center justify-center gap-2 border-b border-white/[0.08] pb-4"
         >
           {RETAIL_SECTORS.map((sector) => {
             const TabIcon = sector.icon;
@@ -166,10 +166,10 @@ export const WhoItsFor: React.FC = () => {
                 aria-selected={isSelected}
                 aria-controls="panel-sector-detail"
                 onClick={() => setSelectedId(sector.id)}
-                className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors duration-150 inline-flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors duration-150 inline-flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   isSelected
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                    : 'bg-[#F8FAFC] dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-blue-500/40 dark:hover:border-sky-500/40 hover:text-slate-950 dark:hover:text-white'
+                    ? 'bg-[#e7e7e7] text-[#111113] border-white shadow-xs'
+                    : 'bg-[#0c0d0e] text-zinc-400 border-white/[0.08] hover:border-white/[0.2] hover:text-[#FAFAFA]'
                 }`}
               >
                 <TabIcon aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 shrink-0" />
@@ -184,15 +184,15 @@ export const WhoItsFor: React.FC = () => {
           id="panel-sector-detail"
           role="tabpanel"
           aria-labelledby={`tab-sector-${activeSector.id}`}
-          className="rounded-2xl bg-[#F8FAFC] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden"
+          className="rounded-2xl bg-[#0c0d0e] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] overflow-hidden"
         >
           {/* Chrome Strip */}
-          <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
-              <Building2 aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+          <div className="px-5 py-3 border-b border-white/[0.08] bg-[#111113] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#FAFAFA]">
+              <Building2 aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-zinc-300 shrink-0" />
               <span>Active Industry Profile</span>
             </div>
-            <span className="text-xs font-mono font-semibold text-blue-700 dark:text-sky-400 tabular-nums">
+            <span className="text-xs font-mono font-semibold text-zinc-400 tabular-nums">
               Sector {activeSector.number} · {activeSector.counterHighlight}
             </span>
           </div>
@@ -200,44 +200,44 @@ export const WhoItsFor: React.FC = () => {
           {/* Detail Body */}
           <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             <div className="lg:col-span-6 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-sky-400">
-                <ActiveIcon aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400">
+                <ActiveIcon aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 shrink-0 text-zinc-300" />
                 <span>{activeSector.tagline}</span>
               </div>
 
-              <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
+              <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#FAFAFA]">
                 {activeSector.name}
               </h3>
 
-              <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
                 {activeSector.summary}
               </p>
 
-              <div className="p-4 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  <ShieldCheck aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+              <div className="p-4 rounded-xl bg-[#07080a] border border-white/[0.08] space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400">
+                  <ShieldCheck aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-zinc-300 shrink-0" />
                   <span>Pre-Configured Out of the Box</span>
                 </div>
-                <div className="text-sm font-semibold text-slate-950 dark:text-white">
+                <div className="text-sm font-semibold text-[#FAFAFA]">
                   {activeSector.preset}
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-6 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-              <div className="text-xs font-semibold tracking-wide text-slate-600 dark:text-slate-300">
+            <div className="lg:col-span-6 rounded-xl bg-[#07080a] border border-white/[0.08] p-5 sm:p-6 space-y-4">
+              <div className="text-xs font-semibold tracking-wide text-zinc-400">
                 Specialized Counter &amp; Stock Workflows
               </div>
               <ul className="space-y-3">
                 {activeSector.keyFeatures.map((feat, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-2.5 text-sm text-slate-800 dark:text-slate-200"
+                    className="flex items-start gap-2.5 text-sm text-zinc-300"
                   >
                     <CheckCircle2
                       aria-hidden="true"
                       strokeWidth={1.75}
-                      className="w-4.5 h-4.5 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5"
+                      className="w-4.5 h-4.5 text-zinc-400 shrink-0 mt-0.5"
                     />
                     <span className="leading-relaxed">{feat}</span>
                   </li>

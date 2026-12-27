@@ -8,6 +8,7 @@ import { ProblemSection } from './ProblemSection';
 import { ConnectedWorkflow } from './ConnectedWorkflow';
 import { CoreCapabilities } from './CoreCapabilities';
 import { HowItWorks } from './HowItWorks';
+import { BrowserOfflineSection } from './BrowserOfflineSection';
 import { WhoItsFor } from './WhoItsFor';
 import { ProductPreview } from './ProductPreview';
 import { FinalCTA } from './FinalCTA';
@@ -446,7 +447,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
 
   if (activeLegalPageSlug || activeKnowledgeSlug) {
     return (
-      <div className="website-root min-h-screen bg-[#f1f5f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif] selection:bg-blue-500 selection:text-white antialiased overflow-x-clip w-full max-w-full">
+      <div className="website-root min-h-screen bg-[#07080a] text-[#FAFAFA] flex flex-col font-['Plus_Jakarta_Sans',sans-serif] selection:bg-white selection:text-[#07080a] antialiased overflow-x-clip w-full max-w-full">
         <Suspense fallback={<AuthLoadingScreen label="Loading page..." />}>
           {activeLegalPageSlug ? (
             <LegalComplianceHub
@@ -519,12 +520,12 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
   return (
     <div
       ref={rootRef}
-      className="website-root min-h-screen bg-[#f1f5f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif] selection:bg-blue-500 selection:text-white antialiased overflow-x-clip w-full max-w-full transition-colors duration-200"
+      className="website-root min-h-screen bg-[#07080a] text-[#FAFAFA] flex flex-col font-['Plus_Jakarta_Sans',sans-serif] selection:bg-white selection:text-[#07080a] antialiased overflow-x-clip w-full max-w-full transition-colors duration-200"
     >
       {/* Accessible Skip to Content Link for Keyboard Users */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2.5 focus:bg-blue-600 focus:text-white focus:rounded-xl focus:shadow-xl focus:outline-none focus:ring-2 focus:ring-white text-xs font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2.5 focus:bg-[#e7e7e7] focus:text-[#111113] focus:rounded-xl focus:shadow-xl focus:outline-none focus:ring-2 focus:ring-white text-xs font-bold"
       >
         Skip to main content
       </a>
@@ -533,7 +534,7 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
       <div
         ref={progressBarRef}
         aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[2px] bg-blue-600 dark:bg-sky-400 origin-left scale-x-0 z-[60] pointer-events-none"
+        className="fixed top-0 left-0 right-0 h-[2px] bg-white/80 origin-left scale-x-0 z-[60] pointer-events-none"
       />
 
       {/* 1. Header */}
@@ -568,6 +569,9 @@ export const EllixLandingPage: React.FC<EllixLandingPageProps> = ({ onLaunchApp,
 
         {/* 5. How It Works */}
         <HowItWorks />
+
+        {/* 5b. Browser & Offline Architecture */}
+        <BrowserOfflineSection onOpenKnowledgePage={handleNavigateToKnowledgePage} />
 
         {/* 6. Who It's For */}
         <WhoItsFor />

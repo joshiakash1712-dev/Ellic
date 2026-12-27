@@ -1,0 +1,61 @@
+@keyframes hero-and-download-shine {
+  0% {
+    --hero-angle: 0deg;
+    --hero-shine: 20px;
+  }
+  32.8228% {
+    --hero-angle: 0deg;
+    --hero-shine: 186px;
+  }
+  50% {
+    --hero-angle: 180deg;
+    --hero-shine: 186px;
+  }
+  82.8228% {
+    --hero-angle: 180deg;
+    --hero-shine: 20px;
+  }
+  100% {
+    --hero-angle: 360deg;
+    --hero-shine: 20px;
+  }
+}
+
+.hero-and-download-root {
+  isolation: isolate;
+}
+
+@scope (.hero-and-download-root) {
+  :scope {
+    position: relative;
+    background: #07080a;
+    color: #fafafa;
+  }
+
+  .ray-hero-bg {
+    position: absolute;
+    inset: 0;
+    max-width: 1400px;
+    margin: auto;
+    z-index: 0;
+    background: #07080a;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .ray-hero-bg canvas {
+    height: 100%;
+    width: 100%;
+    display: block;
+    opacity: 0.9;
+  }
+
+  .ray-hero-fade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgba(7, 8, 10, 0.28) 0%, rgba(7, 8, 10, 0.22) 72%, #07080a 100%),
+      linear-gradient(to right, #07080a 0%, transparent 18%, transparent 82%, #07080a 100%);
+    pointer-events: none;
+  }
+}

@@ -188,22 +188,22 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
         setIsHovered(false);
         setHoveredNodeIdx(null);
       }}
-      className={`relative flex flex-col justify-between rounded-3xl border-2 border-slate-300 dark:border-slate-800 bg-gradient-to-b from-white/95 via-slate-50/80 to-slate-100/90 dark:from-[#0B132B]/90 dark:via-[#070B14]/95 dark:to-[#0B132B]/85 shadow-lg dark:shadow-2xl shadow-blue-500/5 dark:shadow-black/40 overflow-hidden select-none transition-all duration-300 ${
+      className={`relative flex flex-col justify-between rounded-3xl border border-white/[0.1] bg-[#0c0d0e] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_48px_-20px_rgba(0,0,0,0.75)] overflow-hidden select-none transition-all duration-300 ${
         isDragging ? 'cursor-grabbing' : 'cursor-default'
       } ${className}`}
     >
       {/* Background ambient lighting & micro-grid texture */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12)_0%,rgba(37,99,235,0.04)_50%,transparent_75%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#334155_1px,transparent_1px),linear-gradient(to_bottom,#334155_1px,transparent_1px)] bg-[size:2.5rem_2.5rem] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_60%,transparent_100%)] opacity-15 dark:opacity-20 pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.06)_0%,rgba(255,255,255,0.02)_50%,transparent_75%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:2.5rem_2.5rem] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_60%,transparent_100%)] opacity-60 pointer-events-none" />
 
       {/* Center 2D Rotary Dial Assembly */}
       <div className="relative flex-1 min-h-[260px] sm:min-h-[290px] xl:min-h-[310px] flex items-center justify-center p-2 sm:p-3 xl:p-4 overflow-hidden">
         
         {/* Subtle Static Concentric Background Guides */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-[300px] h-[300px] sm:w-[330px] sm:h-[330px] rounded-full border border-dashed border-slate-200 dark:border-slate-800/80 opacity-60" />
-          <div className="w-[230px] h-[230px] sm:w-[260px] sm:h-[260px] rounded-full border border-slate-200/70 dark:border-slate-800/50 opacity-50" />
-          <div className="w-[160px] h-[160px] sm:w-[180px] sm:h-[180px] rounded-full border border-sky-500/20 dark:border-sky-400/20 shadow-[0_0_20px_rgba(56,189,248,0.08)]" />
+          <div className="w-[300px] h-[300px] sm:w-[330px] sm:h-[330px] rounded-full border border-dashed border-white/[0.08] opacity-60" />
+          <div className="w-[230px] h-[230px] sm:w-[260px] sm:h-[260px] rounded-full border border-white/[0.06] opacity-50" />
+          <div className="w-[160px] h-[160px] sm:w-[180px] sm:h-[180px] rounded-full border border-white/[0.12] shadow-[0_0_20px_rgba(255,255,255,0.04)]" />
         </div>
 
         {/* The Rotary Assembly Box */}
@@ -226,15 +226,15 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
             >
               <defs>
                 <linearGradient id="activeArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#2563eb" />
-                  <stop offset="50%" stopColor="#38bdf8" />
-                  <stop offset="100%" stopColor="#06b6d4" />
+                  <stop offset="0%" stopColor="#fafafa" />
+                  <stop offset="50%" stopColor="#d4d4d8" />
+                  <stop offset="100%" stopColor="#71717a" />
                 </linearGradient>
 
                 <linearGradient id="laserBeamGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.1" />
-                  <stop offset="60%" stopColor="#38bdf8" stopOpacity="0.5" />
-                  <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.9" />
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.12" />
+                  <stop offset="60%" stopColor="#e4e4e7" stopOpacity="0.5" />
+                  <stop offset="100%" stopColor="#fafafa" stopOpacity="0.9" />
                 </linearGradient>
 
                 <filter id="laserGlow" x="-20%" y="-20%" width="140%" height="140%">
@@ -244,7 +244,7 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
               </defs>
 
               {/* Precision Perimeter Ticks */}
-              <g className="text-slate-300 dark:text-slate-800">
+              <g className="text-zinc-700">
                 {dialTicks.map((tick) => (
                   <line
                     key={tick.id}
@@ -266,7 +266,7 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
                 r="126"
                 fill="none"
                 stroke="currentColor"
-                className="text-slate-200 dark:text-slate-800"
+                className="text-zinc-800"
                 strokeWidth="2"
                 strokeDasharray="4 6"
               />
@@ -333,7 +333,7 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
                   >
                     {/* Active Ambient Halo Glow */}
                     {isActive && (
-                      <span className="absolute -inset-1.5 rounded-2xl bg-gradient-to-r from-blue-500/40 via-sky-400/50 to-cyan-400/40 blur-md pointer-events-none" />
+                      <span className="absolute -inset-1.5 rounded-2xl bg-white/15 blur-md pointer-events-none" />
                     )}
 
                     <button
@@ -342,10 +342,10 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
                       onMouseEnter={() => setHoveredNodeIdx(idx)}
                       onMouseLeave={() => setHoveredNodeIdx(null)}
                       aria-label={`Select stage ${item.number}: ${item.title}`}
-                      className={`relative flex items-center justify-center rounded-2xl transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-sky-400 ${
+                      className={`relative flex items-center justify-center rounded-2xl transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-white/60 ${
                         isActive
-                          ? 'w-13 h-13 sm:w-14 sm:h-14 bg-gradient-to-tr from-blue-600 via-indigo-600 to-sky-400 text-white shadow-xl shadow-blue-500/40 ring-4 ring-sky-400/30 scale-110 z-10'
-                          : 'w-10 h-10 sm:w-11 sm:h-11 bg-white dark:bg-[#0c1324]/95 backdrop-blur-md border-2 border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-400 hover:shadow-lg hover:shadow-sky-500/20 hover:scale-110 active:scale-95 shadow-2xs'
+                          ? 'w-13 h-13 sm:w-14 sm:h-14 bg-[#e7e7e7] text-[#111113] shadow-xl ring-4 ring-white/20 scale-110 z-10'
+                          : 'w-10 h-10 sm:w-11 sm:h-11 bg-[#111113] border border-white/[0.12] text-zinc-400 hover:text-[#FAFAFA] hover:border-white/[0.3] hover:scale-110 active:scale-95'
                       }`}
                     >
                       <NodeIcon
@@ -358,8 +358,8 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
                       <span
                         className={`absolute -bottom-1 -right-1 font-mono text-[9px] font-bold px-1.5 py-0.2 rounded-full leading-none shadow-sm ${
                           isActive
-                            ? 'bg-slate-950 text-sky-300 border border-sky-400/60'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700'
+                            ? 'bg-[#07080a] text-[#FAFAFA] border border-white/40'
+                            : 'bg-zinc-900 text-zinc-400 border border-white/[0.12]'
                         }`}
                       >
                         {item.number}
@@ -374,7 +374,7 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.95 }}
                           transition={{ duration: 0.15 }}
-                          className="absolute bottom-full mb-2 px-2.5 py-1 rounded-lg bg-slate-950 text-white text-[11px] font-semibold whitespace-nowrap shadow-xl border border-slate-800 pointer-events-none z-30"
+                          className="absolute bottom-full mb-2 px-2.5 py-1 rounded-lg bg-[#07080a] text-white text-[11px] font-semibold whitespace-nowrap shadow-xl border border-white/[0.15] pointer-events-none z-30"
                         >
                           <span>{item.title}</span>
                         </motion.div>
@@ -387,25 +387,25 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
           </motion.div>
 
           {/* Central Holographic Hub Core */}
-          <div className="relative z-10 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white dark:bg-[#070B14]/95 backdrop-blur-2xl border-2 border-slate-300 dark:border-sky-500/40 shadow-xl shadow-blue-500/10 dark:shadow-[0_0_35px_rgba(56,189,248,0.2)] flex flex-col items-center justify-center p-2.5 text-center pointer-events-none">
+          <div className="relative z-10 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-[#07080a] border border-white/[0.22] shadow-[0_0_35px_rgba(255,255,255,0.06)] flex flex-col items-center justify-center p-2.5 text-center pointer-events-none">
             {/* Ambient Inner Halo */}
-            <div className="absolute inset-1 rounded-full bg-gradient-to-tr from-blue-500/10 via-sky-500/5 to-cyan-500/10 pointer-events-none" />
+            <div className="absolute inset-1 rounded-full bg-white/[0.03] pointer-events-none" />
 
             {/* Hub Floating Icon & Step Badge */}
             <div className="relative flex items-center justify-center gap-1 mb-0.5">
-              <ActiveIcon className="w-4 h-4 text-blue-600 dark:text-sky-400" />
-              <span className="text-[10px] font-mono font-extrabold uppercase tracking-widest bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-400 bg-clip-text text-transparent">
+              <ActiveIcon className="w-4 h-4 text-[#FAFAFA]" />
+              <span className="text-[10px] font-mono font-extrabold uppercase tracking-widest text-zinc-300">
                 STAGE {activeItem?.number || '01'}
               </span>
             </div>
 
             {/* Active Stage Title */}
-            <div className="relative text-xs sm:text-sm font-extrabold text-slate-950 dark:text-white truncate max-w-[92px] sm:max-w-[105px] leading-tight tracking-tight">
+            <div className="relative text-xs sm:text-sm font-extrabold text-white truncate max-w-[92px] sm:max-w-[105px] leading-tight tracking-tight">
               {activeItem?.title}
             </div>
 
             {/* Active Stage Sublabel / Tagline */}
-            <div className="relative text-[9px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[85px] sm:max-w-[95px]">
+            <div className="relative text-[9px] font-medium text-zinc-500 mt-0.5 truncate max-w-[85px] sm:max-w-[95px]">
               {activeItem?.tagline || sublabel}
             </div>
           </div>
@@ -414,13 +414,13 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
       </div>
 
       {/* Bottom Segmented Step Stepper & Quick Nav */}
-      <div className="px-4 sm:px-5 py-3 border-t-2 border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-[#070B14]/70 backdrop-blur-md z-10 flex items-center justify-between gap-2">
+      <div className="px-4 sm:px-5 py-3 border-t border-white/[0.08] bg-[#111113]/85 z-10 flex items-center justify-between gap-2">
         {/* Previous Button */}
         <button
           type="button"
           onClick={handlePrev}
           aria-label="Previous stage"
-          className="p-2 rounded-xl border-2 border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-950 dark:hover:text-white cursor-pointer flex items-center justify-center transition-all"
+          className="p-2 rounded-xl border border-white/[0.12] text-zinc-300 hover:bg-white/[0.08] hover:text-white cursor-pointer flex items-center justify-center transition-all"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -437,10 +437,10 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
                 aria-label={`Jump to stage ${item.number}: ${item.title}`}
                 className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
                   isActive
-                    ? 'w-8 bg-gradient-to-r from-blue-600 to-sky-500 shadow-sm shadow-sky-500/40'
+                    ? 'w-8 bg-[#e7e7e7]'
                     : idx < activeIndex
-                    ? 'w-3 bg-blue-300/80 dark:bg-blue-800/80 hover:bg-blue-400'
-                    : 'w-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700'
+                    ? 'w-3 bg-zinc-500 hover:bg-zinc-300'
+                    : 'w-2 bg-zinc-800 hover:bg-zinc-600'
                 }`}
                 title={`${item.number}. ${item.title}`}
               />
@@ -453,7 +453,7 @@ export const WorkWheelStage: React.FC<WorkWheelStageProps> = ({
           type="button"
           onClick={handleNext}
           aria-label="Next stage"
-          className="p-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white cursor-pointer flex items-center justify-center shadow-md shadow-blue-500/20 hover:shadow-blue-500/30 transition-all"
+          className="p-2 rounded-xl bg-[#e7e7e7] hover:bg-white active:bg-zinc-200 text-[#111113] cursor-pointer flex items-center justify-center transition-all"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

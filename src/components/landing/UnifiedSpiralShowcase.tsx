@@ -297,7 +297,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
       id={sectionId}
       data-work-wheel="true"
       className={`ellic-spiral-section relative py-8 sm:py-14 lg:py-16 scroll-mt-16 sm:scroll-mt-20 border-b overflow-x-clip select-none ${
-        isDark ? 'border-slate-800/80' : 'border-slate-200/90'
+        isDark ? 'border-white/[0.08]' : 'border-slate-200/90'
       }`}
       style={{
         backgroundColor: isDark ? '#070B14' : '#F8FAFC',
@@ -320,7 +320,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
           {eyebrow && (
             <div
               className="text-xs font-semibold tracking-wide mb-2"
-              style={{ color: isDark ? '#38BDF8' : '#2563EB' }}
+              style={{ color: isDark ? '#A1A1AA' : '#52525B' }}
             >
               {eyebrow}
             </div>
@@ -336,7 +336,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
           {description && (
             <p
               className={`mt-2.5 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed ${
-                isDark ? 'text-[#CBD5E1]' : 'text-slate-600'
+                isDark ? 'text-zinc-400' : 'text-slate-600'
               }`}
             >
               {description}
@@ -349,7 +349,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
           ref={cardRef}
           {...scrollProps}
           className={`outline-none focus-visible:ring-2 rounded-3xl ${
-            isDark ? 'focus-visible:ring-[#38BDF8]' : 'focus-visible:ring-blue-600'
+            isDark ? 'focus-visible:ring-white/50' : 'focus-visible:ring-zinc-900'
           }`}
         >
           {/* DESKTOP & WIDE TABLET (>= 900px, covers 80%-150% zoom): Unified Two-Panel Synchronized 3-Tick Helix */}
@@ -465,14 +465,14 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                         style={
                           isDark
                             ? {
-                                backgroundColor: pose.isCenterFocus ? '#0E1726' : '#09111E',
+                                backgroundColor: pose.isCenterFocus ? '#0c0d0e' : '#090a0c',
                                 borderColor: pose.isCenterFocus
-                                  ? 'rgba(56, 189, 248, 0.55)'
-                                  : 'rgba(148, 163, 184, 0.25)',
+                                  ? 'rgba(255, 255, 255, 0.28)'
+                                  : 'rgba(255, 255, 255, 0.1)',
                               }
                             : {
-                                backgroundColor: pose.isCenterFocus ? '#EFF6FF' : '#F8FAFC',
-                                borderColor: pose.isCenterFocus ? '#60A5FA' : '#CBD5E1',
+                                backgroundColor: pose.isCenterFocus ? '#F4F4F5' : '#FAFAFA',
+                                borderColor: pose.isCenterFocus ? '#71717A' : '#CBD5E1',
                               }
                         }
                       >
@@ -481,10 +481,10 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                           style={{
                             backgroundColor: pose.isCenterFocus
                               ? isDark
-                                ? '#38BDF8'
-                                : '#2563EB'
+                                ? '#E7E7E7'
+                                : '#18181B'
                               : isDark
-                              ? 'rgba(148, 163, 184, 0.3)'
+                              ? 'rgba(255, 255, 255, 0.18)'
                               : '#CBD5E1',
                           }}
                         />
@@ -493,14 +493,14 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                           style={
                             isDark
                               ? {
-                                  backgroundColor: '#070B14',
-                                  color: pose.isCenterFocus ? '#7DD3FC' : '#94A3B8',
-                                  border: `1.5px solid ${pose.isCenterFocus ? '#38BDF8' : '#475569'}`,
+                                  backgroundColor: '#07080a',
+                                  color: pose.isCenterFocus ? '#FAFAFA' : '#71717A',
+                                  border: `1.5px solid ${pose.isCenterFocus ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.16)'}`,
                                 }
                               : {
                                   backgroundColor: '#FFFFFF',
-                                  color: pose.isCenterFocus ? '#1D4ED8' : '#64748B',
-                                  border: `1.5px solid ${pose.isCenterFocus ? '#2563EB' : '#CBD5E1'}`,
+                                  color: pose.isCenterFocus ? '#18181B' : '#64748B',
+                                  border: `1.5px solid ${pose.isCenterFocus ? '#18181B' : '#CBD5E1'}`,
                                 }
                           }
                         >
@@ -551,15 +551,15 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                       style={
                         isCurrent
                           ? {
-                              backgroundColor: '#2563EB',
-                              borderColor: isDark ? '#38BDF8' : '#1D4ED8',
-                              color: '#FFFFFF',
+                              backgroundColor: '#e7e7e7',
+                              borderColor: '#ffffff',
+                              color: '#111113',
                             }
                           : isDark
                           ? {
-                              backgroundColor: '#0E1726',
-                              borderColor: 'rgba(148, 163, 184, 0.28)',
-                              color: '#CBD5E1',
+                              backgroundColor: '#0c0d0e',
+                              borderColor: 'rgba(255, 255, 255, 0.1)',
+                              color: '#A1A1AA',
                             }
                           : {
                               backgroundColor: '#FFFFFF',
@@ -583,8 +583,8 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                   style={
                     isDark
                       ? {
-                          backgroundColor: '#0E1726',
-                          borderColor: 'rgba(56, 189, 248, 0.32)',
+                          backgroundColor: '#0c0d0e',
+                          borderColor: 'rgba(255, 255, 255, 0.1)',
                         }
                       : {
                           backgroundColor: '#FFFFFF',
@@ -594,7 +594,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 bg-blue-600 text-white"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 bg-[#e7e7e7] text-[#111113]"
                     >
                       {React.createElement(activeItem?.icon || Disc, {
                         className: 'w-4 h-4 sm:w-5 sm:h-5',
@@ -605,7 +605,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                     <div className="min-w-0">
                       <div
                         className={`text-[11px] font-semibold leading-tight ${
-                          isDark ? 'text-[#38BDF8]' : 'text-blue-600'
+                          isDark ? 'text-zinc-400' : 'text-zinc-600'
                         }`}
                       >
                         STAGE {activeItem?.number} · {dialLabel}
@@ -625,14 +625,14 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                     style={
                       isDark
                         ? {
-                            color: '#7DD3FC',
-                            borderColor: 'rgba(56, 189, 248, 0.3)',
-                            backgroundColor: '#070B14',
+                            color: '#FAFAFA',
+                            borderColor: 'rgba(255, 255, 255, 0.14)',
+                            backgroundColor: '#111113',
                           }
                         : {
-                            color: '#1D4ED8',
-                            borderColor: '#BFDBFE',
-                            backgroundColor: '#EFF6FF',
+                            color: '#18181B',
+                            borderColor: '#CBD5E1',
+                            backgroundColor: '#F4F4F5',
                           }
                     }
                   >
@@ -650,15 +650,15 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
                         style={
                           idx === activeIndex
                             ? {
-                                backgroundColor: '#2563EB',
-                                color: '#FFFFFF',
-                                border: isDark ? '1px solid #38BDF8' : '1px solid #1D4ED8',
+                                backgroundColor: '#e7e7e7',
+                                color: '#111113',
+                                border: '1px solid #ffffff',
                               }
                             : isDark
                             ? {
-                                backgroundColor: '#070B14',
-                                color: '#94A3B8',
-                                border: '1px solid rgba(148, 163, 184, 0.25)',
+                                backgroundColor: '#07080a',
+                                color: '#A1A1AA',
+                                border: '1px solid rgba(255, 255, 255, 0.1)',
                               }
                             : {
                                 backgroundColor: '#F1F5F9',
@@ -675,7 +675,7 @@ export function UnifiedSpiralShowcase<T extends SpiralDialItemDef>({
 
                 {/* Clean Centered Vertical Coupler Hairline between Stage Header and Simulator */}
                 <div aria-hidden="true" className="flex flex-col items-center justify-center py-0.5 pointer-events-none">
-                  <div className="w-px h-3 bg-slate-300 dark:bg-slate-700" />
+                  <div className="w-px h-3 bg-white/[0.14]" />
                 </div>
 
                 {/* Paired Full-Width Interactive Simulator */}

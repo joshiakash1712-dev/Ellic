@@ -63,10 +63,10 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
 
   return (
     <div
-      className={`ellic-spiral-stage relative flex flex-col justify-between rounded-3xl bg-slate-950 text-white border border-sky-400/25 shadow-2xl overflow-hidden select-none ${className}`}
+      className={`ellic-spiral-stage relative flex flex-col justify-between rounded-3xl bg-[#070B14] text-white border border-white/[0.12] shadow-2xl overflow-hidden select-none ${className}`}
       style={{
         backgroundColor: '#070B14',
-        borderColor: 'rgba(56, 189, 248, 0.25)',
+        borderColor: 'rgba(255, 255, 255, 0.12)',
       }}
     >
       {/* Stationary ThreeUI Laser Blade + Orbital Gallery WebGL Backdrop */}
@@ -75,12 +75,12 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
       {/* Top Subtle Stage Identity Bar */}
       <div className="relative z-20 px-4 sm:px-5 pt-3.5 pb-1 flex items-center justify-between gap-2 pointer-events-none">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-full bg-sky-400 shrink-0 shadow-[0_0_10px_rgba(56,189,248,0.85)]" />
-          <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-sky-300 truncate">
+          <span className="w-2 h-2 rounded-full bg-[#e7e7e7] shrink-0 shadow-[0_0_10px_rgba(255,255,255,0.45)]" />
+          <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-200 truncate">
             {label}
           </span>
         </div>
-        <span className="text-[10px] font-mono font-semibold text-slate-400 shrink-0">
+        <span className="text-[10px] font-mono font-semibold text-zinc-500 shrink-0">
           {sublabel}
         </span>
       </div>
@@ -125,14 +125,14 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
                   transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`,
                   opacity: Number(opacity.toFixed(3)),
                   zIndex,
-                  backgroundColor: isCenterFocus ? '#0E1726' : '#09111E',
-                  borderColor: isCenterFocus ? 'rgba(56, 189, 248, 0.55)' : 'rgba(148, 163, 184, 0.22)',
+                  backgroundColor: isCenterFocus ? '#0c0d0e' : '#090a0c',
+                  borderColor: isCenterFocus ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.1)',
                   boxShadow: isCenterFocus
-                    ? '0 22px 44px -12px rgba(0, 0, 0, 0.72), 0 0 28px rgba(37, 99, 235, 0.28)'
+                    ? 'inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 22px 44px -12px rgba(0, 0, 0, 0.78)'
                     : '0 12px 26px -10px rgba(0, 0, 0, 0.55)',
                   transition: 'border-color 180ms ease, box-shadow 180ms ease',
                 }}
-                className="ellic-spiral-card text-left rounded-2xl border p-3.5 sm:p-4 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                className="ellic-spiral-card text-left rounded-2xl border p-3.5 sm:p-4 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 {/* Top Row: Stage Number + Category Badge */}
                 <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -142,13 +142,13 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
                         compact ? 'w-8 h-8' : 'w-9 h-9'
                       } ${
                         isCenterFocus
-                          ? 'bg-blue-600/20 border-sky-400/50 text-sky-300'
-                          : 'bg-slate-900 border-slate-700/60 text-slate-400'
+                          ? 'bg-[#e7e7e7] border-white text-[#111113]'
+                          : 'bg-white/[0.04] border-white/[0.08] text-zinc-400'
                       }`}
                     >
                       <CardIcon className={compact ? 'w-4 h-4' : 'w-4.5 h-4.5'} />
                     </div>
-                    <span className="font-mono text-[11px] font-bold text-sky-400 tracking-wider">
+                    <span className="font-mono text-[11px] font-bold text-zinc-300 tracking-wider">
                       STAGE {item.number}
                     </span>
                   </div>
@@ -157,9 +157,9 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
                     <span
                       className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md truncate max-w-[130px] border"
                       style={{
-                        backgroundColor: 'rgba(37, 99, 235, 0.16)',
-                        borderColor: 'rgba(56, 189, 248, 0.3)',
-                        color: '#7DD3FC',
+                        backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                        borderColor: 'rgba(255, 255, 255, 0.14)',
+                        color: '#E4E4E7',
                       }}
                     >
                       {item.tagline}
@@ -178,14 +178,14 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
 
                 {/* Compact Description on Foreground / Desktop Cards */}
                 {item.description && !compact && (
-                  <p className="mt-1.5 text-xs text-slate-300 leading-relaxed line-clamp-2">
+                  <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed line-clamp-2">
                     {item.description}
                   </p>
                 )}
 
                 {/* Bottom Orbital Position Strip */}
-                <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                  <span className="text-sky-300/90 font-semibold">
+                <div className="mt-3 pt-2 border-t border-white/[0.08] flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                  <span className="text-zinc-300 font-semibold">
                     {isCenterFocus ? 'Active Focus' : d > 0 ? 'Next in Orbit' : 'Completed'}
                   </span>
                   <span>
@@ -200,15 +200,15 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
 
       {/* Bottom Rotary Dock & 3-Tick Progress Track (Zero backdrop-blur over WebGL) */}
       <div
-        className="relative z-20 px-3.5 sm:px-5 py-2.5 border-t border-slate-800/90 flex items-center justify-between gap-2"
-        style={{ backgroundColor: '#0A101C' }}
+        className="relative z-20 px-3.5 sm:px-5 py-2.5 border-t border-white/[0.08] flex items-center justify-between gap-2"
+        style={{ backgroundColor: '#0c0d0e' }}
       >
         <button
           type="button"
           onClick={handlePrev}
           disabled={activeIndex === 0}
           aria-label="Previous stage"
-          className="p-1.5 sm:p-2 rounded-xl border border-slate-700/80 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:border-sky-400/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center transition-colors"
+          className="p-1.5 sm:p-2 rounded-xl border border-white/[0.1] bg-[#111113] text-zinc-200 hover:bg-white/[0.08] hover:border-white/[0.2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -226,10 +226,10 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
                   aria-label={`Jump to stage ${item.number}: ${item.title}`}
                   className={`h-2.5 rounded-full transition-all duration-200 cursor-pointer shrink-0 ${
                     isActive
-                      ? 'w-7 bg-gradient-to-r from-blue-500 to-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.55)]'
+                      ? 'w-7 bg-[#e7e7e7] shadow-[0_0_10px_rgba(255,255,255,0.35)]'
                       : idx < activeIndex
-                      ? 'w-3 bg-blue-500/50 hover:bg-blue-400'
-                      : 'w-2 bg-slate-700 hover:bg-slate-600'
+                      ? 'w-3 bg-zinc-500 hover:bg-zinc-300'
+                      : 'w-2 bg-zinc-800 hover:bg-zinc-600'
                   }`}
                   title={`${item.number}. ${item.title}`}
                 />
@@ -237,12 +237,12 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
             })}
           </div>
 
-          <div className="text-[10px] font-mono text-slate-400 flex items-center gap-2">
-            <span className="truncate max-w-[140px] sm:max-w-none text-slate-300 font-semibold">
+          <div className="text-[10px] font-mono text-zinc-400 flex items-center gap-2">
+            <span className="truncate max-w-[140px] sm:max-w-none text-zinc-200 font-semibold">
               {activeItem?.number} · {activeItem?.title}
             </span>
             {!compact && (
-              <span className="hidden sm:inline text-sky-400/80">
+              <span className="hidden sm:inline text-zinc-500">
                 Orbit {currentTickStep}/3
               </span>
             )}
@@ -254,7 +254,7 @@ export const SpiralWorkflowStage: React.FC<SpiralWorkflowStageProps> = ({
           onClick={handleNext}
           disabled={activeIndex === count - 1}
           aria-label="Next stage"
-          className="p-1.5 sm:p-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white cursor-pointer flex items-center justify-center shadow-md shadow-blue-500/20 transition-colors"
+          className="p-1.5 sm:p-2 rounded-xl bg-[#e7e7e7] hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-[#111113] cursor-pointer flex items-center justify-center transition-colors"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

@@ -323,8 +323,8 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                     onClick={onLaunchDemo}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center justify-center shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
                       isDark
-                        ? 'bg-[#070B14] hover:bg-[#0E1726] text-[#7DD3FC] hover:text-white border-[#38BDF8]/40'
-                        : 'bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border-blue-200'
+                        ? 'bg-white/[0.06] hover:bg-white/[0.12] text-[#FAFAFA] border-white/[0.14]'
+                        : 'bg-white hover:bg-zinc-100 text-zinc-900 border-zinc-300'
                     }`}
                   >
                     <span>Launch Live Demo</span>
@@ -367,8 +367,8 @@ export const ConnectedWorkflow: React.FC<ConnectedWorkflowProps> = ({ onLaunchDe
                 type="button"
                 tabIndex={isInteractive ? 0 : -1}
                 onClick={onNext}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors border ${
-                  isDark ? 'border-[#38BDF8]/50' : 'border-blue-600'
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#e7e7e7] hover:bg-white text-[#111113] text-[11px] sm:text-xs font-semibold whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors border ${
+                  isDark ? 'border-white/20' : 'border-zinc-300'
                 }`}
               >
                 <span>{index === total - 1 ? 'Next Section' : 'Next Stage'}</span>
